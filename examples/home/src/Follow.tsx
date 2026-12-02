@@ -1,6 +1,5 @@
-// Ink that belongs to what it was drawn on: windows the page tracks, offered to the controller
-// as an attachment ladder. A window dragged, ink and all follows; a window closed takes its
-// ink out of sight until it opens again.
+// Ink bound to what it was drawn on: windows the page tracks, offered as an attachment ladder.
+// A window dragged, its ink follows; a window closed, its ink is orphaned until it opens.
 import {
   type AttachRung,
   type Bounds,
@@ -9,17 +8,17 @@ import {
   instrumentFor,
   type Point,
   targetFramePose,
-  type ToolId,
   toScreen,
   type Viewport,
 } from 'drawzee';
-import { DrawingCanvas, useDrawing } from 'drawzee/react';
+import { useDrawing } from 'drawzee/react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { History, Tools } from './controls.tsx';
-import { claimKeys, keysOf, touched } from './shared.ts';
+import { Board, type ToolGroups } from './controls.tsx';
+import { touched } from './shared.ts';
 
 const DESK = { w: 1000, h: 520 };
 const TITLE = 30;
+const TOOLS: ToolGroups = [['select', 'pen', 'highlighter', 'arrow', 'rect', 'counter', 'text', 'eraser']];
 
 interface Win {
   id: string;
@@ -161,11 +160,11 @@ function follow(controller: Controller, desk: Desk): void {
 export function Follow() {
   const [desk] = useState(() => new Desk());
   const windows = useSyncExternalStore(desk.subscribe, desk.windows);
-  const drawing = useDrawing({ author: 'you', emitOps: () => {}, ladderAt: (x, y) => desk.ladderAt({ x, y }) });
+  const drawing = useDrawing({ author: 'you', emitOps: () => {}, selectionBar: true, ladderAt: (x, y) => desk.ladderAt({ x, y }) });
   const { controller } = drawing;
   const stage = useRef<HTMLDivElement | null>(null);
 
-  // The demo starts with the pen out, once its drawing exists.
+  // The pen starts out.
   useEffect(() => {
     controller.setTool('pen');
     controller.setStyle({ color: '#C8102E' });
@@ -190,60 +189,56 @@ export function Follow() {
   };
 
   return (
-    <div className="follow">
-      <div className="bar">
-        <Tools
-          drawing={drawing}
-          groups={[['', ['select', 'pen', 'highlighter', 'arrow', 'rect', 'counter', 'text', 'eraser'] satisfies ToolId[]]]}
-        />
-        <History drawing={drawing} clear={false} />
-        <div className="history">
-          {windows
-            .toSorted((x, y) => x.name.localeCompare(y.name))
-            .map((w) => (
-              <button key={w.id} type="button" onClick={() => toggle(w.id)}>
-                {w.open ? 'Close' : 'Open'} {w.name}
-              </button>
-            ))}
-        </div>
-      </div>
-      <div className="stage desk" ref={stage} style={{ aspectRatio: `${DESK.w} / ${DESK.h}` }}>
+    <div className="frame" ref={stage}>
+      <Board
+        drawing={drawing}
+        tools={TOOLS}
+        className="desk"
+        style={{ aspectRatio: `${DESK.w} / ${DESK.h}` }}
+        extra={
+          <div className="seg">
+            {windows
+              .toSorted((x, y) => x.name.localeCompare(y.name))
+              .map((w) => (
+                <button key={w.id} type="button" className="mini" aria-pressed={w.open} onClick={() => toggle(w.id)}>
+                  {w.name.toLowerCase()}
+                </button>
+              ))}
+          </div>
+        }
+        overLive={(ctx, v) => paintLadder(ctx, v, controller)}
+        pointer={{
+          down: (e, at) => {
+            // Where the windows are before any of them moves: the first pose a new frame
+            // hears is taken as a correction to the ladder it was drawn against, not motion.
+            follow(controller, desk);
+            if (desk.grab(at)) {
+              if (e.target instanceof Element) e.target.setPointerCapture(e.pointerId);
+              return true;
+            }
+            controller.setAttachLadder(desk.ladderAt(at), at, { by: instrumentFor(e.pointerType) });
+            return false;
+          },
+          move: (e, at) => {
+            if (!desk.dragTo(at)) {
+              controller.setAttachLadder(desk.ladderAt(at), at, { by: instrumentFor(e.pointerType) });
+              return false;
+            }
+            follow(controller, desk);
+            return true;
+          },
+          up: () => {
+            if (!desk.release()) return false;
+            // The page tracks the windows, so it says when they have stopped and the poses can be written.
+            controller.settleFramePoses();
+            return true;
+          },
+        }}
+      >
         {windows.map((w) => (
           <Window key={w.id} win={w} />
         ))}
-        <DrawingCanvas
-          drawing={drawing}
-          keys={keysOf(drawing)}
-          overLive={(ctx, v) => paintLadder(ctx, v, controller)}
-          pointer={{
-            down: claimKeys(drawing, (e, at) => {
-              // Where the windows are before any of them moves: the first pose a new frame
-              // hears is taken as a correction to the ladder it was drawn against, not motion.
-              follow(controller, desk);
-              if (desk.grab(at)) {
-                if (e.target instanceof Element) e.target.setPointerCapture(e.pointerId);
-                return true;
-              }
-              controller.setAttachLadder(desk.ladderAt(at), at, { by: instrumentFor(e.pointerType) });
-              return false;
-            }),
-            move: (e, at) => {
-              if (!desk.dragTo(at)) {
-                controller.setAttachLadder(desk.ladderAt(at), at, { by: instrumentFor(e.pointerType) });
-                return false;
-              }
-              follow(controller, desk);
-              return true;
-            },
-            up: () => {
-              if (!desk.release()) return false;
-              // The page tracks the windows, so it says when they have stopped and the poses can be written.
-              controller.settleFramePoses();
-              return true;
-            },
-          }}
-        />
-      </div>
+      </Board>
     </div>
   );
 }

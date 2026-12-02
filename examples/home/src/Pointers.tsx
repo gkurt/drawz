@@ -1,12 +1,12 @@
-// Pointers: the engine keeps each one's history and streams it to peers; how a kind looks is
-// the app's. Here the page paints two kinds of its own, on the presenter's surface and on
-// the audience's, which sees them arrive over the network.
+// Pointer kinds the page paints: history kept and streamed by the engine, the look the page's.
 import { plainPointer, type PointerHistory, type PointerStyle, toScreen } from 'drawzee';
 import { createDrawing } from 'drawzee/dom';
 import { DrawingCanvas } from 'drawzee/react';
 import { type PagePointerPainter, setPointerPainter } from 'drawzee/web';
 import { useEffect, useState } from 'react';
-import { claimKeys, keysOf, Net, touched, useValue } from './shared.ts';
+import { Board, IconButton } from './controls.tsx';
+import { type OtherIcon, ToolIcon } from './icons.tsx';
+import { Net, touched, useValue } from './shared.ts';
 
 const TRAIL_SECS = 0.45;
 const RING_SECS = 0.6;
@@ -84,11 +84,10 @@ const paint: PagePointerPainter = (ctx, p, v) => {
   return false;
 };
 
-const KINDS: [string | null, string][] = [
-  ['laser', 'Laser'],
-  ['ring', 'Ring'],
-  ['dot', 'Plain dot'],
-  [null, 'Back to the pen'],
+const KINDS: [string, OtherIcon][] = [
+  ['laser', 'laser'],
+  ['ring', 'ring'],
+  ['dot', 'dot'],
 ];
 
 export function Pointers() {
@@ -112,48 +111,42 @@ export function Pointers() {
     return () => setPointerPainter(null);
   }, []);
 
+  const pick = (k: string | null) => {
+    presenter.controller.setPointer(k);
+    touched(presenter);
+  };
   return (
-    <div className="pointers">
-      <div className="bar">
-        <div className="tools">
-          <div className="group">
-            {KINDS.map(([k, name]) => (
-              <button
-                key={name}
-                type="button"
-                className="tool"
-                aria-pressed={kind === k}
-                onClick={() => {
-                  presenter.controller.setPointer(k);
-                  touched(presenter);
-                }}
-              >
-                {name}
-              </button>
+    <div className="frame peers">
+      <Board
+        drawing={presenter}
+        tools={[]}
+        styled={false}
+        className="paper tall"
+        overlay={<span className="tag">presenter</span>}
+        extra={
+          <div className="seg">
+            {KINDS.map(([k, icon]) => (
+              <IconButton key={k} name={icon} tip={`setPointer('${k}')`} pressed={kind === k} onClick={() => pick(k)} />
             ))}
+            <button
+              type="button"
+              className="icon"
+              aria-label="setPointer(null)"
+              data-tip="setPointer(null)"
+              aria-pressed={kind === null}
+              onClick={() => pick(null)}
+            >
+              <ToolIcon tool="pen" />
+            </button>
           </div>
-        </div>
-      </div>
-      <div className="peers">
-        <div className="peer">
-          <div className="peer-head">
-            <strong>Presenter</strong>
-          </div>
-          <div className="stage paper slide">
-            <Slide />
-            <DrawingCanvas drawing={presenter} keys={keysOf(presenter)} pointer={{ down: claimKeys(presenter) }} />
-          </div>
-        </div>
-        <div className="peer">
-          <div className="peer-head">
-            <strong>Audience</strong>
-            <span className="hint">sees the same pointer, streamed</span>
-          </div>
-          <div className="stage paper slide">
-            <Slide />
-            <DrawingCanvas drawing={audience} interactive={false} keys={false} />
-          </div>
-        </div>
+        }
+      >
+        <Slide />
+      </Board>
+      <div className="stage paper tall">
+        <Slide />
+        <DrawingCanvas drawing={audience} interactive={false} keys={false} />
+        <span className="tag">audience · applyRemoteCursor</span>
       </div>
     </div>
   );
@@ -162,11 +155,11 @@ export function Pointers() {
 function Slide() {
   return (
     <div className="slide-body">
-      <h4>Three things for Q4</h4>
+      <h4>Q4</h4>
       <ol>
-        <li>Faster checkout</li>
-        <li>Fewer support tickets</li>
-        <li>One design system</li>
+        <li>p95 checkout &lt; 400ms</li>
+        <li>-30% support tickets</li>
+        <li>one design system</li>
       </ol>
     </div>
   );

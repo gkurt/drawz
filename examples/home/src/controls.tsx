@@ -1,5 +1,5 @@
-// The toolbar pieces the demos share. drawzee ships no chrome, so all of this is the page's:
-// buttons that call the controller, re-rendered from what they read back.
+// The page's chrome over a drawing: a floating tool bar, a style and history pill, and the
+// panel that stands by the selection where `selectionBarPlace` says.
 import {
   alphaOf,
   COLORS,
@@ -13,9 +13,11 @@ import {
   type ToolId,
   withOpacity,
 } from 'drawzee';
-import type { Drawing } from 'drawzee/dom';
-import { useRef } from 'react';
-import { chordOf, touched, useValue } from './shared.ts';
+import type { Drawing, MountOptions, Surface } from 'drawzee/dom';
+import { DrawingCanvas } from 'drawzee/react';
+import { type CSSProperties, type ReactNode, useCallback, useRef, useState } from 'react';
+import { ActionIcon, Icon, type OtherIcon, ToolIcon } from './icons.tsx';
+import { chordOf, claimKeys, keysOf, touched, useValue } from './shared.ts';
 
 export const TOOL_NAMES: Record<ToolId, string> = {
   none: 'Idle',
@@ -53,28 +55,89 @@ export function useRead<T>(drawing: Drawing, read: (c: Controller) => T): T {
   });
 }
 
-export function Tools({ drawing, groups }: { drawing: Drawing; groups: [string, ToolId[]][] }) {
+/** Tool groups, a divider between each. */
+export type ToolGroups = ToolId[][];
+
+interface BoardProps extends Omit<MountOptions, 'keys'> {
+  drawing: Drawing;
+  tools: ToolGroups;
+  /** The colour, size and history pill. */
+  styled?: boolean;
+  /** More buttons for the bottom pill. */
+  extra?: ReactNode;
+  /** What lies under the ink. */
+  children?: ReactNode;
+  /** What stands over it, under the page's chrome. */
+  overlay?: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+  /** Hears the surface once mounted. */
+  onSurface?: (surface: Surface | null) => void;
+}
+
+/** A drawing in a stage with the page's chrome floating over it. */
+export function Board({
+  drawing,
+  tools,
+  styled = true,
+  extra,
+  children,
+  overlay,
+  className,
+  style,
+  onSurface,
+  pointer,
+  ...options
+}: BoardProps) {
+  const [surface, setSurface] = useState<Surface | null>(null);
+  return (
+    <div className={`stage ${className ?? ''}`} style={style}>
+      {children}
+      <DrawingCanvas
+        drawing={drawing}
+        keys={keysOf(drawing)}
+        pointer={{ ...pointer, down: claimKeys(drawing, pointer?.down) }}
+        onSurface={(s) => {
+          setSurface(s);
+          onSurface?.(s);
+        }}
+        {...options}
+      />
+      {overlay}
+      {tools.length > 0 && <Toolbar drawing={drawing} groups={tools} />}
+      {(styled || extra !== undefined) && (
+        <div className="pill bottom">
+          {styled && <Style drawing={drawing} />}
+          {styled && <History drawing={drawing} />}
+          {extra}
+        </div>
+      )}
+      {surface && <SelectionPanel drawing={drawing} surface={surface} />}
+    </div>
+  );
+}
+
+function Toolbar({ drawing, groups }: { drawing: Drawing; groups: ToolGroups }) {
   const tool = useValue(drawing, (c) => c.getTool());
   const pointer = useValue(drawing, (c) => c.getPointer());
   return (
-    <div className="tools">
-      {groups.map(([group, tools]) => (
-        <div className="group" key={group}>
-          <span className="group-name">{group}</span>
-          {tools.map((t) => (
+    <div className="pill top" role="toolbar">
+      {groups.map((group) => (
+        <div className="seg" key={group.join()}>
+          {group.map((t) => (
             <button
               key={t}
               type="button"
-              className="tool"
+              className="icon"
+              aria-label={TOOL_NAMES[t]}
               aria-pressed={tool === t && pointer === null}
-              title={`${TOOL_NAMES[t]} (${chordOf(`tool.${t}` as DrawingAction)})`}
+              data-tip={`${TOOL_NAMES[t]} ${chordOf(`tool.${t}` as DrawingAction)}`}
               onClick={() => {
                 drawing.controller.setTool(t);
                 touched(drawing);
               }}
             >
-              {TOOL_NAMES[t]}
-              <kbd>{chordOf(`tool.${t}` as DrawingAction)}</kbd>
+              <ToolIcon tool={t} />
             </button>
           ))}
         </div>
@@ -84,7 +147,7 @@ export function Tools({ drawing, groups }: { drawing: Drawing; groups: [string, 
 }
 
 /** Colour and size: the palette's when nothing is held, the selection's when something is. */
-export function Style({ drawing }: { drawing: Drawing }) {
+function Style({ drawing }: { drawing: Drawing }) {
   const { controller } = drawing;
   const style = useRead(drawing, (c) => c.getStyle());
   const held = useRead(drawing, (c) => c.selectionStyle());
@@ -95,59 +158,72 @@ export function Style({ drawing }: { drawing: Drawing }) {
     else controller.setStyle(patch);
     touched(drawing);
   };
-  const setColor = (color: string) => restyle({ color });
-  const setSize = (size: number) => restyle({ size });
   return (
-    <div className="style">
-      <div className="swatches" role="radiogroup" aria-label="Colour">
-        {COLORS.map((c, i) => (
-          <button
-            key={c}
-            type="button"
-            role="radio"
-            aria-checked={opaqueOf(color).toLowerCase() === c.toLowerCase()}
-            className="swatch"
-            style={{ background: c }}
-            title={`${c} (${i + 1})`}
-            onClick={() => setColor(c)}
-          />
-        ))}
-        <input type="color" aria-label="Any colour" value={opaqueOf(color)} onChange={(e) => setColor(e.target.value)} />
-      </div>
-      <label className="size">
-        {held ? 'Selection size' : 'Size'}
-        <input type="range" min={SIZE_MIN} max={SIZE_MAX} step={1} value={size} onChange={(e) => setSize(Number(e.target.value))} />
-        <output>{Math.round(size)}</output>
-      </label>
+    <div className="seg">
+      {COLORS.map((c, i) => (
+        <button
+          key={c}
+          type="button"
+          role="radio"
+          aria-checked={opaqueOf(color).toLowerCase() === c.toLowerCase()}
+          aria-label={c}
+          className="swatch"
+          style={{ background: c }}
+          data-tip={`${c} ${i + 1}`}
+          onClick={() => restyle({ color: c })}
+        />
+      ))}
+      <input
+        type="range"
+        aria-label="Size"
+        data-tip="Size [ ]"
+        min={SIZE_MIN}
+        max={SIZE_MAX}
+        step={1}
+        value={size}
+        onChange={(e) => restyle({ size: Number(e.target.value) })}
+      />
     </div>
   );
 }
 
-export function History({ drawing, clear = true }: { drawing: Drawing; clear?: boolean }) {
+function History({ drawing }: { drawing: Drawing }) {
   const { controller } = drawing;
   const canUndo = useValue(drawing, (c) => c.canUndo());
   const canRedo = useValue(drawing, (c) => c.canRedo());
   return (
-    <div className="history">
-      <button type="button" disabled={!canUndo} onClick={() => controller.undo()} title={`Undo (${chordOf('edit.undo')})`}>
-        Undo
-      </button>
-      <button type="button" disabled={!canRedo} onClick={() => controller.redo()} title={`Redo (${chordOf('edit.redo')})`}>
-        Redo
-      </button>
-      {clear && (
-        <button type="button" onClick={() => controller.clear()} title={`Clear (${chordOf('edit.clear')})`}>
-          Clear
-        </button>
-      )}
+    <div className="seg">
+      <IconButton name="undo" tip={`Undo ${chordOf('edit.undo')}`} disabled={!canUndo} onClick={() => controller.undo()} />
+      <IconButton name="redo" tip={`Redo ${chordOf('edit.redo')}`} disabled={!canRedo} onClick={() => controller.redo()} />
+      <IconButton name="clear" tip={`Clear ${chordOf('edit.clear')}`} onClick={() => controller.clear()} />
     </div>
+  );
+}
+
+export function IconButton({
+  name,
+  tip,
+  disabled,
+  pressed,
+  onClick,
+}: {
+  name: OtherIcon;
+  tip: string;
+  disabled?: boolean;
+  pressed?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" className="icon" aria-label={tip} aria-pressed={pressed} data-tip={tip} disabled={disabled} onClick={onClick}>
+      <Icon name={name} />
+    </button>
   );
 }
 
 const ACTION_NAMES: Record<SelectionAction, string> = {
   duplicate: 'Duplicate',
   crop: 'Crop',
-  'crop-done': 'Done cropping',
+  'crop-done': 'Done',
   group: 'Group',
   ungroup: 'Ungroup',
   delete: 'Delete',
@@ -161,10 +237,10 @@ const ACTION_NAMES: Record<SelectionAction, string> = {
   'align-top': 'Align top',
   'align-middle': 'Align middle',
   'align-bottom': 'Align bottom',
-  'distribute-x': 'Space across',
-  'distribute-y': 'Space down',
-  'flip-x': 'Flip across',
-  'flip-y': 'Flip down',
+  'distribute-x': 'Distribute x',
+  'distribute-y': 'Distribute y',
+  'flip-x': 'Flip x',
+  'flip-y': 'Flip y',
   'copy-style': 'Copy style',
   'paste-style': 'Paste style',
   lock: 'Lock',
@@ -173,20 +249,46 @@ const ACTION_NAMES: Record<SelectionAction, string> = {
   reopen: 'Reopen',
 };
 
-/** The verbs the selection answers to, and every parameter it shares, as the engine declares them. */
-export function Selection({ drawing }: { drawing: Drawing }) {
+const GAP = 10;
+/** Where the top toolbar ends: the panel stays clear of it. */
+const TOOLBAR_BOTTOM = 64;
+/** Half the panel's widest, so it stays on the stage. */
+const HALF = 190;
+
+/** The selection's verbs and parameters, standing beside it. */
+function SelectionPanel({ drawing, surface }: { drawing: Drawing; surface: Surface }) {
   const { controller } = drawing;
+  const place = useRead(drawing, (c) => c.selectionBarPlace(surface.viewport));
   const actions = useRead(drawing, (c) => c.selectionActions());
-  const count = useValue(drawing, (c) => c.getSelectedIds().length);
   const params = useRead(drawing, (c) => c.selectionParams());
-  if (count === 0) return <p className="hint">Nothing selected. Pick Select (V) and press or sweep over ink to hold it.</p>;
+  const [height, setHeight] = useState(0);
+  // Its height decides whether it fits above, and changes with what is held.
+  const measure = useCallback((el: HTMLDivElement) => {
+    const observer = new ResizeObserver(() => setHeight(el.offsetHeight));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  if (!place || actions.length === 0) return null;
+  const width = surface.element.clientWidth;
+  const above = place.prefer === 'above' && place.top - GAP - height > TOOLBAR_BOTTOM;
+  const style: CSSProperties = {
+    left: Math.min(Math.max((place.left + place.right) / 2, HALF), width - HALF),
+    top: above ? place.top - GAP : place.bottom + GAP,
+    transform: `translate(-50%, ${above ? '-100%' : '0'})`,
+  };
   return (
-    <div className="selection">
-      <div className="actions">
-        <span className="count">{count} held</span>
+    <div className="panel" style={style} ref={measure}>
+      <div className="seg wrap">
         {actions.map((a) => (
-          <button key={a} type="button" onClick={() => controller.selectionAction(a)}>
-            {ACTION_NAMES[a]}
+          <button
+            key={a}
+            type="button"
+            className="icon"
+            aria-label={ACTION_NAMES[a]}
+            data-tip={ACTION_NAMES[a]}
+            onClick={() => controller.selectionAction(a)}
+          >
+            <ActionIcon action={a} />
           </button>
         ))}
       </div>
@@ -202,7 +304,7 @@ export function Selection({ drawing }: { drawing: Drawing }) {
 }
 
 function nameOf(key: string): string {
-  return key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
+  return key.replace(/([A-Z])/g, ' $1').toLowerCase();
 }
 
 function Param({ state, set }: { state: ParamState; set: (v: string | number | boolean | null) => void }) {
@@ -235,8 +337,8 @@ function Param({ state, set }: { state: ParamState; set: (v: string | number | b
             />
           )}
           {control.none === true && (
-            <button type="button" disabled={disabled || value === null} onClick={() => set(null)}>
-              None
+            <button type="button" className="mini" disabled={disabled || value === null} onClick={() => set(null)}>
+              none
             </button>
           )}
         </label>

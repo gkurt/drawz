@@ -1,32 +1,28 @@
-// Two peers on one drawing over a pretend network: ops merge last-writer-wins, strokes and
-// drags stream live, and a disconnect holds committed ops until the link is back.
-import type { ToolId } from 'drawzee';
+// Two peers over a pretend network: committed ops reliable and merged last-writer-wins, live
+// strokes, drags and pointers best effort, ops held across a disconnect.
 import { createDrawing, type Drawing } from 'drawzee/dom';
-import { DrawingCanvas } from 'drawzee/react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { History, Tools } from './controls.tsx';
-import { claimKeys, keysOf, Net, sameScene } from './shared.ts';
+import { Board, type ToolGroups } from './controls.tsx';
+import { Net, sameScene } from './shared.ts';
 
-const TOOLS: [string, ToolId[]][] = [['', ['select', 'pen', 'arrow', 'rect', 'text', 'eraser']]];
+const TOOLS: ToolGroups = [['select', 'pen', 'arrow', 'rect', 'text', 'eraser']];
 
 interface Peer {
   name: string;
-  color: string;
   drawing: Drawing;
 }
 
 export function Collab() {
   const [{ net, peers }] = useState(() => {
     const net = new Net();
-    const peers: [Peer, Peer] = [
-      { name: 'Ada', color: '#C8102E', drawing: createDrawing(net.hooksFor('ada')) },
-      { name: 'Lin', color: '#2E7DEE', drawing: createDrawing(net.hooksFor('lin')) },
-    ];
-    for (const [i, p] of peers.entries()) {
-      net.join(i === 0 ? 'ada' : 'lin', p.drawing.controller);
-      p.drawing.controller.setStyle({ color: p.color });
-      p.drawing.controller.setTool('pen');
-    }
+    const peer = (name: string, color: string): Peer => {
+      const drawing = createDrawing({ ...net.hooksFor(name), selectionBar: true });
+      net.join(name, drawing.controller);
+      drawing.controller.setStyle({ color });
+      drawing.controller.setTool('pen');
+      return { name, drawing };
+    };
+    const peers: [Peer, Peer] = [peer('ada', '#C8102E'), peer('lin', '#2E7DEE')];
     return { net, peers };
   });
   const [a, b] = peers;
@@ -42,14 +38,14 @@ export function Collab() {
   const synced = useSynced(a.drawing, b.drawing, net);
 
   return (
-    <div className="collab">
-      <div className="bar">
-        <label className="switch">
+    <div className="frame">
+      <div className="strip">
+        <label>
           <input type="checkbox" checked={online} onChange={(e) => net.setOnline(e.target.checked)} />
-          {online ? 'Connected' : 'Offline'}
+          link
         </label>
-        <label className="size">
-          Latency
+        <label>
+          latency
           <input
             type="range"
             min={0}
@@ -61,42 +57,25 @@ export function Collab() {
               setLatency(Number(e.target.value));
             }}
           />
-          <output>{latency} ms</output>
+          <output>{latency}ms</output>
         </label>
         <span className="status" data-ok={synced}>
-          {status(synced, online, pending)}
+          {synced ? 'converged' : `${pending} batch${pending === 1 ? '' : 'es'} ${online ? 'in flight' : 'queued'}`}
         </span>
       </div>
       <div className="peers">
         {peers.map((p) => (
-          <div className="peer" key={p.name}>
-            <div className="peer-head">
-              <span className="dot" style={{ background: p.color }} />
-              <strong>{p.name}</strong>
-              <Tools drawing={p.drawing} groups={TOOLS} />
-              <History drawing={p.drawing} clear={false} />
-            </div>
-            <div className="stage paper">
-              <DrawingCanvas drawing={p.drawing} keys={keysOf(p.drawing)} pointer={{ down: claimKeys(p.drawing) }} />
-            </div>
-          </div>
+          <Board key={p.name} drawing={p.drawing} tools={TOOLS} className="paper tall" overlay={<span className="tag">{p.name}</span>} />
         ))}
       </div>
     </div>
   );
 }
 
-function status(synced: boolean, online: boolean, pending: number): string {
-  if (synced) return 'Both peers hold the same drawing';
-  const batches = `${pending} batch${pending === 1 ? '' : 'es'}`;
-  if (!online) return pending > 0 ? `${batches} held until the link is back` : 'Offline';
-  return pending > 0 ? `${batches} on the way` : 'Converging…';
-}
-
-/** Whether the two peers agree, checked whenever either changes or the network settles. */
+/** Whether the two peers agree. */
 function useSynced(a: Drawing, b: Drawing, net: Net): boolean {
   const [synced, setSynced] = useState(true);
-  // Comparing whole scenes is too dear for every render, so it runs a beat after the peers settle.
+  // Debounced: a whole-scene comparison per pointer move would stall the page.
   useEffect(() => {
     let timer = 0;
     const check = () => {

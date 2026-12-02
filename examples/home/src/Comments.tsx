@@ -1,14 +1,15 @@
-// Comment threads pinned to the drawing: the Comment tool marks a point or an area, the page
-// opens its own composer there, and the threads live in the scene beside the ink.
+// Threads in the scene: the Comment tool marks a point or an area, the page opens its composer
+// there. Pins are the page's elements; the renderer paints none.
 import { type Author, messageText, NOTE_PIN_PX, type Point, type Thread, type ThreadPlace, toScreen } from 'drawzee';
 import type { Surface } from 'drawzee/dom';
-import { DrawingCanvas, useDrawing } from 'drawzee/react';
+import { useDrawing } from 'drawzee/react';
 import { type SubmitEvent, useEffect, useRef, useState } from 'react';
-import { History, Tools, useRead } from './controls.tsx';
-import { claimKeys, keysOf, touched } from './shared.ts';
+import { Board, type ToolGroups, useRead } from './controls.tsx';
+import { touched } from './shared.ts';
 
 const ME: Author = { id: 'you', kind: 'operator', name: 'You' };
 const REVIEWER: Author = { id: 'sam', kind: 'device', name: 'Sam' };
+const TOOLS: ToolGroups = [['comment', 'select', 'pen', 'rect', 'arrow']];
 
 export function Comments() {
   const surface = useRef<Surface | null>(null);
@@ -16,6 +17,7 @@ export function Comments() {
   const drawing = useDrawing({
     author: 'you',
     emitOps: () => {},
+    selectionBar: true,
     placeComment: (place) => {
       const v = surface.current?.viewport;
       if (v) setDraft({ place, at: toScreen(v, place.at.x, place.at.y) });
@@ -25,21 +27,19 @@ export function Comments() {
   const threads = useRead(drawing, (c) => c.threads());
   const open = useRead(drawing, (c) => c.openThread());
 
-  // The demo starts with the Comment tool out and a thread already left, once its drawing exists.
+  // The Comment tool starts out, with one thread already left.
   useEffect(() => {
     controller.setThreadAuthor(ME);
     controller.setTool('comment');
     touched(drawing);
     if (controller.threads().length > 0) return;
-    // A thread somebody left before you arrived, so the panel has something in it.
     const made = controller.addThread({
-      at: { x: 640, y: 120 },
-      area: { x: 470, y: 120, w: 170, h: 90 },
+      at: { x: 700, y: 260 },
+      area: { x: 210, y: 260, w: 490, h: 70 },
       author: REVIEWER,
-      parts: [{ type: 'text', text: 'Can this box be a little wider? The label wraps on small screens.' }],
+      parts: [{ type: 'text', text: 'Widen this? Label wraps under 360px.' }],
     });
-    if (made)
-      controller.reply(made.thread, { author: ME, parts: [{ type: 'text', text: 'Good catch, widening it.' }], replyTo: made.message });
+    if (made) controller.reply(made.thread, { author: ME, parts: [{ type: 'text', text: 'Ack.' }], replyTo: made.message });
     controller.selectThread(null);
   }, [controller, drawing]);
 
@@ -51,52 +51,49 @@ export function Comments() {
   };
 
   return (
-    <div className="comments">
-      <div className="bar">
-        <Tools drawing={drawing} groups={[['', ['comment', 'select', 'pen', 'rect', 'arrow']]]} />
-        <History drawing={drawing} clear={false} />
-      </div>
-      <div className="comments-body">
-        <div className="stage paper">
-          <Mock />
-          <DrawingCanvas
-            drawing={drawing}
-            keys={keysOf(drawing)}
-            pointer={{ down: claimKeys(drawing) }}
-            onSurface={(s) => {
-              surface.current = s;
-            }}
-          />
-          {threads.map((t, i) => (
-            <Pin key={t.id} n={i + 1} thread={t} open={t.id === open} onOpen={() => controller.selectThread(t.id === open ? null : t.id)} />
-          ))}
-          {draft && (
-            <form className="composer" style={{ left: draft.at.x, top: draft.at.y }} onSubmit={start}>
-              {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- the composer opens because the user just asked for it */}
-              <textarea
-                name="text"
-                autoFocus
-                placeholder="Leave a comment"
-                rows={3}
-                onKeyDown={(e) => e.key === 'Escape' && setDraft(null)}
+    <div className="frame comments-body">
+      <Board
+        drawing={drawing}
+        tools={TOOLS}
+        className="paper tall"
+        onSurface={(s) => {
+          surface.current = s;
+        }}
+        overlay={
+          <>
+            {threads.map((t, i) => (
+              <Pin
+                key={t.id}
+                n={i + 1}
+                thread={t}
+                open={t.id === open}
+                onOpen={() => controller.selectThread(t.id === open ? null : t.id)}
               />
-              <div>
-                <button type="button" onClick={() => setDraft(null)}>
-                  Cancel
-                </button>
-                <button type="submit">Comment</button>
-              </div>
-            </form>
-          )}
-        </div>
-        <aside className="threads">
-          <h3>{threads.length === 1 ? '1 thread' : `${threads.length} threads`}</h3>
-          {threads.length === 0 && <p className="hint">Tap or drag with the Comment tool (N) to start one.</p>}
-          {threads.map((t, i) => (
-            <ThreadCard key={t.id} n={i + 1} thread={t} open={t.id === open} drawing={drawing} />
-          ))}
-        </aside>
-      </div>
+            ))}
+            {draft && (
+              <form className="composer" style={{ left: draft.at.x, top: draft.at.y }} onSubmit={start}>
+                {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- the composer opens because the user just asked for it */}
+                <textarea name="text" autoFocus rows={3} onKeyDown={(e) => e.key === 'Escape' && setDraft(null)} />
+                <div>
+                  <button type="button" className="mini" onClick={() => setDraft(null)}>
+                    esc
+                  </button>
+                  <button type="submit" className="mini">
+                    addThread
+                  </button>
+                </div>
+              </form>
+            )}
+          </>
+        }
+      >
+        <Mock />
+      </Board>
+      <aside className="threads">
+        {threads.map((t, i) => (
+          <ThreadCard key={t.id} n={i + 1} thread={t} open={t.id === open} drawing={drawing} />
+        ))}
+      </aside>
     </div>
   );
 }
@@ -114,19 +111,13 @@ function ThreadCard({ n, thread, open, drawing }: { n: number; thread: Thread; o
     <article className="thread" data-open={open} data-resolved={thread.resolved !== null}>
       <header>
         <button type="button" className="link" onClick={() => controller.selectThread(open ? null : thread.id)}>
-          #{n} {thread.area ? 'area' : 'point'}
+          #{n}
         </button>
-        {thread.resolved ? (
-          <button type="button" onClick={() => controller.resolveThread(thread.id, null)}>
-            Reopen
-          </button>
-        ) : (
-          <button type="button" onClick={() => controller.resolveThread(thread.id, ME)}>
-            Resolve
-          </button>
-        )}
-        <button type="button" onClick={() => controller.deleteThread(thread.id)}>
-          Delete
+        <button type="button" className="mini" onClick={() => controller.resolveThread(thread.id, thread.resolved ? null : ME)}>
+          {thread.resolved ? 'reopen' : 'resolve'}
+        </button>
+        <button type="button" className="mini" onClick={() => controller.deleteThread(thread.id)}>
+          delete
         </button>
       </header>
       {thread.messages.map((m) => (
@@ -134,11 +125,9 @@ function ThreadCard({ n, thread, open, drawing }: { n: number; thread: Thread; o
           <strong>{m.author.name ?? m.author.id}</strong> {messageText(m.parts)}
         </div>
       ))}
-      {thread.resolved ? (
-        <p className="hint">Resolved by {thread.resolved.by.name}</p>
-      ) : (
+      {!thread.resolved && (
         <form onSubmit={reply}>
-          <input name="text" placeholder="Reply" />
+          <input name="text" placeholder="reply" />
         </form>
       )}
     </article>
@@ -187,15 +176,14 @@ function textOf(form: HTMLFormElement): string {
 function Mock() {
   return (
     <div className="mock">
-      <h4>Create your account</h4>
+      <h4>Sign up</h4>
       <label>
         Email <span className="field" />
       </label>
       <label>
         Password <span className="field" />
       </label>
-      <span className="mock-button">Sign up</span>
-      <p>By signing up you agree to the terms of service and the privacy policy.</p>
+      <span className="mock-button">Create account</span>
     </div>
   );
 }
