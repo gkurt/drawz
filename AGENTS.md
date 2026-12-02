@@ -17,6 +17,7 @@ bun run checks     # Everything: lint + type check + test
 bun run build      # The wasm renderer into dist/
 cargo test --manifest-path crates/Cargo.toml      # The Rust half
 bun run --cwd examples/basic dev                  # The example, on port 36591
+bun run --cwd examples/home dev                   # The homepage demoing every feature, on port 36592
 ```
 
 Prefer these commands over ad-hoc ones. `bun check` and `bun fmt` are Bun built-ins,

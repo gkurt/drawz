@@ -14,6 +14,9 @@ A collaborative drawing engine and its renderer.
   the text box and a file picker for the Image tool. The toolbar is the page's own.
 - `react/`: the same for React (`drawzee/react`).
 - `examples/basic`: both, with a toolbar of plain buttons (`bun run dev`, port 36591).
+- `examples/home`: the homepage, every part working: each tool over a picture, two peers
+  syncing, ink that follows the windows it was drawn on, comment threads and pointers
+  painted by the page (`bun run dev`, port 36592).
 
 ## A surface
 

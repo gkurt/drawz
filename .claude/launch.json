@@ -6,6 +6,12 @@
       "runtimeExecutable": "bun",
       "runtimeArgs": ["run", "--cwd", "examples/basic", "dev"],
       "port": 36591
+    },
+    {
+      "name": "home",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--cwd", "examples/home", "dev"],
+      "port": 36592
     }
   ]
 }
