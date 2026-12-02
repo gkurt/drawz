@@ -1,0 +1,18 @@
+//! `src/render`: what puts the model on a surface.
+
+pub mod erase;
+pub mod fonts;
+/// No counterpart: `perfect-freehand`, a dependency on the TypeScript side.
+pub mod freehand;
+pub mod geometry;
+#[cfg(test)]
+mod golden;
+pub mod grid;
+pub mod handoff;
+pub mod measure;
+pub mod mosaic;
+#[cfg(test)]
+mod parity;
+pub mod renderer;
+pub mod ruler;
+pub mod viewport;

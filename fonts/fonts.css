@@ -1,0 +1,9 @@
+/* The handwriting face of text marks (SIL OFL 1.1, ./OFL.txt). A page imports this before it
+   paints text: a canvas does not load a webfont on its own. */
+@font-face {
+  font-family: "Patrick Hand";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./PatrickHand-Regular.woff2") format("woff2");
+}

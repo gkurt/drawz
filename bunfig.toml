@@ -1,0 +1,3 @@
+[install]
+# A release must be a day old before it installs: a hijacked version is usually pulled within hours.
+minimumReleaseAge = 86400

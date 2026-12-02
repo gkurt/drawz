@@ -1,0 +1,311 @@
+/**
+ * `drawzee/scene@1`: the portable document form of a {@link Scene}. The op stream is how
+ * a drawing travels between peers; this is how one is saved, loaded and merged. Every
+ * record carries its per-field stamps, so a load is lossless and a merge is still
+ * last-write-wins, plus what an op stream leaves implicit: `actors` (on the wire an author
+ * is a bare string compared within one session; in a file it has to survive meeting
+ * another file's `"local"`, so {@link remapActors} rewrites one side), `page` (the logical
+ * width), and `assets` (images as `asset:<sha256>` rather than inline). Tombstones stay:
+ * they hold their slot in creation order, which exported annotation ids count. Comment
+ * threads and their messages ride along (`threads.ts`); their ids name no actor, so a
+ * rename leaves them alone.
+ *
+ * Not the annotation export (`../export.ts`), the lossy semantic view handed to a reader
+ * such as an agent.
+ */
+import type { Stamp } from "./clock.ts";
+import type { ReferenceFrameFields } from "./frames.ts";
+import type { FrameRecordSnapshot, SceneSnapshot, ShapeRecordSnapshot } from "./scene.ts";
+import { LOGICAL_WIDTH, type ShapeFields } from "./shapes.ts";
+import type { MessageFields, MessageRecordSnapshot, ThreadFields, ThreadRecordSnapshot } from "./threads.ts";
+import type { OpBatch } from "#src/sync/ops.ts";
+
+/** The only format tag this module reads or writes. */
+export const SCENE_FORMAT = "drawzee/scene@1";
+
+/** The `src` prefix marking an image as a reference into {@link SceneDocument.assets}: `asset:<sha256>`. */
+export const ASSET_SCHEME = "asset:";
+
+/** One author in the document, named for a human. `id` is what the stamps and ids use. */
+export interface ActorEntry {
+  id: string;
+  /** Display name; absent when unknown. */
+  label?: string;
+}
+
+/** One out-of-line image, keyed by the sha-256 of its bytes. */
+export interface AssetEntry {
+  mime: string;
+  bytes?: number;
+}
+
+/** A saved drawing. */
+export interface SceneDocument {
+  format: typeof SCENE_FORMAT;
+  /** The logical width the coordinates span (see `LOGICAL_WIDTH`). */
+  page: { width: number };
+  /** ISO-8601 UTC instant the document was written, when the writer knew it. */
+  savedAt?: string;
+  actors: ActorEntry[];
+  shapes: ShapeRecordSnapshot[];
+  frames: FrameRecordSnapshot[];
+  /** Comment threads, and the messages in them. Absent in a document without any. */
+  threads?: ThreadRecordSnapshot[];
+  messages?: MessageRecordSnapshot[];
+  /** `sha256 -> entry` for every `asset:` reference in `shapes`. */
+  assets: Record<string, AssetEntry>;
+}
+
+/** A file that isn't a readable `drawzee/scene@1` document, with a reason fit for the user. */
+export class SceneFormatError extends Error {
+  constructor(reason: string) {
+    super(reason);
+    this.name = "SceneFormatError";
+  }
+}
+
+/** Build a document from a scene snapshot. Actors default to whoever the stamps say touched it. */
+export function toDocument(
+  snapshot: SceneSnapshot,
+  options: { actors?: ActorEntry[]; savedAt?: string; assets?: Record<string, AssetEntry> } = {},
+): SceneDocument {
+  const named = new Map((options.actors ?? []).map((a) => [a.id, a]));
+  const actors: ActorEntry[] = [];
+  for (const id of snapshotActors(snapshot)) actors.push(named.get(id) ?? { id });
+  return {
+    format: SCENE_FORMAT,
+    page: { width: LOGICAL_WIDTH },
+    ...(options.savedAt ? { savedAt: options.savedAt } : {}),
+    actors,
+    shapes: snapshot.shapes,
+    frames: snapshot.frames,
+    ...(snapshot.threads?.length ? { threads: snapshot.threads } : {}),
+    ...(snapshot.messages?.length ? { messages: snapshot.messages } : {}),
+    assets: options.assets ?? {},
+  };
+}
+
+/** Every author id the snapshot's stamps mention, sorted. */
+export function snapshotActors(snapshot: SceneSnapshot): string[] {
+  const seen = new Set<string>();
+  const records = [
+    ...snapshot.shapes,
+    ...snapshot.frames,
+    ...(snapshot.threads ?? []),
+    ...(snapshot.messages ?? []),
+  ];
+  for (const record of records) {
+    for (const stamp of Object.values(record.stamps)) {
+      if (stamp) seen.add((stamp as Stamp).a);
+    }
+  }
+  return [...seen].sort();
+}
+
+/** The document as a merge-ready op batch, one put per field group with its own stamp, so
+ *  applying it is an idempotent last-write-wins merge. Frames lead, so parents land first.
+ *  These are the original stamps: right for merging a document with unique actors, wrong
+ *  for loading into a live session, where the loader mints fresh ones or peers discard them as stale. */
+export function documentOps(doc: SceneDocument): OpBatch {
+  const ops: OpBatch = [];
+  for (const record of doc.frames) {
+    for (const [key, value] of Object.entries(record.fields)) {
+      const stamp = record.stamps[key as keyof ReferenceFrameFields];
+      if (!stamp) continue;
+      ops.push({
+        kind: "frame",
+        id: record.id,
+        stamp,
+        fields: { [key]: value } as ReferenceFrameFields,
+      });
+    }
+  }
+  for (const record of doc.shapes) {
+    for (const [key, value] of Object.entries(record.fields)) {
+      const stamp = record.stamps[key as keyof ShapeFields];
+      if (!stamp) continue;
+      ops.push({ id: record.id, stamp, fields: { [key]: value } as ShapeFields });
+    }
+  }
+  for (const record of doc.threads ?? []) {
+    for (const [key, value] of Object.entries(record.fields)) {
+      const stamp = record.stamps[key as keyof ThreadFields];
+      if (stamp) ops.push({ kind: "thread", id: record.id, stamp, fields: { [key]: value } as ThreadFields });
+    }
+  }
+  for (const record of doc.messages ?? []) {
+    for (const [key, value] of Object.entries(record.fields)) {
+      const stamp = record.stamps[key as keyof MessageFields];
+      if (stamp) ops.push({ kind: "message", id: record.id, stamp, fields: { [key]: value } as MessageFields });
+    }
+  }
+  return ops;
+}
+
+/**
+ * The same document with its actors renamed: every stamp, every id derived from an actor
+ * (`<actor>:<n>`, `<actor>:frame:<n>`), and every reference to one. Two documents that
+ * both used `"local"` have colliding ids; remapping one side makes them disjoint, and
+ * concatenating their ops is then a well-defined merge. Unmapped actors and ids that never encoded an author are left alone.
+ */
+export function remapActors(doc: SceneDocument, mapping: Record<string, string>): SceneDocument {
+  const rename = (actor: string) => mapping[actor] ?? actor;
+  const renameId = (id: string) => {
+    const cut = id.indexOf(":");
+    if (cut <= 0) return id;
+    const actor = id.slice(0, cut);
+    const mapped = mapping[actor];
+    return mapped === undefined ? id : `${mapped}${id.slice(cut)}`;
+  };
+  const renameStamps = <K extends string>(stamps: { [k in K]?: Stamp }) => {
+    const out: { [k in K]?: Stamp } = {};
+    for (const [key, stamp] of Object.entries(stamps) as [K, Stamp | undefined][]) {
+      if (stamp) out[key] = { c: stamp.c, a: rename(stamp.a) };
+    }
+    return out;
+  };
+  const shapes = doc.shapes.map((record): ShapeRecordSnapshot => {
+    const fields = { ...record.fields };
+    if (typeof fields.parentId === "string") fields.parentId = renameId(fields.parentId);
+    if (fields.anchors) {
+      const { a, b } = fields.anchors;
+      fields.anchors = {
+        a: a ? { ...a, frameId: renameId(a.frameId) } : null,
+        b: b ? { ...b, frameId: renameId(b.frameId) } : null,
+      };
+    }
+    return { id: renameId(record.id), fields, stamps: renameStamps(record.stamps) };
+  });
+  const frames = doc.frames.map((record): FrameRecordSnapshot => {
+    const fields = { ...record.fields };
+    if (typeof fields.parentId === "string") fields.parentId = renameId(fields.parentId);
+    return { id: renameId(record.id), fields, stamps: renameStamps(record.stamps) };
+  });
+  const restamp = <R extends { stamps: object }>(record: R): R => ({
+    ...record,
+    stamps: renameStamps(record.stamps as { [k: string]: Stamp | undefined }),
+  });
+  return {
+    ...doc,
+    actors: doc.actors.map((actor) => ({ ...actor, id: rename(actor.id) })),
+    shapes,
+    frames,
+    ...(doc.threads ? { threads: doc.threads.map(restamp) } : {}),
+    ...(doc.messages ? { messages: doc.messages.map(restamp) } : {}),
+  };
+}
+
+/** A mapping that renames every actor in `doc` that `taken` already uses, by suffixing
+ *  it. Actors that don't collide keep their id, so a re-import doesn't churn ids. */
+export function importMapping(
+  doc: SceneDocument,
+  taken: Iterable<string>,
+  suffix: string,
+): Record<string, string> {
+  const used = new Set(taken);
+  const mapping: Record<string, string> = {};
+  for (const actor of doc.actors) {
+    if (used.has(actor.id)) mapping[actor.id] = `${actor.id}~${suffix}`;
+  }
+  return mapping;
+}
+
+/** Parse and validate a saved drawing. Throws {@link SceneFormatError} with a reason
+ *  fit for the user: "not a drawing" has to be an answer, never a crash. */
+export function parseDocument(text: string): SceneDocument {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new SceneFormatError("not valid JSON");
+  }
+  if (!isObject(raw)) throw new SceneFormatError("not a JSON object");
+  if (raw.format !== SCENE_FORMAT) {
+    throw new SceneFormatError(
+      typeof raw.format === "string"
+        ? `unsupported format ${raw.format} (expected ${SCENE_FORMAT})`
+        : "not a drawing",
+    );
+  }
+  const page = raw.page;
+  if (!isObject(page) || typeof page.width !== "number" || !(page.width > 0)) {
+    throw new SceneFormatError("missing or invalid page width");
+  }
+  return {
+    format: SCENE_FORMAT,
+    page: { width: page.width },
+    ...(typeof raw.savedAt === "string" ? { savedAt: raw.savedAt } : {}),
+    actors: parseActors(raw.actors),
+    shapes: parseRecords(raw.shapes, "shapes") as ShapeRecordSnapshot[],
+    frames: parseRecords(raw.frames, "frames") as FrameRecordSnapshot[],
+    ...(raw.threads !== undefined
+      ? { threads: parseRecords(raw.threads, "threads") as ThreadRecordSnapshot[] }
+      : {}),
+    ...(raw.messages !== undefined
+      ? { messages: parseRecords(raw.messages, "messages") as MessageRecordSnapshot[] }
+      : {}),
+    assets: parseAssets(raw.assets),
+  };
+}
+
+function parseActors(raw: unknown): ActorEntry[] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) throw new SceneFormatError("actors is not a list");
+  return raw.flatMap((entry) => {
+    if (!isObject(entry) || typeof entry.id !== "string" || entry.id.length === 0) return [];
+    return [{ id: entry.id, ...(typeof entry.label === "string" ? { label: entry.label } : {}) }];
+  });
+}
+
+function parseAssets(raw: unknown): Record<string, AssetEntry> {
+  if (raw === undefined) return {};
+  if (!isObject(raw)) throw new SceneFormatError("assets is not an object");
+  const out: Record<string, AssetEntry> = {};
+  for (const [hash, entry] of Object.entries(raw)) {
+    if (!isObject(entry) || typeof entry.mime !== "string") continue;
+    out[hash] = {
+      mime: entry.mime,
+      ...(typeof entry.bytes === "number" ? { bytes: entry.bytes } : {}),
+    };
+  }
+  return out;
+}
+
+/** Validate a record list. A record with no usable stamp is dropped (it contributes
+ *  nothing to a merge); anything structurally wrong is an error, since the file is not what it claims. */
+function parseRecords(raw: unknown, what: string): { id: string; fields: object; stamps: object }[] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) throw new SceneFormatError(`${what} is not a list`);
+  return raw.map((entry) => {
+    if (!isObject(entry) || typeof entry.id !== "string" || entry.id.length === 0) {
+      throw new SceneFormatError(`a record in ${what} has no id`);
+    }
+    if (!isObject(entry.fields) || !isObject(entry.stamps)) {
+      throw new SceneFormatError(`record ${entry.id} has no fields`);
+    }
+    const stamps: Record<string, Stamp> = {};
+    for (const [key, stamp] of Object.entries(entry.stamps)) {
+      if (!isStamp(stamp)) continue;
+      stamps[key] = { c: stamp.c, a: stamp.a };
+    }
+    const fields: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(entry.fields)) {
+      if (stamps[key] !== undefined) fields[key] = value;
+    }
+    return { id: entry.id, fields, stamps };
+  });
+}
+
+function isStamp(value: unknown): value is Stamp {
+  return (
+    isObject(value) &&
+    typeof value.c === "number" &&
+    Number.isFinite(value.c) &&
+    typeof value.a === "string" &&
+    value.a.length > 0
+  );
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}

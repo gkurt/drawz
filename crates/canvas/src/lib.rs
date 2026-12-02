@@ -1,0 +1,15 @@
+//! Canvas 2D semantics on a Skia raster surface: the target the plugin replayer and the
+//! built-in renderers paint onto, so a cursor drawn here and one drawn by a browser's
+//! canvas differ in nothing but the rasterizer. The crate root is a table of contents;
+//! every module is reached by its own name.
+
+#[cfg(not(target_arch = "wasm32"))]
+pub mod canvas2d;
+/// In a browser, the same API over the page's own canvas: what `crates/draw` paints with there.
+#[cfg(target_arch = "wasm32")]
+#[path = "web/canvas2d.rs"]
+pub mod canvas2d;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod css;
+#[cfg(feature = "gpu")]
+pub mod gpu;

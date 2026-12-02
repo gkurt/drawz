@@ -1,0 +1,22 @@
+/**
+ * `drawzee/dom`: a drawing shown in a page with no UI of its own. {@link createDrawing} makes
+ * the controller a toolbar drives (and `subscribe`s to); `mount` shows it in a container,
+ * taking the pointer, the keys, the text box and the picture picker. Everything a page would
+ * rather do itself is an option.
+ *
+ * A page that owns its controller mounts with {@link mountSurface}; one whose canvases are
+ * its own still takes the press handling ({@link PointerInput}) and the text box
+ * ({@link TextBox}).
+ */
+export { defaultCursor } from "./cursor.ts";
+export { createDrawing, type Drawing, type DrawingHooks, type MountOptions } from "./drawing.ts";
+export { pickPicture, placePicture } from "./pick.ts";
+export { PointerInput, type PointerInputOptions, type TextEntry } from "./pointer.ts";
+export {
+  mountSurface,
+  paintClipped,
+  type PointerHooks,
+  type Surface,
+  type SurfaceOptions,
+} from "./surface.ts";
+export { TextBox, type TextBoxOptions } from "./text-box.ts";

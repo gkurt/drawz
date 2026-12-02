@@ -1,0 +1,6 @@
+[toolchain]
+# An exact patch release, so builds are byte-reproducible across machines; bump it deliberately.
+channel = "1.96.1"
+components = ["clippy", "rustfmt"]
+# The renderer a page loads is `crates/draw` built for the browser.
+targets = ["wasm32-unknown-unknown"]

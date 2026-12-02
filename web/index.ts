@@ -1,0 +1,383 @@
+/**
+ * The ink renderer for a page, compiled from Rust: `crates/draw`, the renderer every native
+ * surface runs, painting through `crates/canvas`'s browser backend straight onto the page's
+ * own canvas contexts, so no Skia ships and nothing is copied. It is a page's only ink
+ * renderer: there is no other in TypeScript.
+ *
+ * The module loads on the first paint that asks for it, or earlier where a page calls
+ * {@link loadInk} itself. A paint asked for before it is there paints nothing, and the last
+ * one each context was asked for is made once it is. Where it cannot load (no browser, as
+ * under Bun) nothing is painted.
+ *
+ * Each context keeps its own painter, which keeps what was handed over: the scene a change
+ * at a time (`SceneHandoff`), the live layer whole but for what its pointers' histories
+ * gained (`LiveHandoff`). What only the page can do — decode a picture, fetch the screen
+ * behind a mosaic, paint a pointer it alone knows ({@link setPointerPainter}) — the renderer
+ * asks for during the paint.
+ */
+/// <reference path="./wasm-url.d.ts" />
+import {
+  LiveHandoff,
+  MOSAIC_PUNCH,
+  SceneHandoff,
+  type ImageCache,
+  type ImageGeometry,
+  type LiveLayer,
+  type LivePointer,
+  type MosaicSource,
+  type Shape,
+  type ShapeClip,
+  type Viewport,
+} from "#src/index.ts";
+
+/** `wasm/src/lib.rs`'s `InkCanvas`, as the bindings build it. */
+interface InkCanvas {
+  paint_scene(
+    ctx: Context,
+    viewport: Float64Array,
+    clips: string | null,
+    mosaic: number,
+    hooks: Hooks,
+  ): boolean;
+  paint_live(ctx: Context, viewport: Float64Array, mosaic: number, hooks: Hooks): void;
+  update_scene(handoff: string): void;
+  update_live(frame: string): void;
+}
+
+/** What the bindings module exports, of what is used here. */
+interface Glue {
+  default(options: { module_or_path: string }): Promise<unknown>;
+  InkCanvas: new () => InkCanvas;
+}
+
+/** `wasm/src/lib.rs`'s `Hooks`. */
+interface Hooks {
+  picture(key: string): CanvasImageSource | null;
+  backdrop(ctx: Context): boolean;
+  pointer(ctx: Context, index: number): boolean;
+}
+
+/** A context either renderer paints on. */
+type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+let glue: Glue | null = null;
+let loading: Promise<void> | null = null;
+
+/**
+ * The module, compiled once per page. Called by the first paint; a page that wants the
+ * Rust renderer from its very first frame calls it first and waits.
+ */
+export function loadInk(): Promise<void> {
+  loading ??= (async () => {
+    // Imported here rather than at the top: a page that never paints, or a runtime with no
+    // browser canvas (a test under Bun), never fetches it. `dist/` is the build's output
+    // (`scripts/build.mjs`), typed by `Glue` above so an unbuilt checkout still typechecks.
+    // @ts-ignore
+    const module = (await import("../dist/drawzee_web.js")) as Glue;
+    const { default: url } = await import("../dist/drawzee_web_bg.wasm?url");
+    await module.default({ module_or_path: url });
+    glue = module;
+    const asked = [...waiting.values()];
+    waiting.clear();
+    for (const paint of asked) paint();
+  })();
+  return loading;
+}
+
+/** Whether paints are the Rust renderer's yet. */
+export function inkLoaded(): boolean {
+  return glue !== null;
+}
+
+/** Whether this runtime can paint with the module at all: a page with a browser canvas. */
+const canLoad = typeof window !== "undefined" && typeof OffscreenCanvas !== "undefined";
+
+/**
+ * Paints a live pointer the module does not, in the page, answering whether it did: one
+ * neither paints is the plain dot. Constant screen size (`toScreen` the pointer's place, and
+ * draw at one canvas pixel a unit): a pointer is aimed with, so it stays the same size however
+ * far the drawing is zoomed.
+ */
+export type PagePointerPainter = (
+  ctx: CanvasRenderingContext2D,
+  pointer: LivePointer,
+  v: Viewport,
+) => boolean;
+
+let pagePointers: PagePointerPainter | null = null;
+
+/** Paint live pointers the module leaves with `paint` from now on, or with nothing again. */
+export function setPointerPainter(paint: PagePointerPainter | null): void {
+  pagePointers = paint;
+}
+
+/** The last paint each context asked for before the module was there, made once it is. */
+const waiting = new Map<Context, () => void>();
+
+/** Each context's painter, and what was handed to it. */
+interface Painter {
+  ink: InkCanvas;
+  scene: SceneHandoff;
+  live: LiveHandoff;
+  /** What the canvas holds from {@link keepScene}'s last paint, or `null` for nothing known. */
+  kept: Kept | null;
+}
+
+/** A scene paint {@link keepScene} keeps, and everything it was painted from but the shapes,
+ *  which the painter's `SceneHandoff` already tells apart. */
+interface Kept {
+  /** The renderer's word that the same scene paints the same again (`draw_scene`). */
+  settled: boolean;
+  /** The viewport, the context's transform and size, the shapes' clips, the page's clip and
+   *  the mosaic source, as one string. */
+  key: string;
+  images: ImageCache | undefined;
+  mosaic: MosaicSource;
+  /** Each picture the paint asked for, and what it was given. */
+  pictures: Map<string, CanvasImageSource | null>;
+}
+
+/** Each context's painter, gone with the context: nothing in a painter holds its context,
+ *  which each paint is handed, so a canvas made for one paint is let go with what it held. */
+const painters = new WeakMap<Context, Painter>();
+
+/** `ctx`'s painter, or `null` while the module is not there to paint with: `paint` is then
+ *  made once it is, unless the context asks for another first. */
+function painterFor(ctx: Context, paint: () => void): Painter | null {
+  if (!glue) {
+    if (!canLoad) return null;
+    // Made under the transform it was asked under, which the renderer paints through.
+    const asked = ctx.getTransform();
+    waiting.set(ctx, () => {
+      const now = ctx.getTransform();
+      ctx.setTransform(asked);
+      paint();
+      ctx.setTransform(now);
+    });
+    void loadInk().catch(() => {});
+    return null;
+  }
+  let painter = painters.get(ctx);
+  if (!painter) {
+    painter = {
+      ink: new glue.InkCanvas(),
+      scene: new SceneHandoff(),
+      live: new LiveHandoff(),
+      kept: null,
+    };
+    painters.set(ctx, painter);
+  }
+  return painter;
+}
+
+/**
+ * Clear the canvas and paint every committed shape in order.
+ *
+ * `mosaic` is the backdrop to pixelate, or {@link MOSAIC_PUNCH}; omitted, mosaics paint a
+ * neutral block. `clipOf` says a shape's target is partly hidden, so ink attached to a window
+ * obeys that window's occlusion.
+ */
+export function drawScene(
+  ctx: CanvasRenderingContext2D,
+  v: Viewport,
+  shapes: Shape[],
+  images?: ImageCache,
+  mosaic?: MosaicSource,
+  clipOf?: (shape: Shape) => ShapeClip | null,
+): void {
+  const painter = painterFor(ctx, () => drawScene(ctx, v, shapes, images, mosaic, clipOf));
+  if (!painter) return;
+  const change = painter.scene.next(shapes);
+  if (change) painter.ink.update_scene(JSON.stringify(change));
+  painter.kept = null;
+  painter.ink.paint_scene(
+    ctx,
+    new Float64Array(v),
+    clipsOf(shapes, clipOf),
+    mosaicOf(mosaic),
+    hooks(shapes, images, mosaic, v, null),
+  );
+}
+
+/** A rectangle of the page's clip, in the coordinates the context draws in. */
+export interface PageClip {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * {@link drawScene} for a canvas a page keeps the scene on from frame to frame: painted again
+ * only when something it paints from changed (a shape, the viewport, the context's transform
+ * or size, a clip, the mosaic source, a picture), or when the last paint was not settled (a
+ * picture still decoding, text set before its face loaded, a mosaic over a backdrop, which
+ * changes on its own).
+ *
+ * `clip`, the page's own, is cut here rather than set on the context, since a paint kept is a
+ * paint not made: the whole canvas is cleared and the scene painted inside it. The canvas must
+ * hold nothing else, so a page that clears or resizes it calls {@link forgetScene} after,
+ * since assigning a canvas's size clears it even when the size is the same.
+ */
+export function keepScene(
+  ctx: CanvasRenderingContext2D,
+  v: Viewport,
+  shapes: Shape[],
+  images?: ImageCache,
+  mosaic?: MosaicSource,
+  clipOf?: (shape: Shape) => ShapeClip | null,
+  clip?: readonly PageClip[] | null,
+): void {
+  const painter = painterFor(ctx, () => keepScene(ctx, v, shapes, images, mosaic, clipOf, clip));
+  if (!painter) return;
+  const change = painter.scene.next(shapes);
+  if (change) painter.ink.update_scene(JSON.stringify(change));
+  const clips = clipsOf(shapes, clipOf);
+  const t = ctx.getTransform();
+  const key = JSON.stringify([
+    v,
+    [t.a, t.b, t.c, t.d, t.e, t.f],
+    [ctx.canvas.width, ctx.canvas.height],
+    clips,
+    clip ?? null,
+    mosaicOf(mosaic),
+  ]);
+  const pictures = picturesOf(shapes);
+  const kept = painter.kept;
+  if (
+    !change &&
+    kept?.settled &&
+    kept.key === key &&
+    kept.images === images &&
+    kept.mosaic === mosaic &&
+    sameAnswers(kept.pictures, pictures, images)
+  ) {
+    return;
+  }
+  const asked = new Map<string, CanvasImageSource | null>();
+  const answers = hooks(shapes, images, mosaic, v, null, pictures, asked);
+  let settled: boolean;
+  if (clip) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath();
+    for (const r of clip) ctx.rect(r.x, r.y, r.w, r.h);
+    ctx.clip();
+    settled = painter.ink.paint_scene(ctx, new Float64Array(v), clips, mosaicOf(mosaic), answers);
+    ctx.restore();
+  } else {
+    settled = painter.ink.paint_scene(ctx, new Float64Array(v), clips, mosaicOf(mosaic), answers);
+  }
+  painter.kept = { settled, key, images, mosaic, pictures: asked };
+}
+
+/** Forget what {@link keepScene} last painted on `ctx`, which the page has cleared or resized:
+ *  its next call paints. */
+export function forgetScene(ctx: CanvasRenderingContext2D): void {
+  const painter = painters.get(ctx);
+  if (painter) painter.kept = null;
+}
+
+/** The shapes' clips as the renderer takes them, a JSON map of id to rects, or `null` for
+ *  none. */
+function clipsOf(
+  shapes: readonly Shape[],
+  clipOf: ((shape: Shape) => ShapeClip | null) | undefined,
+): string | null {
+  if (!clipOf) return null;
+  let clips: Record<string, ShapeClip> | null = null;
+  for (const shape of shapes) {
+    const clip = clipOf(shape);
+    if (clip) (clips ??= {})[shape.id] = clip;
+  }
+  return clips && JSON.stringify(clips);
+}
+
+/** The image shapes' pictures by the key the renderer asks for them by: the blob's hash, or
+ *  else the `src`. */
+function picturesOf(shapes: readonly Shape[]): Map<string, ImageGeometry> {
+  const pictures = new Map<string, ImageGeometry>();
+  for (const shape of shapes) {
+    if (shape.type !== "image") continue;
+    const g = shape.geometry as ImageGeometry;
+    pictures.set(g.blob?.hash ?? g.src, g);
+  }
+  return pictures;
+}
+
+/** Whether each picture a paint was given is the one it would be given now: none has landed,
+ *  been swapped for its full picture or been let go since. */
+function sameAnswers(
+  given: ReadonlyMap<string, CanvasImageSource | null>,
+  pictures: ReadonlyMap<string, ImageGeometry>,
+  images: ImageCache | undefined,
+): boolean {
+  for (const [key, was] of given) {
+    const g = pictures.get(key);
+    if ((g && images ? images.image(g) : null) !== was) return false;
+  }
+  return true;
+}
+
+/** Clear the canvas and paint the transient layer over an already-drawn scene. */
+export function drawLive(
+  ctx: CanvasRenderingContext2D,
+  v: Viewport,
+  live: LiveLayer,
+  images?: ImageCache,
+  mosaic?: MosaicSource,
+): void {
+  const painter = painterFor(ctx, () => drawLive(ctx, v, live, images, mosaic));
+  if (!painter) return;
+  painter.ink.update_live(JSON.stringify(painter.live.next(live)));
+  const drafts = [
+    ...(live.draft ? [live.draft] : []),
+    ...(live.drafts ?? []),
+    ...(live.crop ? [live.crop.picture] : []),
+  ];
+  painter.ink.paint_live(
+    ctx,
+    new Float64Array(v),
+    mosaicOf(mosaic),
+    hooks(drafts, images, mosaic, v, live),
+  );
+}
+
+/** `wasm/src/lib.rs` `MOSAIC_*`. */
+function mosaicOf(mosaic: MosaicSource): number {
+  if (mosaic === undefined) return 0;
+  return mosaic === MOSAIC_PUNCH ? 1 : 2;
+}
+
+/** What the renderer asks the page during one paint; each picture it was given goes in
+ *  `asked`. */
+function hooks(
+  shapes: readonly Shape[],
+  images: ImageCache | undefined,
+  mosaic: MosaicSource,
+  v: Viewport,
+  live: LiveLayer | null,
+  pictures = picturesOf(shapes),
+  asked?: Map<string, CanvasImageSource | null>,
+): Hooks {
+  return {
+    picture(key) {
+      const g = pictures.get(key);
+      const picture = g && images ? images.image(g) : null;
+      asked?.set(key, picture);
+      return picture;
+    },
+    backdrop(ctx) {
+      return typeof mosaic === "object" ? mosaic.paint(ctx as CanvasRenderingContext2D) : false;
+    },
+    pointer(ctx, index) {
+      const pointer = live?.pointers?.[index];
+      return !!pointer && !!pagePointers?.(ctx as CanvasRenderingContext2D, pointer, v);
+    },
+  };
+}
+
+export { inkFrame } from "./ink-frame.ts";

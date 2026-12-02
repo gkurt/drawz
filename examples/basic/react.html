@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>drawzee in React</title>
+    <style>
+      html, body, #root { margin: 0; height: 100%; font: 14px system-ui, sans-serif; }
+      #root { display: flex; flex-direction: column; }
+      nav { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid #ddd; }
+      nav button[aria-pressed="true"] { background: #222; color: #fff; }
+      main { flex: 1; min-height: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./react.tsx"></script>
+  </body>
+</html>

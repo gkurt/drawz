@@ -1,0 +1,24 @@
+# The Rust half of drawzee: the grid the cursor reveals, the viewport that maps
+# logical space onto a screen, and the renderer that paints a resolved scene's committed ink and
+# the live layer over it, natively and, through `crates/canvas`'s browser backend, in a page
+# (`drawzee/web`). The engine (controller, scene, export) is still TypeScript only.
+[package]
+name = "drawzee"
+description = "The drawzee drawing engine natively: the cursor grid, the viewport and the ink renderer."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# An image shape's preview rides in its op as a `data:` URL.
+base64 = "0.22"
+drawzee-canvas = { workspace = true }
+# The shape record and the ops are read from the same JSON the TypeScript scene writes.
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+# The golden scenes are compared in Skia's own pixels.
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+skia-safe = { workspace = true }
+

@@ -1,0 +1,4066 @@
+[
+ {
+  "why": "a spotlight paints under ink whatever its z, a mosaic where its z puts it, and id breaks a tie",
+  "batches": [
+   [
+    {
+     "id": "r2",
+     "stamp": {
+      "c": 1,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a2"
+     }
+    },
+    {
+     "id": "r1",
+     "stamp": {
+      "c": 2,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a2"
+     }
+    },
+    {
+     "id": "r0",
+     "stamp": {
+      "c": 3,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a1"
+     }
+    },
+    {
+     "id": "m",
+     "stamp": {
+      "c": 4,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "mosaic",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "geometry": {
+       "w": 50,
+       "h": 50
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null,
+       "mosaic": {
+        "effect": "blur",
+        "strength": 4
+       }
+      },
+      "z": "a1V"
+     }
+    },
+    {
+     "id": "s",
+     "stamp": {
+      "c": 5,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "spotlight",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "geometry": {
+       "w": 50,
+       "h": 50
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "z9"
+     }
+    }
+   ]
+  ],
+  "live": {},
+  "resolved": [
+   {
+    "id": "s",
+    "type": "spotlight",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "geometry": {
+     "w": 50,
+     "h": 50
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "z9"
+   },
+   {
+    "id": "r0",
+    "type": "rect",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     100,
+     80
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a1"
+   },
+   {
+    "id": "m",
+    "type": "mosaic",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "geometry": {
+     "w": 50,
+     "h": 50
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null,
+     "mosaic": {
+      "effect": "blur",
+      "strength": 4
+     }
+    },
+    "z": "a1V"
+   },
+   {
+    "id": "r1",
+    "type": "rect",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     100,
+     80
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a2"
+   },
+   {
+    "id": "r2",
+    "type": "rect",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     100,
+     80
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a2"
+   }
+  ],
+  "clips": {
+   "s": null,
+   "r0": null,
+   "m": null,
+   "r1": null,
+   "r2": null
+  }
+ },
+ {
+  "why": "a stale put loses to the field it would overwrite, and a tie on the counter goes to the author",
+  "batches": [
+   [
+    {
+     "id": "s",
+     "stamp": {
+      "c": 10,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "geometry": {
+       "w": 10,
+       "h": 10
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a0"
+     }
+    }
+   ],
+   [
+    {
+     "id": "s",
+     "stamp": {
+      "c": 5,
+      "a": "alice"
+     },
+     "fields": {
+      "geometry": {
+       "w": 99,
+       "h": 99
+      }
+     }
+    }
+   ],
+   [
+    {
+     "id": "s",
+     "stamp": {
+      "c": 11,
+      "a": "alice"
+     },
+     "fields": {
+      "style": {
+       "color": "#00ff00",
+       "size": 3,
+       "fill": null
+      }
+     }
+    }
+   ],
+   [
+    {
+     "id": "s",
+     "stamp": {
+      "c": 11,
+      "a": "bob"
+     },
+     "fields": {
+      "style": {
+       "color": "#0000ff",
+       "size": 3,
+       "fill": null
+      }
+     }
+    }
+   ],
+   [
+    {
+     "id": "s",
+     "stamp": {
+      "c": 11,
+      "a": "aaron"
+     },
+     "fields": {
+      "style": {
+       "color": "#ff0000",
+       "size": 3,
+       "fill": null
+      }
+     }
+    }
+   ]
+  ],
+  "live": {},
+  "resolved": [
+   {
+    "id": "s",
+    "type": "rect",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "geometry": {
+     "w": 10,
+     "h": 10
+    },
+    "style": {
+     "color": "#0000ff",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a0"
+   }
+  ],
+  "clips": {
+   "s": null
+  }
+ },
+ {
+  "why": "a tombstone hides a shape, an incomplete record is none, and a missing transform is identity",
+  "batches": [
+   [
+    {
+     "id": "gone",
+     "stamp": {
+      "c": 6,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a0"
+     }
+    },
+    {
+     "id": "half",
+     "stamp": {
+      "c": 7,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "z": "a1"
+     }
+    }
+   ],
+   [
+    {
+     "id": "gone",
+     "stamp": {
+      "c": 8,
+      "a": "alice"
+     },
+     "fields": {
+      "deleted": true
+     }
+    }
+   ],
+   [
+    {
+     "id": "bare",
+     "stamp": {
+      "c": 9,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "ellipse",
+      "geometry": {
+       "w": 30,
+       "h": 20
+      },
+      "z": "a2"
+     }
+    }
+   ]
+  ],
+  "live": {},
+  "resolved": [
+   {
+    "id": "bare",
+    "type": "ellipse",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "geometry": {
+     "w": 30,
+     "h": 20
+    },
+    "style": {
+     "color": "#C8102E",
+     "size": 4,
+     "fill": null,
+     "background": "#F6F2EC"
+    },
+    "z": "a2"
+   }
+  ],
+  "clips": {
+   "bare": null
+  }
+ },
+ {
+  "why": "a legacy line is a bare arrow, and a legacy opacity folds into colour and fill",
+  "batches": [
+   [
+    {
+     "id": "line",
+     "stamp": {
+      "c": 10,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "line",
+      "geometry": {
+       "a": {
+        "x": 0,
+        "y": 0
+       },
+       "b": {
+        "x": 40,
+        "y": 0
+       }
+      },
+      "style": {
+       "color": "#C8102E",
+       "size": 2
+      },
+      "z": "a0"
+     }
+    },
+    {
+     "id": "faded",
+     "stamp": {
+      "c": 11,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "geometry": {
+       "w": 10,
+       "h": 10
+      },
+      "style": {
+       "color": "#C8102E",
+       "size": 2,
+       "fill": "#ffffff",
+       "opacity": 0.5
+      },
+      "z": "a1"
+     }
+    }
+   ]
+  ],
+  "live": {},
+  "resolved": [
+   {
+    "id": "line",
+    "type": "arrow",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "geometry": {
+     "a": {
+      "x": 0,
+      "y": 0
+     },
+     "b": {
+      "x": 40,
+      "y": 0
+     }
+    },
+    "style": {
+     "color": "#C8102E",
+     "size": 2,
+     "markers": {
+      "a": "none",
+      "b": "none",
+      "mid": "none"
+     }
+    },
+    "z": "a0"
+   },
+   {
+    "id": "faded",
+    "type": "rect",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "geometry": {
+     "w": 10,
+     "h": 10
+    },
+    "style": {
+     "color": "#c8102e80",
+     "size": 2,
+     "fill": "#ffffff80"
+    },
+    "z": "a1"
+   }
+  ],
+  "clips": {
+   "line": null,
+   "faded": null
+  }
+ },
+ {
+  "why": "a child composes under its frame's pose; a position-only child ignores rotation and scale",
+  "batches": [
+   [
+    {
+     "kind": "frame",
+     "id": "g",
+     "stamp": {
+      "c": 12,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      }
+     }
+    },
+    {
+     "id": "full",
+     "stamp": {
+      "c": 13,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a0",
+      "parentId": "g"
+     }
+    },
+    {
+     "id": "anchored",
+     "stamp": {
+      "c": 14,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a1",
+      "parentId": "g",
+      "transformInheritance": {
+       "rotation": false,
+       "scale": false
+      }
+     }
+    },
+    {
+     "id": "scaleOnly",
+     "stamp": {
+      "c": 15,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a2",
+      "parentId": "g",
+      "transformInheritance": {
+       "rotation": false,
+       "scale": true
+      }
+     }
+    }
+   ]
+  ],
+  "live": {},
+  "resolved": [
+   {
+    "id": "full",
+    "type": "rect",
+    "transform": [
+     1.433004733688409,
+     0.4432803099920093,
+     -0.22164015499600465,
+     0.7165023668442045,
+     393.3507953501198,
+     321.4950710053261
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a0"
+   },
+   {
+    "id": "anchored",
+    "type": "rect",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     400,
+     330
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a1"
+   },
+   {
+    "id": "scaleOnly",
+    "type": "rect",
+    "transform": [
+     1.5,
+     0,
+     0,
+     0.75,
+     400,
+     322.5
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a2"
+   }
+  ],
+  "clips": {
+   "full": null,
+   "anchored": null,
+   "scaleOnly": null
+  }
+ },
+ {
+  "why": "a frame that has not arrived, or was deleted, or lacks a pivot, binds nothing",
+  "batches": [
+   [
+    {
+     "id": "early",
+     "stamp": {
+      "c": 16,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a0",
+      "parentId": "later"
+     }
+    },
+    {
+     "kind": "frame",
+     "id": "dead",
+     "stamp": {
+      "c": 17,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0,
+       "y": 0
+      }
+     }
+    },
+    {
+     "id": "onDead",
+     "stamp": {
+      "c": 18,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a1",
+      "parentId": "dead"
+     }
+    },
+    {
+     "kind": "frame",
+     "id": "partial",
+     "stamp": {
+      "c": 19,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      }
+     }
+    },
+    {
+     "id": "onPartial",
+     "stamp": {
+      "c": 20,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a2",
+      "parentId": "partial"
+     }
+    }
+   ],
+   [
+    {
+     "kind": "frame",
+     "id": "dead",
+     "stamp": {
+      "c": 21,
+      "a": "alice"
+     },
+     "fields": {
+      "deleted": true
+     }
+    }
+   ]
+  ],
+  "live": {},
+  "resolved": [
+   {
+    "id": "early",
+    "type": "rect",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     100,
+     80
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a0"
+   },
+   {
+    "id": "onDead",
+    "type": "rect",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     100,
+     80
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a1"
+   },
+   {
+    "id": "onPartial",
+    "type": "rect",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     100,
+     80
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a2"
+   }
+  ],
+  "clips": {
+   "early": null,
+   "onDead": null,
+   "onPartial": null
+  }
+ },
+ {
+  "why": "a live pose replaces the stored one for every child",
+  "batches": [
+   [
+    {
+     "kind": "frame",
+     "id": "w",
+     "stamp": {
+      "c": 22,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "target": {
+       "kind": "window",
+       "id": "window:7"
+      }
+     }
+    },
+    {
+     "id": "r",
+     "stamp": {
+      "c": 23,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a0",
+      "parentId": "w"
+     }
+    }
+   ]
+  ],
+  "live": {
+   "poses": [
+    [
+     "w",
+     {
+      "x": 50,
+      "y": 60,
+      "scaleX": 2,
+      "scaleY": 2,
+      "rotation": 0
+     }
+    ]
+   ]
+  },
+  "resolved": [
+   {
+    "id": "r",
+    "type": "rect",
+    "transform": [
+     2,
+     0,
+     0,
+     2,
+     50,
+     120
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a0"
+   }
+  ],
+  "clips": {
+   "r": null
+  }
+ },
+ {
+  "why": "a pinned arrow takes its ends from their frames, a free end from its own transform, a missing frame keeps the point",
+  "batches": [
+   [
+    {
+     "kind": "frame",
+     "id": "wa",
+     "stamp": {
+      "c": 24,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "target": {
+       "kind": "element",
+       "id": "window:1#2/3"
+      }
+     }
+    },
+    {
+     "kind": "frame",
+     "id": "wb",
+     "stamp": {
+      "c": 25,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 700,
+       "y": 200,
+       "scaleX": 1,
+       "scaleY": 1,
+       "rotation": 0
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "target": {
+       "kind": "window",
+       "id": "window:2"
+      }
+     }
+    },
+    {
+     "id": "both",
+     "stamp": {
+      "c": 26,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "arrow",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       10,
+       20
+      ],
+      "geometry": {
+       "a": {
+        "x": 0,
+        "y": 0
+       },
+       "b": {
+        "x": 200,
+        "y": 50
+       },
+       "curve": {
+        "t": 0.5,
+        "u": 0.2
+       }
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a0",
+      "anchors": {
+       "a": {
+        "frameId": "wa",
+        "at": {
+         "x": 10,
+         "y": 20
+        }
+       },
+       "b": {
+        "frameId": "wb",
+        "at": {
+         "x": 0,
+         "y": 0
+        }
+       }
+      }
+     }
+    },
+    {
+     "id": "oneEnd",
+     "stamp": {
+      "c": 27,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "arrow",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       10,
+       20
+      ],
+      "geometry": {
+       "a": {
+        "x": 0,
+        "y": 0
+       },
+       "b": {
+        "x": 200,
+        "y": 50
+       },
+       "curve": {
+        "t": 0.5,
+        "u": 0.2
+       }
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a1",
+      "anchors": {
+       "a": null,
+       "b": {
+        "frameId": "wb",
+        "at": {
+         "x": 50,
+         "y": 50
+        }
+       }
+      }
+     }
+    },
+    {
+     "id": "lost",
+     "stamp": {
+      "c": 28,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "arrow",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       10,
+       20
+      ],
+      "geometry": {
+       "a": {
+        "x": 0,
+        "y": 0
+       },
+       "b": {
+        "x": 200,
+        "y": 50
+       },
+       "curve": {
+        "t": 0.5,
+        "u": 0.2
+       }
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a2",
+      "anchors": {
+       "a": {
+        "frameId": "nowhere",
+        "at": {
+         "x": 1,
+         "y": 1
+        }
+       },
+       "b": null
+      }
+     }
+    },
+    {
+     "id": "notArrow",
+     "stamp": {
+      "c": 29,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a3",
+      "anchors": {
+       "a": {
+        "frameId": "wa",
+        "at": {
+         "x": 0,
+         "y": 0
+        }
+       },
+       "b": null
+      }
+     }
+    }
+   ]
+  ],
+  "live": {},
+  "resolved": [
+   {
+    "id": "both",
+    "type": "arrow",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "geometry": {
+     "a": {
+      "x": 277.67877861792334,
+      "y": 238.609701095393
+     },
+     "b": {
+      "x": 600,
+      "y": 150
+     },
+     "curve": {
+      "t": 0.5,
+      "u": 0.2
+     }
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a0"
+   },
+   {
+    "id": "oneEnd",
+    "type": "arrow",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "geometry": {
+     "a": {
+      "x": 10,
+      "y": 20
+     },
+     "b": {
+      "x": 650,
+      "y": 200
+     },
+     "curve": {
+      "t": 0.5,
+      "u": 0.2
+     }
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a1"
+   },
+   {
+    "id": "lost",
+    "type": "arrow",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     10,
+     20
+    ],
+    "geometry": {
+     "a": {
+      "x": 0,
+      "y": 0
+     },
+     "b": {
+      "x": 200,
+      "y": 50
+     },
+     "curve": {
+      "t": 0.5,
+      "u": 0.2
+     }
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a2"
+   },
+   {
+    "id": "notArrow",
+    "type": "rect",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     100,
+     80
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a3"
+   }
+  ],
+  "clips": {
+   "both": null,
+   "oneEnd": null,
+   "lost": null,
+   "notArrow": null
+  }
+ },
+ {
+  "why": "orphaned ink is left out; a connector only when every pinned end is gone",
+  "batches": [
+   [
+    {
+     "kind": "frame",
+     "id": "x",
+     "stamp": {
+      "c": 30,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "target": {
+       "kind": "window",
+       "id": "window:3"
+      }
+     }
+    },
+    {
+     "kind": "frame",
+     "id": "y",
+     "stamp": {
+      "c": 31,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "target": {
+       "kind": "window",
+       "id": "window:4"
+      }
+     }
+    },
+    {
+     "id": "onX",
+     "stamp": {
+      "c": 32,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a0",
+      "parentId": "x"
+     }
+    },
+    {
+     "id": "onY",
+     "stamp": {
+      "c": 33,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a1",
+      "parentId": "y"
+     }
+    },
+    {
+     "id": "half",
+     "stamp": {
+      "c": 34,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "arrow",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       10,
+       20
+      ],
+      "geometry": {
+       "a": {
+        "x": 0,
+        "y": 0
+       },
+       "b": {
+        "x": 200,
+        "y": 50
+       },
+       "curve": {
+        "t": 0.5,
+        "u": 0.2
+       }
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a2",
+      "anchors": {
+       "a": {
+        "frameId": "x",
+        "at": {
+         "x": 0,
+         "y": 0
+        }
+       },
+       "b": {
+        "frameId": "y",
+        "at": {
+         "x": 5,
+         "y": 5
+        }
+       }
+      }
+     }
+    },
+    {
+     "id": "whole",
+     "stamp": {
+      "c": 35,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "arrow",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       10,
+       20
+      ],
+      "geometry": {
+       "a": {
+        "x": 0,
+        "y": 0
+       },
+       "b": {
+        "x": 200,
+        "y": 50
+       },
+       "curve": {
+        "t": 0.5,
+        "u": 0.2
+       }
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a3",
+      "anchors": {
+       "a": {
+        "frameId": "x",
+        "at": {
+         "x": 0,
+         "y": 0
+        }
+       },
+       "b": {
+        "frameId": "x",
+        "at": {
+         "x": 9,
+         "y": 9
+        }
+       }
+      }
+     }
+    }
+   ]
+  ],
+  "live": {
+   "orphans": [
+    "x"
+   ]
+  },
+  "resolved": [
+   {
+    "id": "onY",
+    "type": "rect",
+    "transform": [
+     1.433004733688409,
+     0.4432803099920093,
+     -0.22164015499600465,
+     0.7165023668442045,
+     393.3507953501198,
+     321.4950710053261
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a1"
+   },
+   {
+    "id": "half",
+    "type": "arrow",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "geometry": {
+     "a": {
+      "x": 267.78153438095933,
+      "y": 219.84685065858883
+     },
+     "b": {
+      "x": 273.83835727442136,
+      "y": 225.6457640427699
+     },
+     "curve": {
+      "t": 0.5,
+      "u": 0.2
+     }
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a2"
+   }
+  ],
+  "clips": {
+   "onX": null,
+   "onY": null,
+   "half": null,
+   "whole": null
+  }
+ },
+ {
+  "why": "orphans come back when shown",
+  "batches": [
+   [
+    {
+     "kind": "frame",
+     "id": "x",
+     "stamp": {
+      "c": 36,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "target": {
+       "kind": "window",
+       "id": "window:3"
+      }
+     }
+    },
+    {
+     "id": "onX",
+     "stamp": {
+      "c": 37,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a0",
+      "parentId": "x"
+     }
+    }
+   ]
+  ],
+  "live": {
+   "orphans": [
+    "x"
+   ],
+   "showOrphans": true
+  },
+  "resolved": [
+   {
+    "id": "onX",
+    "type": "rect",
+    "transform": [
+     1.433004733688409,
+     0.4432803099920093,
+     -0.22164015499600465,
+     0.7165023668442045,
+     393.3507953501198,
+     321.4950710053261
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a0"
+   }
+  ],
+  "clips": {
+   "onX": null
+  }
+ },
+ {
+  "why": "clips: a window's occlusion, an element's window, a connector in one window or two",
+  "batches": [
+   [
+    {
+     "kind": "frame",
+     "id": "win",
+     "stamp": {
+      "c": 38,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "target": {
+       "kind": "window",
+       "id": "window:5"
+      }
+     }
+    },
+    {
+     "kind": "frame",
+     "id": "el",
+     "stamp": {
+      "c": 39,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "target": {
+       "kind": "element",
+       "id": "window:5#1/2"
+      }
+     }
+    },
+    {
+     "kind": "frame",
+     "id": "other",
+     "stamp": {
+      "c": 40,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "target": {
+       "kind": "window",
+       "id": "window:6"
+      }
+     }
+    },
+    {
+     "id": "onWin",
+     "stamp": {
+      "c": 41,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a0",
+      "parentId": "win"
+     }
+    },
+    {
+     "id": "free",
+     "stamp": {
+      "c": 42,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a1"
+     }
+    },
+    {
+     "id": "inOne",
+     "stamp": {
+      "c": 43,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "arrow",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       10,
+       20
+      ],
+      "geometry": {
+       "a": {
+        "x": 0,
+        "y": 0
+       },
+       "b": {
+        "x": 200,
+        "y": 50
+       },
+       "curve": {
+        "t": 0.5,
+        "u": 0.2
+       }
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a2",
+      "anchors": {
+       "a": {
+        "frameId": "win",
+        "at": {
+         "x": 0,
+         "y": 0
+        }
+       },
+       "b": {
+        "frameId": "el",
+        "at": {
+         "x": 5,
+         "y": 5
+        }
+       }
+      }
+     }
+    },
+    {
+     "id": "acrossTwo",
+     "stamp": {
+      "c": 44,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "arrow",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       10,
+       20
+      ],
+      "geometry": {
+       "a": {
+        "x": 0,
+        "y": 0
+       },
+       "b": {
+        "x": 200,
+        "y": 50
+       },
+       "curve": {
+        "t": 0.5,
+        "u": 0.2
+       }
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a3",
+      "anchors": {
+       "a": {
+        "frameId": "win",
+        "at": {
+         "x": 0,
+         "y": 0
+        }
+       },
+       "b": {
+        "frameId": "other",
+        "at": {
+         "x": 5,
+         "y": 5
+        }
+       }
+      }
+     }
+    },
+    {
+     "id": "oneFree",
+     "stamp": {
+      "c": 45,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "arrow",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       10,
+       20
+      ],
+      "geometry": {
+       "a": {
+        "x": 0,
+        "y": 0
+       },
+       "b": {
+        "x": 200,
+        "y": 50
+       },
+       "curve": {
+        "t": 0.5,
+        "u": 0.2
+       }
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a4",
+      "anchors": {
+       "a": {
+        "frameId": "win",
+        "at": {
+         "x": 0,
+         "y": 0
+        }
+       },
+       "b": null
+      }
+     }
+    },
+    {
+     "id": "covered",
+     "stamp": {
+      "c": 46,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a5",
+      "parentId": "other"
+     }
+    }
+   ]
+  ],
+  "live": {
+   "clips": [
+    [
+     "win",
+     [
+      {
+       "x": 0,
+       "y": 0,
+       "w": 300,
+       "h": 200
+      },
+      {
+       "x": 300,
+       "y": 0,
+       "w": 50,
+       "h": 40
+      }
+     ]
+    ],
+    [
+     "el",
+     [
+      {
+       "x": 10,
+       "y": 10,
+       "w": 20,
+       "h": 20
+      }
+     ]
+    ],
+    [
+     "other",
+     []
+    ]
+   ]
+  },
+  "resolved": [
+   {
+    "id": "onWin",
+    "type": "rect",
+    "transform": [
+     1.433004733688409,
+     0.4432803099920093,
+     -0.22164015499600465,
+     0.7165023668442045,
+     393.3507953501198,
+     321.4950710053261
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a0"
+   },
+   {
+    "id": "free",
+    "type": "rect",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     100,
+     80
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a1"
+   },
+   {
+    "id": "inOne",
+    "type": "arrow",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "geometry": {
+     "a": {
+      "x": 267.78153438095933,
+      "y": 219.84685065858883
+     },
+     "b": {
+      "x": 273.83835727442136,
+      "y": 225.6457640427699
+     },
+     "curve": {
+      "t": 0.5,
+      "u": 0.2
+     }
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a2"
+   },
+   {
+    "id": "acrossTwo",
+    "type": "arrow",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "geometry": {
+     "a": {
+      "x": 267.78153438095933,
+      "y": 219.84685065858883
+     },
+     "b": {
+      "x": 273.83835727442136,
+      "y": 225.6457640427699
+     },
+     "curve": {
+      "t": 0.5,
+      "u": 0.2
+     }
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a3"
+   },
+   {
+    "id": "oneFree",
+    "type": "arrow",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "geometry": {
+     "a": {
+      "x": 267.78153438095933,
+      "y": 219.84685065858883
+     },
+     "b": {
+      "x": 210,
+      "y": 70
+     },
+     "curve": {
+      "t": 0.5,
+      "u": 0.2
+     }
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a4"
+   },
+   {
+    "id": "covered",
+    "type": "rect",
+    "transform": [
+     1.433004733688409,
+     0.4432803099920093,
+     -0.22164015499600465,
+     0.7165023668442045,
+     393.3507953501198,
+     321.4950710053261
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a5"
+   }
+  ],
+  "clips": {
+   "onWin": [
+    {
+     "x": 0,
+     "y": 0,
+     "w": 300,
+     "h": 200
+    },
+    {
+     "x": 300,
+     "y": 0,
+     "w": 50,
+     "h": 40
+    }
+   ],
+   "free": null,
+   "inOne": [
+    {
+     "x": 0,
+     "y": 0,
+     "w": 300,
+     "h": 200
+    },
+    {
+     "x": 300,
+     "y": 0,
+     "w": 50,
+     "h": 40
+    }
+   ],
+   "acrossTwo": null,
+   "oneFree": null,
+   "covered": []
+  }
+ },
+ {
+  "why": "a group on a window rides the window's live pose, a group in it composes through both, each link filtering its own frame",
+  "batches": [
+   [
+    {
+     "kind": "frame",
+     "id": "win",
+     "stamp": {
+      "c": 47,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "target": {
+       "kind": "window",
+       "id": "window:8"
+      }
+     }
+    },
+    {
+     "kind": "frame",
+     "id": "g",
+     "stamp": {
+      "c": 48,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 30,
+       "y": -20,
+       "scaleX": 1.25,
+       "scaleY": 0.8,
+       "rotation": -0.4
+      },
+      "size": {
+       "w": 80,
+       "h": 40
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "parentId": "win",
+      "transformInheritance": {
+       "rotation": false,
+       "scale": false
+      }
+     }
+    },
+    {
+     "kind": "frame",
+     "id": "inner",
+     "stamp": {
+      "c": 49,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 5,
+       "y": 15,
+       "scaleX": 2,
+       "scaleY": 2,
+       "rotation": 0.9
+      },
+      "size": {
+       "w": 10,
+       "h": 10
+      },
+      "pivot": {
+       "x": 0,
+       "y": 0
+      },
+      "parentId": "g",
+      "transformInheritance": {
+       "rotation": true,
+       "scale": true
+      }
+     }
+    },
+    {
+     "id": "inG",
+     "stamp": {
+      "c": 50,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a0",
+      "parentId": "g"
+     }
+    },
+    {
+     "id": "inInner",
+     "stamp": {
+      "c": 51,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a1",
+      "parentId": "inner"
+     }
+    },
+    {
+     "id": "anchoredInInner",
+     "stamp": {
+      "c": 52,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a2",
+      "parentId": "inner",
+      "transformInheritance": {
+       "rotation": false,
+       "scale": false
+      }
+     }
+    },
+    {
+     "id": "pinnedToGroup",
+     "stamp": {
+      "c": 53,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "arrow",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       10,
+       20
+      ],
+      "geometry": {
+       "a": {
+        "x": 0,
+        "y": 0
+       },
+       "b": {
+        "x": 200,
+        "y": 50
+       },
+       "curve": {
+        "t": 0.5,
+        "u": 0.2
+       }
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a3",
+      "anchors": {
+       "a": {
+        "frameId": "inner",
+        "at": {
+         "x": 1,
+         "y": 2
+        }
+       },
+       "b": {
+        "frameId": "win",
+        "at": {
+         "x": 0,
+         "y": 0
+        }
+       }
+      }
+     }
+    }
+   ]
+  ],
+  "live": {
+   "poses": [
+    [
+     "win",
+     {
+      "x": 120,
+      "y": 80,
+      "scaleX": 1.1,
+      "scaleY": 0.9,
+      "rotation": 0
+     }
+    ]
+   ],
+   "clips": [
+    [
+     "win",
+     [
+      {
+       "x": 0,
+       "y": 0,
+       "w": 400,
+       "h": 300
+      }
+     ]
+    ]
+   ]
+  },
+  "resolved": [
+   {
+    "id": "inG",
+    "type": "rect",
+    "transform": [
+     1.1513262425036064,
+     -0.48677292788581317,
+     0.31153467384692046,
+     0.7368487952023082,
+     137.7716549810316,
+     25.0045520389897
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a0"
+   },
+   {
+    "id": "inInner",
+    "type": "rect",
+    "transform": [
+     1.9194187247563284,
+     0.5492211707008796,
+     -1.416423537576353,
+     1.6786697789941998,
+     86.77389761266376,
+     212.56850788961583
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a1"
+   },
+   {
+    "id": "anchoredInInner",
+    "type": "rect",
+    "transform": [
+     1.1513262425036064,
+     -0.48677292788581317,
+     0.31153467384692046,
+     0.7368487952023082,
+     148.20130630125342,
+     33.62341932759526
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a2"
+   },
+   {
+    "id": "pinnedToGroup",
+    "type": "arrow",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "geometry": {
+     "a": {
+      "x": 7.232479792742793,
+      "y": 27.2593692286812
+     },
+     "b": {
+      "x": 9.999999999999986,
+      "y": 35
+     },
+     "curve": {
+      "t": 0.5,
+      "u": 0.2
+     }
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a3"
+   }
+  ],
+  "clips": {
+   "inG": [
+    {
+     "x": 0,
+     "y": 0,
+     "w": 400,
+     "h": 300
+    }
+   ],
+   "inInner": [
+    {
+     "x": 0,
+     "y": 0,
+     "w": 400,
+     "h": 300
+    }
+   ],
+   "anchoredInInner": [
+    {
+     "x": 0,
+     "y": 0,
+     "w": 400,
+     "h": 300
+    }
+   ],
+   "pinnedToGroup": [
+    {
+     "x": 0,
+     "y": 0,
+     "w": 400,
+     "h": 300
+    }
+   ]
+  }
+ },
+ {
+  "why": "a cycle is broken at its newest link, read in one order",
+  "batches": [
+   [
+    {
+     "kind": "frame",
+     "id": "p",
+     "stamp": {
+      "c": 54,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0,
+       "y": 0
+      }
+     }
+    },
+    {
+     "kind": "frame",
+     "id": "q",
+     "stamp": {
+      "c": 55,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 10,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0,
+       "y": 0
+      }
+     }
+    },
+    {
+     "kind": "frame",
+     "id": "self",
+     "stamp": {
+      "c": 56,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0,
+       "y": 0
+      },
+      "parentId": "self"
+     }
+    },
+    {
+     "id": "onP",
+     "stamp": {
+      "c": 57,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a0",
+      "parentId": "p"
+     }
+    },
+    {
+     "id": "onQ",
+     "stamp": {
+      "c": 58,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a1",
+      "parentId": "q"
+     }
+    },
+    {
+     "id": "onSelf",
+     "stamp": {
+      "c": 59,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a2",
+      "parentId": "self"
+     }
+    }
+   ],
+   [
+    {
+     "kind": "frame",
+     "id": "p",
+     "stamp": {
+      "c": 900,
+      "a": "bob"
+     },
+     "fields": {
+      "parentId": "q",
+      "transformInheritance": {
+       "rotation": true,
+       "scale": true
+      }
+     }
+    }
+   ],
+   [
+    {
+     "kind": "frame",
+     "id": "q",
+     "stamp": {
+      "c": 901,
+      "a": "alice"
+     },
+     "fields": {
+      "parentId": "p",
+      "transformInheritance": {
+       "rotation": true,
+       "scale": false
+      }
+     }
+    }
+   ]
+  ],
+  "live": {},
+  "resolved": [
+   {
+    "id": "onP",
+    "type": "rect",
+    "transform": [
+     1.9552538501600822,
+     0.952834173854122,
+     -0.476417086927061,
+     0.4151269250800411,
+     674.1218650384055,
+     820.7564054418806
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a0"
+   },
+   {
+    "id": "onQ",
+    "type": "rect",
+    "transform": [
+     1.433004733688409,
+     0.4432803099920093,
+     -0.22164015499600465,
+     0.7165023668442045,
+     135.56926096916052,
+     401.6482203467373
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a1"
+   },
+   {
+    "id": "onSelf",
+    "type": "rect",
+    "transform": [
+     1.433004733688409,
+     0.4432803099920093,
+     -0.22164015499600465,
+     0.7165023668442045,
+     525.5692609691605,
+     401.6482203467373
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a2"
+   }
+  ],
+  "clips": {
+   "onP": null,
+   "onQ": null,
+   "onSelf": null
+  }
+ },
+ {
+  "why": "a cycle is broken at its newest link, read in the other order",
+  "batches": [
+   [
+    {
+     "kind": "frame",
+     "id": "q",
+     "stamp": {
+      "c": 901,
+      "a": "alice"
+     },
+     "fields": {
+      "parentId": "p",
+      "transformInheritance": {
+       "rotation": true,
+       "scale": false
+      }
+     }
+    }
+   ],
+   [
+    {
+     "kind": "frame",
+     "id": "p",
+     "stamp": {
+      "c": 900,
+      "a": "bob"
+     },
+     "fields": {
+      "parentId": "q",
+      "transformInheritance": {
+       "rotation": true,
+       "scale": true
+      }
+     }
+    }
+   ],
+   [
+    {
+     "kind": "frame",
+     "id": "p",
+     "stamp": {
+      "c": 902,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0,
+       "y": 0
+      }
+     }
+    },
+    {
+     "kind": "frame",
+     "id": "q",
+     "stamp": {
+      "c": 903,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 10,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0,
+       "y": 0
+      }
+     }
+    },
+    {
+     "id": "onP",
+     "stamp": {
+      "c": 60,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a0",
+      "parentId": "p"
+     }
+    },
+    {
+     "id": "onQ",
+     "stamp": {
+      "c": 61,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a1",
+      "parentId": "q"
+     }
+    }
+   ]
+  ],
+  "live": {},
+  "resolved": [
+   {
+    "id": "onP",
+    "type": "rect",
+    "transform": [
+     1.9552538501600822,
+     0.952834173854122,
+     -0.476417086927061,
+     0.4151269250800411,
+     674.1218650384055,
+     820.7564054418806
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a0"
+   },
+   {
+    "id": "onQ",
+    "type": "rect",
+    "transform": [
+     1.433004733688409,
+     0.4432803099920093,
+     -0.22164015499600465,
+     0.7165023668442045,
+     135.56926096916052,
+     401.6482203467373
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a1"
+   }
+  ],
+  "clips": {
+   "onP": null,
+   "onQ": null
+  }
+ },
+ {
+  "why": "a frame under a dead or missing parent reads as top-level, and a target's frame is a root whatever it names",
+  "batches": [
+   [
+    {
+     "kind": "frame",
+     "id": "gone",
+     "stamp": {
+      "c": 62,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      }
+     }
+    },
+    {
+     "kind": "frame",
+     "id": "underGone",
+     "stamp": {
+      "c": 63,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 5,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 20,
+       "h": 20
+      },
+      "pivot": {
+       "x": 0,
+       "y": 0
+      },
+      "parentId": "gone"
+     }
+    },
+    {
+     "kind": "frame",
+     "id": "underNothing",
+     "stamp": {
+      "c": 64,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 5,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 20,
+       "h": 20
+      },
+      "pivot": {
+       "x": 0,
+       "y": 0
+      },
+      "parentId": "nowhere"
+     }
+    },
+    {
+     "kind": "frame",
+     "id": "host",
+     "stamp": {
+      "c": 65,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0,
+       "y": 0
+      }
+     }
+    },
+    {
+     "kind": "frame",
+     "id": "win",
+     "stamp": {
+      "c": 66,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 3,
+       "y": 4,
+       "scaleX": 1,
+       "scaleY": 1,
+       "rotation": 0
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0,
+       "y": 0
+      },
+      "target": {
+       "kind": "window",
+       "id": "window:9"
+      },
+      "parentId": "host"
+     }
+    },
+    {
+     "id": "a",
+     "stamp": {
+      "c": 67,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a0",
+      "parentId": "underGone"
+     }
+    },
+    {
+     "id": "b",
+     "stamp": {
+      "c": 68,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a1",
+      "parentId": "underNothing"
+     }
+    },
+    {
+     "id": "c",
+     "stamp": {
+      "c": 69,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a2",
+      "parentId": "win"
+     }
+    }
+   ],
+   [
+    {
+     "kind": "frame",
+     "id": "gone",
+     "stamp": {
+      "c": 70,
+      "a": "alice"
+     },
+     "fields": {
+      "deleted": true
+     }
+    }
+   ]
+  ],
+  "live": {},
+  "resolved": [
+   {
+    "id": "a",
+    "type": "rect",
+    "transform": [
+     1.433004733688409,
+     0.4432803099920093,
+     -0.22164015499600465,
+     0.7165023668442045,
+     130.56926096916052,
+     401.6482203467373
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a0"
+   },
+   {
+    "id": "b",
+    "type": "rect",
+    "transform": [
+     1.433004733688409,
+     0.4432803099920093,
+     -0.22164015499600465,
+     0.7165023668442045,
+     525.5692609691605,
+     106.64822034673729
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a1"
+   },
+   {
+    "id": "c",
+    "type": "rect",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     103,
+     84
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a2"
+   }
+  ],
+  "clips": {
+   "a": null,
+   "b": null,
+   "c": null
+  }
+ },
+ {
+  "why": "ink in a group on a window is orphaned with the window, and a connector pinned in its group shares the window's clip",
+  "batches": [
+   [
+    {
+     "kind": "frame",
+     "id": "w1",
+     "stamp": {
+      "c": 71,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "target": {
+       "kind": "window",
+       "id": "window:11"
+      }
+     }
+    },
+    {
+     "kind": "frame",
+     "id": "w2",
+     "stamp": {
+      "c": 72,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 200,
+       "h": 100
+      },
+      "pivot": {
+       "x": 0.5,
+       "y": 0.5
+      },
+      "target": {
+       "kind": "window",
+       "id": "window:12"
+      }
+     }
+    },
+    {
+     "kind": "frame",
+     "id": "g1",
+     "stamp": {
+      "c": 73,
+      "a": "alice"
+     },
+     "fields": {
+      "pose": {
+       "x": 400,
+       "y": 300,
+       "scaleX": 1.5,
+       "scaleY": 0.75,
+       "rotation": 0.3
+      },
+      "size": {
+       "w": 50,
+       "h": 50
+      },
+      "pivot": {
+       "x": 0,
+       "y": 0
+      },
+      "parentId": "w1"
+     }
+    },
+    {
+     "id": "grouped",
+     "stamp": {
+      "c": 74,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a0",
+      "parentId": "g1"
+     }
+    },
+    {
+     "id": "onW2",
+     "stamp": {
+      "c": 75,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a1",
+      "parentId": "w2"
+     }
+    },
+    {
+     "id": "withinW1",
+     "stamp": {
+      "c": 76,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "arrow",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       10,
+       20
+      ],
+      "geometry": {
+       "a": {
+        "x": 0,
+        "y": 0
+       },
+       "b": {
+        "x": 200,
+        "y": 50
+       },
+       "curve": {
+        "t": 0.5,
+        "u": 0.2
+       }
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a2",
+      "anchors": {
+       "a": {
+        "frameId": "g1",
+        "at": {
+         "x": 0,
+         "y": 0
+        }
+       },
+       "b": {
+        "frameId": "w1",
+        "at": {
+         "x": 9,
+         "y": 9
+        }
+       }
+      }
+     }
+    }
+   ]
+  ],
+  "live": {
+   "orphans": [
+    "w2"
+   ],
+   "clips": [
+    [
+     "w1",
+     [
+      {
+       "x": 0,
+       "y": 0,
+       "w": 100,
+       "h": 100
+      }
+     ]
+    ]
+   ]
+  },
+  "resolved": [
+   {
+    "id": "grouped",
+    "type": "rect",
+    "transform": [
+     1.9552538501600822,
+     0.952834173854122,
+     -0.476417086927061,
+     0.4151269250800411,
+     931.9033994193649,
+     740.6032561004695
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a0"
+   },
+   {
+    "id": "withinW1",
+    "type": "arrow",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "geometry": {
+     "a": {
+      "x": 774.4913813575215,
+      "y": 612.109684708654
+     },
+     "b": {
+      "x": 278.68381558919094,
+      "y": 230.28489475011474
+     },
+     "curve": {
+      "t": 0.5,
+      "u": 0.2
+     }
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a2"
+   }
+  ],
+  "clips": {
+   "grouped": [
+    {
+     "x": 0,
+     "y": 0,
+     "w": 100,
+     "h": 100
+    }
+   ],
+   "onW2": null,
+   "withinW1": [
+    {
+     "x": 0,
+     "y": 0,
+     "w": 100,
+     "h": 100
+    }
+   ]
+  }
+ },
+ {
+  "why": "a ruler is an aid, never ink",
+  "batches": [
+   [
+    {
+     "id": "ink",
+     "stamp": {
+      "c": 77,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "rect",
+      "transform": [
+       1,
+       0,
+       0,
+       1,
+       100,
+       80
+      ],
+      "geometry": {
+       "w": 120,
+       "h": 60
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a0"
+     }
+    },
+    {
+     "id": "ruler",
+     "stamp": {
+      "c": 78,
+      "a": "alice"
+     },
+     "fields": {
+      "type": "ruler",
+      "geometry": {
+       "w": 300,
+       "h": 40,
+       "unit": "px"
+      },
+      "style": {
+       "color": "#1f6feb",
+       "size": 3,
+       "fill": null
+      },
+      "z": "a1"
+     }
+    }
+   ]
+  ],
+  "live": {},
+  "resolved": [
+   {
+    "id": "ink",
+    "type": "rect",
+    "transform": [
+     1,
+     0,
+     0,
+     1,
+     100,
+     80
+    ],
+    "geometry": {
+     "w": 120,
+     "h": 60
+    },
+    "style": {
+     "color": "#1f6feb",
+     "size": 3,
+     "fill": null
+    },
+    "z": "a0"
+   }
+  ],
+  "clips": {
+   "ink": null
+  }
+ }
+]
