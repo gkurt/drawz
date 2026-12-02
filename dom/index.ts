@@ -13,8 +13,19 @@ export { DRAWZEE_ATTR } from './attr.ts';
 export { type Camera, type CameraOptions, fitted, type View, viewportOf } from './camera.ts';
 export { browserCursor, type CursorGlyph, cursorKit, LUCIDE_CURSOR_GLYPHS, toolCursor } from './cursor.ts';
 export { createDrawing, type Drawing, type DrawingHooks, type MountOptions } from './drawing.ts';
+export { memoryMedia, type ThreadMedia } from './media.ts';
 export { mapCentredOn, mapCut, mapFrame, type MapRegion, mapWindow, paintMap } from './map.ts';
 export { pickPicture, placePicture } from './pick.ts';
 export { PointerInput, type PointerInputOptions, type TextEntry } from './pointer.ts';
 export { mountSurface, paintClipped, type PointerHooks, type Surface, type SurfaceOptions } from './surface.ts';
 export { TextBox, type TextBoxOptions } from './text-box.ts';
+export {
+  browserRecorder,
+  type BrowserRecorderOptions,
+  VOICE_BARS,
+  type VoiceClip,
+  type VoiceLive,
+  voicePeaks,
+  type VoiceRecorder,
+  type VoiceRecording,
+} from './voice.ts';

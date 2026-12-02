@@ -116,7 +116,8 @@ export interface ControllerHooks {
    * The Comment tool's gesture, on its release: a tap pins a point, a drag the area it marked
    * out. The surface opens a composer there and, once something is written, starts the thread
    * ({@link Controller.addThread}). A press on a pin never reaches here — pins are the
-   * surface's own elements.
+   * surface's own elements. Without it the controller keeps the place
+   * ({@link Controller.commentDraft}) for a thread layer to open its composer on.
    */
   placeComment?: (place: ThreadPlace) => void;
   /**

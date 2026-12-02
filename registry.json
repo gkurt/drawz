@@ -170,6 +170,41 @@
           "target": "components/drawzee/drawzee-ladder.tsx"
         }
       ]
+    },
+    {
+      "name": "drawzee-threads",
+      "type": "registry:component",
+      "title": "Comment threads",
+      "description": "Comment threads over a drawing on shadcn/ui's chat components: pins, the card a pin opens, a list, and a box that takes words, files and voice notes.",
+      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "registryDependencies": ["message", "bubble", "message-scroller", "attachment", "marker", "avatar", "input-group", "button"],
+      "files": [
+        {
+          "path": "registry/drawzee/drawzee-icons.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-icons.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-toolbar.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-toolbar.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-voice.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-voice.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-thread-composer.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-thread-composer.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-threads.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-threads.tsx"
+        }
+      ]
     }
   ]
 }

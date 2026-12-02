@@ -42,6 +42,8 @@ export {
   paramLabel,
   selectionActionOf,
   shortcutOf,
+  THREAD_WORDS,
+  type ThreadWords,
   TOOL_LABELS,
 } from './labels.ts';
 export {

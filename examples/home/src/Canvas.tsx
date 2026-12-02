@@ -2,33 +2,23 @@
 // their own to pan and zoom; marks, the ground, comment threads and pointers travel between
 // them. Committed ops are reliable and wait out a disconnect; strokes, drags and pointers are
 // best effort.
-import {
-  type Author,
-  messageText,
-  NOTE_PIN_PX,
-  plainPointer,
-  type Point,
-  type PointerHistory,
-  type PointerStyle,
-  type Thread,
-  type ThreadPlace,
-  toScreen,
-  type Viewport,
-} from 'drawzee';
+import { type Author, plainPointer, type PointerHistory, type PointerStyle, toScreen } from 'drawzee';
 import { createDrawing, type Drawing, type Surface } from 'drawzee/dom';
+import { ToolbarProvider } from 'drawzee/react/toolbar';
 import { exportPicture, type PagePointerPainter, setPointerPainter } from 'drawzee/web';
 import { Circle, Dot, ImageDown, type LucideIcon, Maximize, Sparkles } from 'lucide-react';
-import { type SubmitEvent, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { CanvasPicker } from '@/components/drawzee/drawzee-canvas';
 import { TOOL_ICONS } from '@/components/drawzee/drawzee-icons';
 import { DrawzeeMinimap, DrawzeeViewMenu } from '@/components/drawzee/drawzee-map';
+import { DrawzeeThreadList, DrawzeeThreads } from '@/components/drawzee/drawzee-threads';
 import type { ToolGroups } from '@/components/drawzee/drawzee-toolbar';
-import { Board, IconButton, useRead } from './controls.tsx';
-import { download, Net, sameScene, touched, useValue } from './shared.ts';
+import { Board, IconButton } from './controls.tsx';
+import { download, Net, sameScene, sourceOf, touched, useValue } from './shared.ts';
 
 const TOOLS: ToolGroups = [['select'], ['pen', 'highlighter'], ['arrow', 'rect', 'ellipse'], ['text', 'comment'], ['eraser']];
 
-/** The tool bar above, and the two bars below. */
+/** The tool bar above, and the two bars below: what the map and the cards keep clear of. */
 const MAP_INSET = { top: 56, bottom: 112 };
 
 const TRAIL_SECS = 0.45;
@@ -113,45 +103,27 @@ const POINTERS: [string, LucideIcon][] = [
   ['dot', Dot],
 ];
 
-/** Where the Comment tool asks for a composer: whichever board shows the peer answers, since
- *  only the board knows where on screen the place is. */
-class Asks {
-  private answer: ((place: ThreadPlace) => void) | null = null;
-
-  ask = (place: ThreadPlace) => this.answer?.(place);
-
-  listen(answer: (place: ThreadPlace) => void): () => void {
-    this.answer = answer;
-    return () => {
-      if (this.answer === answer) this.answer = null;
-    };
-  }
-}
-
 interface Peer {
   author: Author;
   drawing: Drawing;
-  asks: Asks;
 }
 
 export function Canvas() {
   const [{ net, peers }] = useState(() => {
     const net = new Net();
     const peer = (id: string, name: string, color: string): Peer => {
-      const asks = new Asks();
       const drawing = createDrawing({
         ...net.hooksFor(id),
         selectionBar: true,
         pointerStyle,
         ground: { color: '#ffffff', pattern: 'dots', sheet: { w: 1200, h: 800 } },
-        placeComment: asks.ask,
       });
       net.join(id, drawing.controller);
       const author: Author = { id, kind: 'operator', name };
       drawing.controller.setThreadAuthor(author);
       drawing.controller.setStyle({ color });
       drawing.controller.setTool('pen');
-      return { author, drawing, asks };
+      return { author, drawing };
     };
     const peers: [Peer, Peer] = [peer('ada', 'Ada', '#C8102E'), peer('lin', 'Lin', '#2E7DEE')];
     // Something on the canvas to start from, which reaches the other side as any edit does.
@@ -216,40 +188,22 @@ export function Canvas() {
           <PeerBoard key={p.author.id} peer={p} />
         ))}
       </div>
-      <Threads peer={a} />
+      <ToolbarProvider drawing={sourceOf(a.drawing)}>
+        <aside className="threads">
+          <DrawzeeThreadList className="max-w-md" />
+        </aside>
+      </ToolbarProvider>
     </div>
   );
 }
 
-/** One person's view: their board, their pointer, the pins of every thread, and a composer
- *  where they asked for one. */
+/** One person's view: their board, their pointer, and every thread's pin. */
 function PeerBoard({ peer }: { peer: Peer }) {
   const { drawing, author } = peer;
   const { controller } = drawing;
   const [surface, setSurface] = useState<Surface | null>(null);
-  const [draft, setDraft] = useState<{ place: ThreadPlace; at: Point } | null>(null);
-  const v = useView(surface);
-  const threads = useRead(drawing, (c) => c.threads());
-  const open = useRead(drawing, (c) => c.openThread());
   const pointer = useValue(drawing, (c) => c.getPointer());
 
-  // The Comment tool's question reaches the controller, outside React; this board answers it.
-  useEffect(
-    function answerComments() {
-      return peer.asks.listen((place) => {
-        const view = surface?.viewport;
-        if (view) setDraft({ place, at: toScreen(view, place.at.x, place.at.y) });
-      });
-    },
-    [peer, surface],
-  );
-
-  const start = (e: SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const text = textOf(e.currentTarget);
-    if (draft && text) controller.addThread({ ...draft.place, author, parts: [{ type: 'text', text }] });
-    setDraft(null);
-  };
   const pick = (kind: string | null) => {
     controller.setPointer(kind);
     touched(drawing);
@@ -267,31 +221,7 @@ function PeerBoard({ peer }: { peer: Peer }) {
           <span className="tag">{author.name}</span>
           <DrawzeeMinimap surface={surface} corner="top-right" inset={MAP_INSET} />
           <DrawzeeViewMenu surface={surface} />
-          {v &&
-            threads.map((t, i) => (
-              <Pin
-                key={t.id}
-                n={i + 1}
-                thread={t}
-                v={v}
-                open={t.id === open}
-                onOpen={() => controller.selectThread(t.id === open ? null : t.id)}
-              />
-            ))}
-          {draft && (
-            <form className="composer" style={{ left: draft.at.x, top: draft.at.y }} onSubmit={start}>
-              {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- the composer opens because the user just asked for it */}
-              <textarea name="text" autoFocus rows={3} onKeyDown={(e) => e.key === 'Escape' && setDraft(null)} />
-              <div>
-                <button type="button" className="mini" onClick={() => setDraft(null)}>
-                  esc
-                </button>
-                <button type="submit" className="mini">
-                  addThread
-                </button>
-              </div>
-            </form>
-          )}
+          <DrawzeeThreads surface={surface} inset={MAP_INSET} />
         </>
       }
       extra={
@@ -310,94 +240,6 @@ function PeerBoard({ peer }: { peer: Peer }) {
         </>
       }
     />
-  );
-}
-
-/** The surface's viewport, read again whenever its camera moves. */
-function useView(surface: Surface | null): Viewport | null {
-  const camera = surface?.camera ?? null;
-  const subscribe = useCallback((listener: () => void) => camera?.subscribe(listener) ?? (() => {}), [camera]);
-  useSyncExternalStore(subscribe, () => camera?.view ?? null);
-  return surface?.viewport ?? null;
-}
-
-/** Every thread, as one person reads and answers them. */
-function Threads({ peer }: { peer: Peer }) {
-  const { drawing, author } = peer;
-  const { controller } = drawing;
-  const threads = useRead(drawing, (c) => c.threads());
-  const open = useRead(drawing, (c) => c.openThread());
-  const reply = (thread: string) => (e: SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const text = textOf(form);
-    if (text) controller.reply(thread, { author, parts: [{ type: 'text', text }] });
-    form.reset();
-  };
-  if (threads.length === 0) return null;
-  return (
-    <aside className="threads">
-      {threads.map((t, i) => (
-        <article key={t.id} className="thread" data-open={t.id === open} data-resolved={t.resolved !== null}>
-          <header>
-            <button type="button" className="link" onClick={() => controller.selectThread(t.id === open ? null : t.id)}>
-              #{i + 1}
-            </button>
-            <button type="button" className="mini" onClick={() => controller.resolveThread(t.id, t.resolved ? null : author)}>
-              {t.resolved ? 'reopen' : 'resolve'}
-            </button>
-            <button type="button" className="mini" onClick={() => controller.deleteThread(t.id)}>
-              delete
-            </button>
-          </header>
-          {t.messages.map((m) => (
-            <div key={m.id} className="message" data-reply={m.replyTo !== null}>
-              <strong>{m.author.name ?? m.author.id}</strong> {messageText(m.parts)}
-            </div>
-          ))}
-          {!t.resolved && (
-            <form onSubmit={reply(t.id)}>
-              <input name="text" placeholder={`reply as ${author.name ?? author.id}`} />
-            </form>
-          )}
-        </article>
-      ))}
-    </aside>
-  );
-}
-
-/**
- * A thread's pin, and the area it is about. The renderer paints no pins: they are the page's
- * own elements, the same size at every zoom, with the bottom-left corner on the thread's place.
- */
-function Pin({ n, thread, v, open, onOpen }: { n: number; thread: Thread; v: Viewport; open: boolean; onOpen: () => void }) {
-  if (!thread.at) return null;
-  const at = toScreen(v, thread.at.x, thread.at.y);
-  const area = thread.area && {
-    a: toScreen(v, thread.area.x, thread.area.y),
-    b: toScreen(v, thread.area.x + thread.area.w, thread.area.y + thread.area.h),
-  };
-  return (
-    <>
-      {area && (
-        <div
-          className="pin-area"
-          data-open={open}
-          style={{ left: area.a.x, top: area.a.y, width: area.b.x - area.a.x, height: area.b.y - area.a.y }}
-        />
-      )}
-      <button
-        type="button"
-        className="pin"
-        data-open={open}
-        data-resolved={thread.resolved !== null}
-        style={{ left: at.x, top: at.y - NOTE_PIN_PX, width: NOTE_PIN_PX, height: NOTE_PIN_PX }}
-        title={messageText(thread.messages[0]?.parts ?? [])}
-        onClick={onOpen}
-      >
-        {n}
-      </button>
-    </>
   );
 }
 
@@ -421,10 +263,4 @@ function useSynced(a: Drawing, b: Drawing, net: Net): boolean {
     [a, b, net],
   );
   return synced;
-}
-
-/** What was written in a form's `text` field. */
-function textOf(form: HTMLFormElement): string {
-  const value = new FormData(form).get('text');
-  return typeof value === 'string' ? value.trim() : '';
 }

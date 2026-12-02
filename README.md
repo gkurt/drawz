@@ -216,6 +216,31 @@ hand swipes to step, keeping out from under the pointer. It reads `useAttachLadd
 which follows the ladder at the rate the surface paints (`surface.onPaint`); the rules are in
 `drawzee/toolbar` (`ladderWindow`, `rungsSwiped`, `ladderCorner`, `rungIcon`, `ladderMarks`).
 
+## Comment threads
+
+The Comment tool pins a point or marks out an area, and a thread is a record of its own: its
+messages, nested under what they answer, sync, undo and save like everything else
+(`controller.addThread`, `reply`, `editMessage`, `resolveThread`, ...). A message is made of
+parts: words, pictures, videos, files and voice notes with what was said in them.
+
+**`DrawzeeThreads`** (`drawzee-threads` in the registry, on shadcn/ui's Message, Bubble, Message
+Scroller, Attachment, Marker and Input Group) draws them over a surface: each one's pin, the
+card a pressed pin opens, and the box the Comment tool asks for, which takes words, pasted or
+dropped files and voice notes. **`DrawzeeThreadList`** is the same threads as a list. They write
+as `controller.setThreadAuthor(author)`, and read `useThreads(surface)`. With no
+`ControllerHooks.placeComment` of the app's own, the controller keeps the tool's draft
+(`commentDraft()`) for the layer to open its box on.
+
+What only the app can do goes through `ToolbarProvider`, with web defaults:
+
+- `media` (`ThreadMedia`): where a message's files are kept and loaded from. By default
+  `memoryMedia()`, the page's memory, named by SHA-256 and shared by every drawing on the page.
+- `recorder` (`VoiceRecorder`): what records a voice note. By default `browserRecorder()`:
+  `MediaRecorder` and the microphone's level, with the Web Speech API transcribing on the
+  device where the browser can (`transcribe: 'any'` allows a speech service; `false`, none).
+  `null` offers no microphone.
+- `labels.threadWords`: every word the threads show.
+
 ```bash
 bun test             # the engine
 bun run build        # the wasm renderer into dist/

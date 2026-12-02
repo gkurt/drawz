@@ -33,6 +33,10 @@
   --popover: #ffffff;
   --popover-foreground: #111318;
   --destructive: #c8102e;
+  --card: #ffffff;
+  --card-foreground: #111318;
+  --secondary: #f0f0ec;
+  --secondary-foreground: #111318;
 }
 
 @theme inline {
@@ -53,6 +57,10 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-destructive: var(--destructive);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
 }
 
 @layer base {
@@ -342,119 +350,9 @@
     border-left: 1px solid var(--line);
   }
 
-  .pin {
-    position: absolute;
-    z-index: 2;
-    padding: 0;
-    display: grid;
-    place-items: center;
-    border: 2px solid #fff;
-    border-radius: 50% 50% 50% 0;
-    background: var(--brand);
-    color: #fff;
-    font: 700 12px var(--mono);
-    box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
-  }
-
-  .pin[data-resolved='true'] {
-    background: #9a9ca4;
-  }
-
-  .pin[data-open='true'] {
-    outline: 3px solid var(--brand-soft);
-  }
-
-  .pin-area {
-    position: absolute;
-    pointer-events: none;
-    border: 1.5px dashed var(--brand);
-    border-radius: 4px;
-    background: rgb(200 16 46 / 0.04);
-  }
-
-  .pin-area[data-open='false'] {
-    border-color: rgb(200 16 46 / 0.35);
-  }
-
-  .composer {
-    position: absolute;
-    z-index: 6;
-    width: 220px;
-    padding: 6px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.15);
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .composer textarea {
-    font: 12px var(--mono);
-    resize: none;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: 6px;
-  }
-
-  .composer div {
-    display: flex;
-    justify-content: flex-end;
-    gap: 6px;
-  }
-
   .threads {
     border-top: 1px solid var(--line);
-    padding: 10px;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 8px;
-    font: 12px var(--mono);
-  }
-
-  .thread {
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .thread[data-open='true'] {
-    border-color: var(--brand);
-  }
-
-  .thread[data-resolved='true'] {
-    opacity: 0.5;
-  }
-
-  .thread header {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-  }
-
-  .thread .link {
-    margin-right: auto;
-    border: 0;
-    padding: 0;
-    background: none;
-    font: 700 12px var(--mono);
-  }
-
-  .message[data-reply='true'] {
-    padding-left: 10px;
-    border-left: 2px solid var(--line);
-  }
-
-  .thread input {
-    width: 100%;
-    font: 12px var(--mono);
-    padding: 4px 6px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
+    padding: 12px;
   }
 
   .keys {

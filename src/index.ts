@@ -19,6 +19,7 @@ export {
   type Message,
   type MessagePart,
   type Resolution,
+  type SaidPhrase,
   type SentTo,
   type Thread,
   type ThreadArea,

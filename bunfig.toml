@@ -17,7 +17,16 @@ onlyFailures = true
 printWidth = 140
 singleQuote = true
 # The fixtures are written by their `*.gen.ts`; formatting them would make every regeneration a diff.
-ignorePatterns = ["**/.claude", "**/build", "**/*.gen.ts", "**/mockServiceWorker.js", "src/**/*.fixtures.json", "src/render/golden/*.json"]
+# The examples' shadcn/ui components are shadcn's, kept as `shadcn add` writes them.
+ignorePatterns = [
+  "**/.claude",
+  "**/build",
+  "**/*.gen.ts",
+  "**/mockServiceWorker.js",
+  "src/**/*.fixtures.json",
+  "src/render/golden/*.json",
+  "examples/*/src/components/ui",
+]
 
 # Sort within blank-line-separated chunks; never insert blank lines between groups.
 [fmt.sortImports]

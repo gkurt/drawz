@@ -631,7 +631,9 @@ function placeComment(ctl: ControllerState, pt: Point): void {
   const frame = frameOver(ctl, over);
   endAttachSession(ctl);
   const at = area ? { x: area.x + area.w, y: area.y } : { x: start.x, y: start.y };
-  ctl.hooks.placeComment?.({ at, area, frame });
+  const place = { at, area, frame };
+  if (ctl.hooks.placeComment) ctl.hooks.placeComment(place);
+  else ctl.commentDraft = place;
   ctl.hooks.onChange();
 }
 

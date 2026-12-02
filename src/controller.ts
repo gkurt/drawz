@@ -115,7 +115,7 @@ import type { Palette } from './model/palette.ts';
 import type { ParamState, ParamValue } from './model/params.ts';
 import type { FrameLink, Scene } from './model/scene.ts';
 import { type ImageBlob, type MosaicStyle, NOTE_PIN_PX, type Point, type Shape, type Style } from './model/shapes.ts';
-import type { Author, MessagePart, Thread } from './model/threads.ts';
+import type { Author, MessagePart, Thread, ThreadPlace } from './model/threads.ts';
 import { bounds } from './render/geometry.ts';
 import type { LiveLayer } from './render/live.ts';
 import type { Viewport } from './render/viewport.ts';
@@ -744,9 +744,29 @@ export class Controller {
     this.ctl.hooks.onChange();
   }
 
-  /** Who resolving a held note's thread from the selection's verbs is done as. */
+  /** Who resolving a held note's thread from the selection's verbs is done as, and who a
+   *  thread layer writes as. */
   setThreadAuthor(author: Author | null): void {
     this.ctl.threadAuthor = author;
+    this.ctl.hooks.onChange();
+  }
+
+  /** Who this surface writes and resolves threads as, or `null` before it has said. */
+  threadAuthor(): Author | null {
+    return this.ctl.threadAuthor;
+  }
+
+  /** Where the Comment tool asked for a new thread, when the app took no
+   *  {@link ControllerHooks.placeComment} of its own: a thread layer opens its composer here. */
+  commentDraft(): ThreadPlace | null {
+    return this.ctl.commentDraft;
+  }
+
+  /** The composer the Comment tool asked for was posted or let go of. */
+  dropCommentDraft(): void {
+    if (!this.ctl.commentDraft) return;
+    this.ctl.commentDraft = null;
+    this.ctl.hooks.onChange();
   }
 
   /** Name a thread; an empty title takes its name away. Not undone, like a message. */

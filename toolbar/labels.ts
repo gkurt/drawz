@@ -321,6 +321,106 @@ export const CHROME_WORDS: ChromeWords = {
   ladderFrom: (name) => `From ${name}`,
 };
 
+/** The words of comment threads: their cards, the box written in, and voice notes. */
+export interface ThreadWords {
+  /** A list of a drawing's threads, by name. */
+  threads: string;
+  newPlaceholder: string;
+  replyPlaceholder: string;
+  post: string;
+  save: string;
+  posting: string;
+  failed: string;
+  cancel: string;
+  editing: string;
+  replyingTo: (name: string) => string;
+  reply: string;
+  edit: string;
+  deleteMessage: string;
+  /** The same button, asking for a second press before it deletes. */
+  deleteMessageConfirm: string;
+  deleteThread: string;
+  resolve: string;
+  reopen: string;
+  close: string;
+  resolvedBy: (name: string) => string;
+  title: string;
+  titlePlaceholder: string;
+  /** When a message was written. */
+  when: (date: Date) => string;
+  edited: string;
+  sentTo: (name: string) => string;
+  /** An author with no name. */
+  someone: string;
+  /** A pin, as a screen reader names it. */
+  pin: (name: string, messages: number) => string;
+  onArea: string;
+  onPoint: string;
+  /** About the whole drawing, in a list. */
+  onDrawing: string;
+  picture: string;
+  video: string;
+  attach: string;
+  remove: (name: string) => string;
+  addFailed: (name: string) => string;
+  voice: string;
+  record: string;
+  stopRecording: string;
+  listening: string;
+  transcribing: string;
+  micFailed: string;
+  play: string;
+  pause: string;
+  position: string;
+}
+
+/** The words of comment threads in English: the fallback an app's own replace. */
+export const THREAD_WORDS: ThreadWords = {
+  threads: 'Comments',
+  newPlaceholder: 'Add a comment',
+  replyPlaceholder: 'Reply',
+  post: 'Post',
+  save: 'Save',
+  posting: 'Posting…',
+  failed: 'That comment could not be posted.',
+  cancel: 'Cancel',
+  editing: 'Editing',
+  replyingTo: (name) => `Replying to ${name}`,
+  reply: 'Reply',
+  edit: 'Edit',
+  deleteMessage: 'Delete message',
+  deleteMessageConfirm: 'Press again to delete',
+  deleteThread: 'Delete thread',
+  resolve: 'Resolve',
+  reopen: 'Reopen',
+  close: 'Close',
+  resolvedBy: (name) => `Resolved by ${name}`,
+  title: 'Thread name',
+  titlePlaceholder: 'Name this thread',
+  when: (date) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date),
+  edited: 'edited',
+  sentTo: (name) => `sent to ${name}`,
+  someone: 'Someone',
+  pin: (name, messages) => `${name}'s comment, ${messages} ${messages === 1 ? 'message' : 'messages'}`,
+  onArea: 'About an area',
+  onPoint: 'About a point',
+  onDrawing: 'About the whole drawing',
+  picture: 'Picture',
+  video: 'Video',
+  attach: 'Attach files',
+  remove: (name) => `Remove ${name}`,
+  addFailed: (name) => `${name} could not be added.`,
+  voice: 'Voice note',
+  record: 'Record a voice note',
+  stopRecording: 'Stop recording',
+  listening: 'Listening…',
+  transcribing: 'Transcribing…',
+  micFailed: 'The microphone could not be used.',
+  play: 'Play',
+  pause: 'Pause',
+  position: 'Position',
+};
+
 /** The keyboard action a tool or a history button answers to, for its shortcut. */
 export function actionOf(item: ToolId | HistoryAction): DrawingAction {
   if (item === 'undo' || item === 'redo' || item === 'clear') return `edit.${item}`;

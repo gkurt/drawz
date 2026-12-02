@@ -18,7 +18,7 @@ import {
   type Style,
   type Transform,
 } from '#src/model/shapes.ts';
-import type { Author, ThreadFields } from '#src/model/threads.ts';
+import type { Author, ThreadFields, ThreadPlace } from '#src/model/threads.ts';
 // The controller's state, which every module under here works on.
 import { PointerHistory } from '#src/pointer/history.ts';
 import { plainPointer, type PointerStyle } from '#src/pointer/style.ts';
@@ -556,6 +556,9 @@ export interface ControllerState {
   /** Who this surface resolves a held note's thread as ({@link Controller.setThreadAuthor}),
    *  or `null` before the surface has said. */
   threadAuthor: Author | null;
+  /** Where the Comment tool asked for a thread, kept here for the surface's thread layer to
+   *  open a composer on when the app took no {@link ControllerHooks.placeComment} of its own. */
+  commentDraft: ThreadPlace | null;
   /** The image in crop mode, or null: held alone, its frame on the part of the picture it
    *  keeps. Ended by Enter, Escape, a press off the picture, a tool or a selection change. */
   cropId: string | null;
@@ -748,6 +751,7 @@ export function createState(hooks: ControllerHooks): ControllerState {
     pinPress: null,
     openNote: null,
     threadAuthor: null,
+    commentDraft: null,
     cropId: null,
     cropDrag: null,
     groupFrame: null,

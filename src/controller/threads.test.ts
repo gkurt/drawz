@@ -470,3 +470,26 @@ describe('notes on the drawing', () => {
     assert.ok(c.thread(thread));
   });
 });
+
+describe('a comment draft with no app to ask', () => {
+  it('is kept by the controller until the thread layer posts it or lets it go', () => {
+    const changes: number[] = [];
+    const c = new Controller({ author: 'a', emitOps: () => {}, onChange: () => changes.push(1) });
+    c.setTool('comment');
+    c.pointerDown({ x: 40, y: 50 });
+    c.pointerUp({ x: 40, y: 50 });
+    assert.deepEqual(c.commentDraft(), { at: { x: 40, y: 50 }, area: null, frame: null });
+    const heard = changes.length;
+    c.dropCommentDraft();
+    assert.equal(c.commentDraft(), null);
+    assert.ok(changes.length > heard, 'letting it go is news to whoever drew the composer');
+  });
+
+  it('is never kept where the app answers the tool itself', () => {
+    const [c, asked] = commenting();
+    c.pointerDown({ x: 40, y: 50 });
+    c.pointerUp({ x: 40, y: 50 });
+    assert.equal(asked.length, 1);
+    assert.equal(c.commentDraft(), null);
+  });
+});
