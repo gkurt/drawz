@@ -2,7 +2,7 @@
 
 import { Tooltip } from '@base-ui/react/tooltip';
 import type { ToolId } from 'drawzee';
-import { DrawingToolbar, Size, useItemLabel } from 'drawzee/react/toolbar';
+import { DrawingToolbar, Size, useChromeWords, useItemLabel, useLayerProps } from 'drawzee/react/toolbar';
 import type { HistoryAction } from 'drawzee/toolbar';
 import { type ComponentProps, Fragment, type ReactElement } from 'react';
 import { HISTORY_ICONS, TOOL_ICONS } from '@/components/drawzee/drawzee-icons';
@@ -47,11 +47,12 @@ export function Hint({
   shown?: boolean;
   children: ReactElement;
 }) {
+  const layer = useLayerProps();
   return (
     <Tooltip.Root disabled={suppressed} {...(shown === undefined ? {} : { open: shown })}>
       <Tooltip.Trigger render={children} />
       <Tooltip.Portal>
-        <Tooltip.Positioner side={side} sideOffset={8} className="z-50">
+        <Tooltip.Positioner {...layer} side={side} sideOffset={8} className="z-50">
           <Tooltip.Popup className="bg-foreground text-background flex origin-(--transform-origin) items-center gap-2 rounded-md px-2.5 py-1 text-xs transition-[transform,opacity] duration-100 data-ending-style:scale-95 data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-95 data-starting-style:opacity-0">
             {label}
             {shortcut ? <kbd className="font-sans opacity-60">{shortcut}</kbd> : null}
@@ -82,9 +83,10 @@ export interface ToolBarProps extends ComponentProps<typeof DrawingToolbar.Root>
 
 /** The tools, grouped. */
 export function ToolBar({ tools = DEFAULT_TOOLS, hintSide = 'bottom', className, ...props }: ToolBarProps) {
+  const words = useChromeWords();
   return (
     <Tooltip.Provider>
-      <DrawingToolbar.Root aria-label="Tools" className={cn(barClass, className)} {...props}>
+      <DrawingToolbar.Root aria-label={words.toolBar} className={cn(barClass, className)} {...props}>
         {tools.map((group, i) => (
           <Fragment key={group.join()}>
             {i > 0 && <DrawingToolbar.Separator className={separatorClass} />}
@@ -120,9 +122,10 @@ export interface StyleBarProps extends ComponentProps<typeof DrawingToolbar.Root
 
 /** The colour and size of the selection, or of the next mark, and the history. */
 export function StyleBar({ hintSide = 'top', noHistory, className, ...props }: StyleBarProps) {
+  const words = useChromeWords();
   return (
     <Tooltip.Provider>
-      <DrawingToolbar.Root aria-label="Style" className={cn(barClass, 'gap-2 px-2', className)} {...props}>
+      <DrawingToolbar.Root aria-label={words.styleBar} className={cn(barClass, 'gap-2 px-2', className)} {...props}>
         <DrawingToolbar.Swatches className="flex items-center gap-1 data-mixed:opacity-70">
           {(color) => (
             <DrawingToolbar.Swatch

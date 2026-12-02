@@ -218,6 +218,60 @@ export function optionLabel(paramKey: string, option: string): string {
 /** What a value reads as across a selection whose shapes disagree. */
 export const MIXED_LABEL = 'Mixed';
 
+/** The chrome's own words, beyond the names of tools, actions and parameters. */
+export interface ChromeWords {
+  toolBar: string;
+  styleBar: string;
+  selectionBar: string;
+  more: string;
+  align: string;
+  opacity: string;
+  presets: string;
+  keepColor: string;
+  forgetColor: string;
+  /** The hint on the swatch that copies the colour, in the format the fields show. */
+  copyColor: (format: string) => string;
+  copied: string;
+  pickFromScreen: string;
+  colorFormat: string;
+  /** The typed fields, as a group, in the format they show. */
+  colorFields: (format: string) => string;
+  hex: string;
+  red: string;
+  green: string;
+  blue: string;
+  hue: string;
+  saturation: string;
+  lightness: string;
+  brightness: string;
+}
+
+/** The chrome's own words in English: the fallback an app's own replace. */
+export const CHROME_WORDS: ChromeWords = {
+  toolBar: 'Tools',
+  styleBar: 'Style',
+  selectionBar: 'Selected drawings',
+  more: 'More',
+  align: 'Align',
+  opacity: 'Opacity',
+  presets: 'Presets',
+  keepColor: 'Keep this colour',
+  forgetColor: 'Forget this colour',
+  copyColor: (format) => `Copy as ${format}`,
+  copied: 'Copied',
+  pickFromScreen: 'Pick a colour from the screen',
+  colorFormat: 'Colour format',
+  colorFields: (format) => `${format} values`,
+  hex: 'Hex',
+  red: 'Red',
+  green: 'Green',
+  blue: 'Blue',
+  hue: 'Hue',
+  saturation: 'Saturation',
+  lightness: 'Lightness',
+  brightness: 'Brightness',
+};
+
 /** The keyboard action a tool or a history button answers to, for its shortcut. */
 export function actionOf(item: ToolId | HistoryAction): DrawingAction {
   if (item === 'undo' || item === 'redo' || item === 'clear') return `edit.${item}`;

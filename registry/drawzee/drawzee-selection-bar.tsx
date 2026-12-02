@@ -12,8 +12,10 @@ import {
   type SelectionBarRootProps,
   useActionHint,
   useActionLayout,
+  useChromeWords,
   useCloseOnSurfacePress,
   useGroupLabel,
+  useLayerProps,
   useOptionLabels,
   useParam,
   useParamLayout,
@@ -23,8 +25,8 @@ import {
 } from 'drawzee/react/toolbar';
 import { cellHintSide, type ParamGroup, PRESSED_ACTIONS, soleChoice, storedPick, wornChoice } from 'drawzee/toolbar';
 import { AlignStartVertical, Ellipsis } from 'lucide-react';
-import { useState } from 'react';
-import { colorPickerWidth, ColorWheelButton } from '@/components/drawzee/drawzee-color-picker';
+import { createContext, use, useState } from 'react';
+import { colorPickerWidth, ColorWheelButton, type ControlSize } from '@/components/drawzee/drawzee-color-picker';
 import { ChoiceRow, SwitchRow, ValueSlider } from '@/components/drawzee/drawzee-controls';
 import { ACTION_ICONS, GroupIcon, OptionGlyph } from '@/components/drawzee/drawzee-icons';
 import { barClass, buttonClass, Hint, separatorClass } from '@/components/drawzee/drawzee-toolbar';
@@ -32,8 +34,9 @@ import { cn } from '@/lib/utils';
 
 /** A colour that may be taken away offers the clear swatch first. */
 const CLEAR = '#00000000';
-/** The colour picker's height, near enough to choose a side by. */
-const PICKER_H = 340;
+/** The colour picker's height with an opacity row, near enough to choose a side by: short of
+ *  it, a side the picker does not fit is chosen and the popover then flips over the selection. */
+const PICKER_H = 380;
 /** A group popover's width, and each row's height in it. */
 const GROUP_W = 280;
 const ROW_H = 34;
@@ -42,6 +45,16 @@ const PICKER_SIZE = { w: colorPickerWidth(168, true) + 16, h: PICKER_H };
 
 const popupClass =
   'bg-popover text-popover-foreground origin-(--transform-origin) rounded-xl border shadow-lg outline-none transition-[transform,opacity] duration-100 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0';
+
+/** The bar's keys, by size: `md` takes a fingertip. */
+const KEY: Record<ControlSize, string> = {
+  sm: buttonClass,
+  md: cn(buttonClass, "size-11 rounded-lg [&_svg:not([class*='size-'])]:size-5"),
+};
+/** A choice's cell in its popover, as big as the key it came from. */
+const CELL: Record<ControlSize, string> = { sm: 'size-8 rounded-md', md: 'size-11 rounded-lg' };
+
+const SizeContext = createContext<ControlSize>('sm');
 
 /** The side hints open on: away from the selection, as the bar's popovers do. */
 function useHintSide(): 'top' | 'bottom' {
@@ -60,6 +73,7 @@ function ColorKey({
   presets: readonly string[];
   presetTones: (base: string) => readonly string[];
 }) {
+  const size = use(SizeContext);
   const { label, set, value, mixed, decl } = useParam(param);
   const labels = useOptionLabels();
   const side = useSelectionPopoverSide(PICKER_SIZE);
@@ -78,7 +92,8 @@ function ColorKey({
       presets={control.none === true ? [CLEAR, ...presets] : presets}
       presetTones={presetTones}
       side={side}
-      className={buttonClass}
+      size={size}
+      className={KEY[size]}
       onOutsidePress={swallow}
       renderTrigger={(trigger, open) => (
         <Hint label={mixed ? `${label} · ${labels.mixed}` : label} side={hintSide} suppressed={open}>
@@ -100,6 +115,8 @@ function ColorKey({
  * release: crossing three stamps on the way to a fourth is not three changes to undo.
  */
 function ChoiceKey({ param }: { param: ParamState }) {
+  const layer = useLayerProps();
+  const size = use(SizeContext);
   const { label, set, value: raw, mixed, decl } = useParam(param);
   const labels = useOptionLabels();
   const hintSide = useHintSide();
@@ -115,8 +132,9 @@ function ChoiceKey({ param }: { param: ParamState }) {
       side={side}
       openOnTap
       pickOnCommit
-      className={buttonClass}
+      className={KEY[size]}
       onOutsidePress={swallow}
+      layerProps={layer}
       renderTrigger={(trigger, open) => (
         <Hint label={`${label} · ${mixed ? labels.mixed : labels.option(decl.key, worn)}`} side={hintSide} suppressed={open}>
           {trigger}
@@ -137,7 +155,8 @@ function ChoiceKey({ param }: { param: ParamState }) {
               <div
                 data-choice={option}
                 className={cn(
-                  'flex size-8 items-center justify-center rounded-md [&_svg]:pointer-events-none',
+                  CELL[size],
+                  'flex items-center justify-center [&_svg]:pointer-events-none',
                   active === option || (active === null && option === value)
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground',
@@ -217,6 +236,7 @@ function ParamRow({ param }: { param: ParamState }) {
 
 /** A group's button, opening its parameters as rows. */
 function GroupKey({ group }: { group: ParamGroup }) {
+  const size = use(SizeContext);
   const [open, setOpen] = useState(false);
   useCloseOnSurfacePress(open, setOpen);
   const label = useGroupLabel(group.key);
@@ -224,12 +244,13 @@ function GroupKey({ group }: { group: ParamGroup }) {
   const hintSide = useHintSide();
   const side = useSelectionPopoverSide({ w: GROUP_W, h: group.params.length * ROW_H + 16 });
   const worn = wornChoice(group);
+  const layer = useLayerProps();
   let hint = label;
   if (worn) hint = `${label} · ${worn.param.mixed ? labels.mixed : labels.option(worn.param.decl.key, worn.option)}`;
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Hint label={hint} side={hintSide} suppressed={open}>
-        <Popover.Trigger render={<SelectionBar.Button aria-label={label} className={buttonClass} />}>
+        <Popover.Trigger render={<SelectionBar.Button aria-label={label} className={KEY[size]} />}>
           {worn ? (
             <span className={cn('pointer-events-none flex items-center justify-center', worn.param.mixed && 'opacity-60')}>
               <OptionGlyph paramKey={worn.param.decl.key} option={worn.option} />
@@ -240,7 +261,7 @@ function GroupKey({ group }: { group: ParamGroup }) {
         </Popover.Trigger>
       </Hint>
       <Popover.Portal>
-        <Popover.Positioner side={side} sideOffset={8} className="z-50">
+        <Popover.Positioner {...layer} side={side} sideOffset={8} className="z-50">
           <Popover.Popup aria-label={label} className={cn(popupClass, 'flex w-max min-w-60 flex-col gap-1.5 p-2')}>
             {group.params.map((p) =>
               p.disabled === true ? (
@@ -259,6 +280,7 @@ function GroupKey({ group }: { group: ParamGroup }) {
 }
 
 function ActionItem({ action }: { action: SelectionAction }) {
+  const size = use(SizeContext);
   const { label, shortcut } = useActionHint(action);
   const side = useHintSide();
   const Icon = ACTION_ICONS[action];
@@ -269,7 +291,7 @@ function ActionItem({ action }: { action: SelectionAction }) {
         action={action}
         aria-pressed={pressed || undefined}
         className={cn(
-          buttonClass,
+          KEY[size],
           pressed && 'bg-primary text-primary-foreground hover:bg-primary/90',
           action === 'delete' && 'hover:text-destructive',
         )}
@@ -297,28 +319,31 @@ function MenuAction({ action }: { action: SelectionAction }) {
 
 /** Everything on offer that does not stand on the bar, one menu of sections. */
 function MoreMenu({ align, menu }: { align: readonly SelectionAction[]; menu: readonly (readonly SelectionAction[])[] }) {
+  const size = use(SizeContext);
   const [open, setOpen] = useState(false);
   useCloseOnSurfacePress(open, setOpen);
   const side = useHintSide();
+  const words = useChromeWords();
+  const layer = useLayerProps();
   if (align.length === 0 && menu.length === 0) return null;
   return (
     <Menu.Root open={open} onOpenChange={setOpen}>
-      <Hint label="More" side={side} suppressed={open}>
-        <Menu.Trigger render={<SelectionBar.Button aria-label="More" className={buttonClass} />}>
+      <Hint label={words.more} side={side} suppressed={open}>
+        <Menu.Trigger render={<SelectionBar.Button aria-label={words.more} className={KEY[size]} />}>
           <Ellipsis />
         </Menu.Trigger>
       </Hint>
       <Menu.Portal>
-        <Menu.Positioner side={side} align="end" sideOffset={8} className="z-50">
+        <Menu.Positioner {...layer} side={side} align="end" sideOffset={8} className="z-50">
           <Menu.Popup className={cn(popupClass, 'min-w-52 p-1')}>
             {align.length > 0 && (
               <Menu.SubmenuRoot>
                 <Menu.SubmenuTrigger className={itemClass}>
                   <AlignStartVertical />
-                  Align
+                  {words.align}
                 </Menu.SubmenuTrigger>
                 <Menu.Portal>
-                  <Menu.Positioner sideOffset={4} className="z-50">
+                  <Menu.Positioner {...layer} sideOffset={4} className="z-50">
                     <Menu.Popup className={cn(popupClass, 'min-w-52 p-1')}>
                       {align.map((a) => (
                         <MenuAction key={a} action={a} />
@@ -349,6 +374,8 @@ export interface DrawzeeSelectionBarProps extends Omit<SelectionBarRootProps, 's
   presets?: readonly string[];
   /** A preset's shades, darkest to lightest, which the wheel over it steps through. */
   presetTones?: (base: string) => readonly string[];
+  /** `md` where a key has to take a fingertip. */
+  size?: ControlSize;
 }
 
 /**
@@ -361,40 +388,44 @@ export function DrawzeeSelectionBar({
   className,
   presets = COLORS,
   presetTones = tonesOf,
+  size = 'sm',
   gap = 14,
   margin = 8,
   ...props
 }: DrawzeeSelectionBarProps) {
+  const words = useChromeWords();
   const { primary, groups } = useParamLayout();
   const { bar, align, menu } = useActionLayout();
   return (
-    <Tooltip.Provider>
-      <SelectionBar.Root
-        aria-label="Selected drawings"
-        gap={gap}
-        margin={margin}
-        className={cn(
-          barClass,
-          'z-40 gap-0.5 transition-[opacity,scale,translate] duration-200 ease-out data-[side=above]:origin-bottom data-[side=below]:origin-top motion-reduce:transition-none starting:scale-95 starting:opacity-0 data-[side=above]:starting:translate-y-1 data-[side=below]:starting:-translate-y-1',
-          className,
-        )}
-        {...props}
-      >
-        {primary.map((p) => (
-          <ColorKey key={p.decl.key} param={p} presets={presets} presetTones={presetTones} />
-        ))}
-        {groups.map((g) => {
-          const only = soleChoice(g);
-          return only ? <ChoiceKey key={g.key} param={only} /> : <GroupKey key={g.key} group={g} />;
-        })}
-        {bar.length + align.length + menu.length > 0 && primary.length + groups.length > 0 && (
-          <SelectionBar.Separator className={separatorClass} />
-        )}
-        {bar.map((a) => (
-          <ActionItem key={a} action={a} />
-        ))}
-        <MoreMenu align={align} menu={menu} />
-      </SelectionBar.Root>
-    </Tooltip.Provider>
+    <SizeContext value={size}>
+      <Tooltip.Provider>
+        <SelectionBar.Root
+          aria-label={words.selectionBar}
+          gap={gap}
+          margin={margin}
+          className={cn(
+            barClass,
+            'z-40 gap-0.5 transition-[opacity,scale,translate] duration-200 ease-out data-[side=above]:origin-bottom data-[side=below]:origin-top motion-reduce:transition-none starting:scale-95 starting:opacity-0 data-[side=above]:starting:translate-y-1 data-[side=below]:starting:-translate-y-1',
+            className,
+          )}
+          {...props}
+        >
+          {primary.map((p) => (
+            <ColorKey key={p.decl.key} param={p} presets={presets} presetTones={presetTones} />
+          ))}
+          {groups.map((g) => {
+            const only = soleChoice(g);
+            return only ? <ChoiceKey key={g.key} param={only} /> : <GroupKey key={g.key} group={g} />;
+          })}
+          {bar.length + align.length + menu.length > 0 && primary.length + groups.length > 0 && (
+            <SelectionBar.Separator className={separatorClass} />
+          )}
+          {bar.map((a) => (
+            <ActionItem key={a} action={a} />
+          ))}
+          <MoreMenu align={align} menu={menu} />
+        </SelectionBar.Root>
+      </Tooltip.Provider>
+    </SizeContext>
   );
 }

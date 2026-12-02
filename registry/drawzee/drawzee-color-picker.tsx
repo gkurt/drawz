@@ -8,7 +8,12 @@ import {
   PICK_SHAPE_ATTR,
   PICK_ZONE_ATTR,
   pickZoneAt,
+  useChromeClipboard,
+  useChromeWords,
   useDragSelection,
+  useKeptColors,
+  useLayerProps,
+  useSampleColor,
   useWheel,
 } from 'drawzee/react/toolbar';
 import {
@@ -68,76 +73,6 @@ const HUE_GRADIENT =
   'conic-gradient(from 0deg, hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%))';
 
 const swatchEdge = 'border border-black/15 dark:border-white/20';
-
-// The colours the user kept, shared by every picker on the page and across its windows.
-
-const KEPT_KEY = 'drawzee.kept-colors';
-const KEPT_LIMIT = 16;
-const KEPT_CHANGED = 'drawzee:kept-colors';
-
-/** A kept colour's one spelling: six digits when opaque, so the same colour from a picker with
- *  an opacity bar and one without is one entry. */
-function keptForm(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null;
-  const digits = hexDigits(raw);
-  if (!digits) return null;
-  return `#${digits.length === 8 && digits.endsWith('ff') ? digits.slice(0, 6) : digits}`;
-}
-
-function readKept(): string[] {
-  try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(KEPT_KEY) ?? '[]');
-    if (!Array.isArray(parsed)) return [];
-    const out: string[] = [];
-    for (const entry of parsed) {
-      const c = keptForm(entry);
-      if (c && !out.includes(c)) out.push(c);
-    }
-    return out.slice(0, KEPT_LIMIT);
-  } catch {
-    return [];
-  }
-}
-
-function writeKept(list: string[]): string[] {
-  const next = list.slice(0, KEPT_LIMIT);
-  try {
-    window.localStorage.setItem(KEPT_KEY, JSON.stringify(next));
-    window.dispatchEvent(new Event(KEPT_CHANGED));
-  } catch {
-    // Private mode or a full quota: the list is a convenience, not the work.
-  }
-  return next;
-}
-
-function useKeptColors() {
-  const [items, setItems] = useState<string[]>([]);
-  useEffect(function followKept() {
-    const refresh = () => setItems(readKept());
-    refresh();
-    window.addEventListener(KEPT_CHANGED, refresh);
-    window.addEventListener('storage', refresh);
-    return () => {
-      window.removeEventListener(KEPT_CHANGED, refresh);
-      window.removeEventListener('storage', refresh);
-    };
-  }, []);
-  return {
-    items,
-    has: (c: string | null) => {
-      const k = c && keptForm(c);
-      return !!k && items.includes(k);
-    },
-    keep: (c: string) => {
-      const k = keptForm(c);
-      if (k) setItems(writeKept([k, ...readKept().filter((x) => x !== k)]));
-    },
-    forget: (c: string) => {
-      const k = keptForm(c);
-      if (k) setItems(writeKept(readKept().filter((x) => x !== k)));
-    },
-  };
-}
 
 // Picking: each surface of the picker is a zone the popover reads a point in.
 
@@ -261,6 +196,12 @@ function scrollPick(popover: HTMLElement, x: number, y: number, dir: 1 | -1, val
 
 // The picker's surfaces.
 
+/** `sm` for a pointer, `md` where a control has to take a fingertip. */
+export type ControlSize = 'sm' | 'md';
+
+/** A colour swatch: a preset, a kept colour. */
+const SWATCH: Record<ControlSize, string> = { sm: 'size-5', md: 'size-6' };
+
 /** The ring's thickness, and the clear space to the triangle's points. */
 const RING = 14;
 const RING_GAP = 6;
@@ -330,6 +271,7 @@ export function ColorPicker({
   hue: heldHue,
   alpha = false,
   diameter = 168,
+  size = 'sm',
 }: {
   value: string | null;
   /** Typed, sampled or kept changes; the zones are picked by the popover. */
@@ -339,8 +281,12 @@ export function ColorPicker({
   hue?: number | null;
   alpha?: boolean;
   diameter?: number;
+  /** `md` where a swatch has to take a fingertip. */
+  size?: ControlSize;
 }) {
   const kept = useKeptColors();
+  const words = useChromeWords();
+  const swatch = SWATCH[size];
   const width = colorPickerWidth(diameter, alpha);
   const hsv = hexToHsv(value ?? '#ffffff');
   const hue = workingHue(heldHue, hsv);
@@ -360,16 +306,17 @@ export function ColorPicker({
   const sel = rgbOf(value);
 
   const keep = (
-    <Hint label="Keep this colour" side="top">
+    <Hint label={words.keepColor} side="top">
       <button
         type="button"
         {...{ [PICK_INERT_ATTR]: '' }}
-        aria-label="Keep this colour"
+        aria-label={words.keepColor}
         aria-hidden={kept.has(value) || undefined}
         tabIndex={kept.has(value) ? -1 : undefined}
         disabled={!value}
         className={cn(
-          'flex size-5 shrink-0 items-center justify-center rounded-md disabled:opacity-40',
+          swatch,
+          'flex shrink-0 items-center justify-center rounded-md disabled:opacity-40',
           ICON_BUTTON,
           kept.has(value) && 'invisible',
         )}
@@ -432,7 +379,7 @@ export function ColorPicker({
             className="bg-foreground/70 absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={{ left: `${hsv.a * 100}%` }}
           />
-          <span className="text-muted-foreground relative min-w-0 flex-1 truncate">Opacity</span>
+          <span className="text-muted-foreground relative min-w-0 flex-1 truncate">{words.opacity}</span>
           <span className="text-foreground relative shrink-0 tabular-nums">{Math.round(hsv.a * 100)}%</span>
           <span aria-hidden className={cn('relative size-3.5 shrink-0 rounded-[4px]', swatchEdge)} style={overChequer(shown)} />
         </div>
@@ -442,7 +389,7 @@ export function ColorPicker({
           row that moves about is one nobody learns the shape of. */}
       <div className="flex flex-col gap-1.5">
         <div aria-hidden className="bg-border -mx-2 h-px" />
-        <span className="text-muted-foreground text-xs">Presets</span>
+        <span className="text-muted-foreground text-xs">{words.presets}</span>
         {presets && presets.length > 0 && (
           <div {...{ [PICK_ZONE_ATTR]: 'presets' }} className="flex flex-wrap items-center gap-1">
             {presets.map((p) => {
@@ -453,7 +400,8 @@ export function ColorPicker({
                   key={p}
                   data-preset={p}
                   className={cn(
-                    'pointer-events-none size-5 rounded-full transition-transform',
+                    swatch,
+                    'pointer-events-none rounded-full transition-transform',
                     swatchEdge,
                     chosen && 'ring-foreground scale-110 ring-2',
                   )}
@@ -475,7 +423,8 @@ export function ColorPicker({
                   key={c}
                   data-kept={c}
                   className={cn(
-                    'pointer-events-none relative size-5 rounded-full transition-transform',
+                    swatch,
+                    'pointer-events-none relative rounded-full transition-transform',
                     swatchEdge,
                     on && 'ring-foreground scale-110 ring-2',
                   )}
@@ -485,7 +434,7 @@ export function ColorPicker({
                     <button
                       type="button"
                       {...{ [PICK_INERT_ATTR]: '' }}
-                      aria-label="Forget this colour"
+                      aria-label={words.forgetColor}
                       className="bg-background text-foreground hover:text-destructive focus-visible:ring-ring pointer-events-auto absolute -top-1 -right-1 flex size-3.5 items-center justify-center rounded-full border shadow-sm focus-visible:ring-2 focus-visible:outline-none"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -517,21 +466,6 @@ const FORMATS: readonly { value: ColorFormat; label: string }[] = [
 
 /** The format last switched to, so a picker reopens in the model the user works in. */
 let lastFormat: ColorFormat = 'hex';
-
-/** The browser's eyedropper, where it has one. */
-function eyeDropper(): (() => Promise<string | null>) | null {
-  if (typeof window === 'undefined') return null;
-  const Ctor: unknown = Reflect.get(window, 'EyeDropper');
-  if (typeof Ctor !== 'function') return null;
-  return async () => {
-    const dropper: unknown = Reflect.construct(Ctor, []);
-    const open: unknown = typeof dropper === 'object' && dropper !== null ? Reflect.get(dropper, 'open') : null;
-    if (typeof open !== 'function') return null;
-    const picked: unknown = await Reflect.apply(open, dropper, []);
-    const hex: unknown = typeof picked === 'object' && picked !== null ? Reflect.get(picked, 'sRGBHex') : null;
-    return typeof hex === 'string' ? hex : null;
-  };
-}
 
 const sectionInput =
   'text-foreground placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent px-1 text-center text-xs tabular-nums outline-none select-text';
@@ -671,6 +605,7 @@ function HexSection({
   parse: (text: string) => string | null;
   onChange: (value: string) => void;
 }) {
+  const words = useChromeWords();
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <div className="flex min-w-0 items-center px-1" style={{ flex: '3 1 0%' }}>
@@ -679,7 +614,7 @@ function HexSection({
         spellCheck={false}
         autoCapitalize="off"
         autoComplete="off"
-        aria-label="Hex"
+        aria-label={words.hex}
         placeholder={alpha ? '#rrggbbaa' : '#rrggbb'}
         className={cn(sectionInput, 'font-mono')}
         value={draft ?? value}
@@ -715,7 +650,9 @@ function ColorFields({ value, onChange, alpha }: { value: string | null; onChang
   const a = alpha ? read.a : 1;
   const rgb = channelsOf(hex);
   const hsl = hsvToHsl(hsv);
-  const dropper = eyeDropper();
+  const words = useChromeWords();
+  const sample = useSampleColor();
+  const clipboard = useChromeClipboard();
 
   const toValue = useCallback(
     (text: string): string | null => {
@@ -749,6 +686,26 @@ function ColorFields({ value, onChange, alpha }: { value: string | null; onChang
       onChange(toValue(next) ?? next);
     };
   });
+  // The chord, where the app can read its own clipboard: a webview delivers no `paste` event
+  // unless something editable has the focus, and an open picker rarely holds it.
+  const readClipboard = clipboard.read;
+  useEffect(
+    function takePasteChord() {
+      if (!readClipboard) return undefined;
+      const onKey = (e: KeyboardEvent) => {
+        if (e.defaultPrevented || e.key.toLowerCase() !== 'v' || e.altKey || e.shiftKey || !(e.metaKey || e.ctrlKey)) return;
+        if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable]')) return;
+        e.preventDefault();
+        void readClipboard().then(
+          (text) => take.current(text ?? ''),
+          () => {},
+        );
+      };
+      window.addEventListener('keydown', onKey);
+      return () => window.removeEventListener('keydown', onKey);
+    },
+    [readClipboard],
+  );
   // On the document: an open picker rarely holds the focus. A paste into another field stays
   // that field's, and text that is no colour is left alone.
   useEffect(function takePaste() {
@@ -769,7 +726,7 @@ function ColorFields({ value, onChange, alpha }: { value: string | null; onChang
     <NumberSection
       key="a"
       label="A"
-      ariaLabel="Opacity"
+      ariaLabel={words.opacity}
       value={Math.round(a * 100)}
       min={0}
       max={100}
@@ -798,7 +755,7 @@ function ColorFields({ value, onChange, alpha }: { value: string | null; onChang
         <NumberSection
           key="r"
           label="R"
-          ariaLabel="Red"
+          ariaLabel={words.red}
           value={rgb.r}
           min={0}
           max={255}
@@ -807,7 +764,7 @@ function ColorFields({ value, onChange, alpha }: { value: string | null; onChang
         <NumberSection
           key="g"
           label="G"
-          ariaLabel="Green"
+          ariaLabel={words.green}
           value={rgb.g}
           min={0}
           max={255}
@@ -816,7 +773,7 @@ function ColorFields({ value, onChange, alpha }: { value: string | null; onChang
         <NumberSection
           key="b"
           label="B"
-          ariaLabel="Blue"
+          ariaLabel={words.blue}
           value={rgb.b}
           min={0}
           max={255}
@@ -830,7 +787,7 @@ function ColorFields({ value, onChange, alpha }: { value: string | null; onChang
         <NumberSection
           key="h"
           label="H"
-          ariaLabel="Hue"
+          ariaLabel={words.hue}
           value={hsl.h}
           min={0}
           max={359}
@@ -840,7 +797,7 @@ function ColorFields({ value, onChange, alpha }: { value: string | null; onChang
         <NumberSection
           key="s"
           label="S"
-          ariaLabel="Saturation"
+          ariaLabel={words.saturation}
           value={Math.round(hsl.s * 100)}
           min={0}
           max={100}
@@ -849,7 +806,7 @@ function ColorFields({ value, onChange, alpha }: { value: string | null; onChang
         <NumberSection
           key="l"
           label="L"
-          ariaLabel="Lightness"
+          ariaLabel={words.lightness}
           value={Math.round(hsl.l * 100)}
           min={0}
           max={100}
@@ -860,11 +817,20 @@ function ColorFields({ value, onChange, alpha }: { value: string | null; onChang
       break;
     case 'hsb':
       sections = [
-        <NumberSection key="h" label="H" ariaLabel="Hue" value={hsv.h} min={0} max={359} wrap onChange={(h) => commit({ ...hsv, h })} />,
+        <NumberSection
+          key="h"
+          label="H"
+          ariaLabel={words.hue}
+          value={hsv.h}
+          min={0}
+          max={359}
+          wrap
+          onChange={(h) => commit({ ...hsv, h })}
+        />,
         <NumberSection
           key="s"
           label="S"
-          ariaLabel="Saturation"
+          ariaLabel={words.saturation}
           value={Math.round(hsv.s * 100)}
           min={0}
           max={100}
@@ -873,7 +839,7 @@ function ColorFields({ value, onChange, alpha }: { value: string | null; onChang
         <NumberSection
           key="b"
           label="B"
-          ariaLabel="Brightness"
+          ariaLabel={words.brightness}
           value={Math.round(hsv.v * 100)}
           min={0}
           max={100}
@@ -892,12 +858,12 @@ function ColorFields({ value, onChange, alpha }: { value: string | null; onChang
       style={{ minWidth: FIELDS_MIN_WIDTH[alpha ? 'alpha' : 'opaque'] }}
     >
       <div className="flex items-center gap-1.5">
-        <Hint label={copied ? 'Copied' : `Copy as ${format.toUpperCase()}`} side="top">
+        <Hint label={copied ? words.copied : words.copyColor(format.toUpperCase())} side="top">
           <button
             type="button"
-            aria-label={`Copy the colour as ${format.toUpperCase()}`}
+            aria-label={words.copyColor(format.toUpperCase())}
             onClick={() => {
-              void navigator.clipboard?.writeText(formatColor(format, hex)).then(
+              void clipboard.write(formatColor(format, hex)).then(
                 () => setCopied(true),
                 () => {},
               );
@@ -908,14 +874,14 @@ function ColorFields({ value, onChange, alpha }: { value: string | null; onChang
             {copied && <Check className="pointer-events-none absolute inset-0 m-auto size-4" style={{ color: contrastOn(value) }} />}
           </button>
         </Hint>
-        {dropper && (
-          <Hint label="Pick a colour from the screen" side="top">
+        {sample && (
+          <Hint label={words.pickFromScreen} side="top">
             <button
               type="button"
-              aria-label="Pick a colour from the screen"
+              aria-label={words.pickFromScreen}
               className={cn('flex size-7 shrink-0 items-center justify-center rounded-md', ICON_BUTTON)}
               onClick={() => {
-                void dropper().then(
+                void sample().then(
                   (picked) => {
                     const next = picked === null ? null : toValue(picked);
                     if (!next) return;
@@ -932,14 +898,14 @@ function ColorFields({ value, onChange, alpha }: { value: string | null; onChang
         )}
         <div
           role="group"
-          aria-label={`${format.toUpperCase()} values`}
+          aria-label={words.colorFields(format.toUpperCase())}
           className="border-input divide-border focus-within:ring-ring flex h-7 min-w-0 flex-1 items-stretch divide-x overflow-hidden rounded-md border focus-within:ring-2"
         >
           {sections}
         </div>
       </div>
       <SegmentedControl
-        label="Colour format"
+        label={words.colorFormat}
         value={format}
         options={FORMATS}
         onValueChange={(next) => {
@@ -970,6 +936,7 @@ export function ColorWheelButton({
   onOutsidePress,
   renderTrigger,
   row = false,
+  size = 'sm',
 }: {
   value: string | null;
   onPick: (color: string) => void;
@@ -986,7 +953,10 @@ export function ColorWheelButton({
   /** Drawn as a popover's named row, not a button: the name on the left, the colour's hex and
    *  its swatch on the right, the whole row the trigger. */
   row?: boolean;
+  /** `md` where a swatch has to take a fingertip. */
+  size?: ControlSize;
 }) {
+  const layer = useLayerProps();
   // The hue the wheel is turned to, held rather than read from the colour: over a near-black
   // or near-white colour no hex records a turn of the ring, which would spring back.
   const [hue, setHue] = useState<number | null>(null);
@@ -1021,9 +991,10 @@ export function ColorWheelButton({
         onPick(next);
       }}
       onOutsidePress={onOutsidePress}
+      layerProps={layer}
       popoverClassName="bg-popover text-popover-foreground rounded-2xl border p-2 shadow-lg"
       renderPopover={() => (
-        <ColorPicker value={value} onChange={onPick} presets={presets} presetTones={presetTones} hue={hue} alpha={alpha} />
+        <ColorPicker value={value} onChange={onPick} presets={presets} presetTones={presetTones} hue={hue} alpha={alpha} size={size} />
       )}
     >
       {row ? (

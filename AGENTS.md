@@ -64,7 +64,10 @@ never npm or pnpm. `cargo fmt` formats the Rust.
   hear it; a page that calls the controller itself refreshes the model. A popover of the
   selection bar closes through `useCloseOnSurfacePress` (a `HoldPopover`'s through
   `onOutsidePress={useSwallowSurfacePress()}`), so the press that dismisses it never
-  reaches the drawing; never a backdrop, which would block the rest of the app.
+  reaches the drawing; never a backdrop, which would block the rest of the app. What only the
+  app can do (sample the screen, keep colours, read its clipboard, mark floating layers) and
+  every word an item shows come from `ToolbarProvider` through hooks, never hardcoded in an
+  item.
 
 ## Code style
 

@@ -30,6 +30,8 @@ import {
   type ActionLayout,
   actionOf,
   type Box,
+  CHROME_WORDS,
+  type ChromeWords,
   type DrawingSource,
   groupLabel,
   HISTORY_LABELS,
@@ -51,6 +53,15 @@ import {
   ToolbarModel,
   type ToolbarState,
 } from '#toolbar/index.ts';
+import {
+  browserClipboard,
+  browserSampleColor,
+  type ChromeClipboard,
+  type KeptColors,
+  keptForm,
+  localKeptColors,
+  type SampleColor,
+} from './host.ts';
 
 /** An app's own words for the chrome, and how it spells a shortcut. */
 export interface ToolbarLabels {
@@ -67,6 +78,8 @@ export interface ToolbarLabels {
   option?: (paramKey: string, option: string) => string;
   /** What a value reads as across shapes that disagree. */
   mixed?: string;
+  /** The chrome's other words: the bars' names, the picker's rows and hints. */
+  words?: Partial<ChromeWords>;
   /** The shortcut shown for a tool, a history button or a selection action, `''` for none;
    *  absent, the default bindings as this platform spells them. */
   shortcut?: (item: ToolId | HistoryAction | SelectionAction) => string;
@@ -75,6 +88,11 @@ export interface ToolbarLabels {
 interface Chrome {
   model: ToolbarModel;
   labels: ToolbarLabels;
+  words: ChromeWords;
+  sampleColor: SampleColor | null;
+  keptColors: KeptColors;
+  clipboard: ChromeClipboard;
+  layer: Readonly<Record<string, string>>;
 }
 
 const ChromeContext = createContext<Chrome | null>(null);
@@ -138,14 +156,100 @@ export function useOptionLabels(): { option: (paramKey: string, option: string) 
 export interface ToolbarProviderProps {
   drawing: DrawingSource;
   labels?: ToolbarLabels;
+  /** Picks a colour off the screen. The browser's eyedropper by default, where it has one;
+   *  `null` offers none. */
+  sampleColor?: SampleColor | null;
+  /** Where the user's kept colours live. The page's `localStorage` by default. */
+  keptColors?: KeptColors;
+  /** The clipboard a picker copies to, and reads from where the page gets no `paste` event.
+   *  The page's own by default, write only. */
+  clipboard?: ChromeClipboard;
+  /** Attributes put on every layer the chrome floats over the page in a portal (the selection
+   *  bar, its popovers, menus and hints), outside the app's own tree: for a host that tells its
+   *  interface apart from what is under it, as a click-through window does. */
+  layer?: Readonly<Record<string, string>>;
   children: ReactNode;
 }
 
-/** Gives every part under it the drawing's toolbar model, and the app's words. */
-export function ToolbarProvider({ drawing, labels, children }: ToolbarProviderProps) {
+const NO_LAYER: Readonly<Record<string, string>> = {};
+
+/** Gives every part under it the drawing's toolbar model, and the app's words and abilities. */
+export function ToolbarProvider({ drawing, labels, sampleColor, keptColors, clipboard, layer, children }: ToolbarProviderProps) {
   const model = useToolbarModel(drawing);
-  const chrome = useMemo(() => ({ model, labels: labels ?? {} }), [model, labels]);
+  const chrome = useMemo<Chrome>(
+    () => ({
+      model,
+      labels: labels ?? {},
+      words: { ...CHROME_WORDS, ...labels?.words },
+      sampleColor: sampleColor === undefined ? browserSampleColor() : sampleColor,
+      keptColors: keptColors ?? localKeptColors,
+      clipboard: clipboard ?? browserClipboard,
+      layer: layer ?? NO_LAYER,
+    }),
+    [model, labels, sampleColor, keptColors, clipboard, layer],
+  );
   return <ChromeContext value={chrome}>{children}</ChromeContext>;
+}
+
+/** The chrome's own words, the app's where it gave them. */
+export function useChromeWords(): ChromeWords {
+  return useChrome().words;
+}
+
+/** How to pick a colour off the screen, or null where there is none. */
+export function useSampleColor(): SampleColor | null {
+  return useChrome().sampleColor;
+}
+
+/** The app's clipboard. */
+export function useChromeClipboard(): ChromeClipboard {
+  return useChrome().clipboard;
+}
+
+/** The attributes for a layer the chrome floats in a portal. */
+export function useLayerProps(): Readonly<Record<string, string>> {
+  return useChrome().layer;
+}
+
+/** The user's kept colours, newest first, followed live wherever they change. */
+export function useKeptColors(): {
+  items: readonly string[];
+  has: (color: string | null) => boolean;
+  keep: (color: string) => void;
+  forget: (color: string) => void;
+} {
+  const { keptColors: store } = useChrome();
+  // The same array until the list changes, as `useSyncExternalStore` asks.
+  const kept = useRef<{ key: string; items: readonly string[] }>({ key: '', items: [] });
+  const items = useSyncExternalStore(
+    useCallback((listener) => store.subscribe(listener), [store]),
+    () => {
+      const read = store.read();
+      const key = read.join();
+      // A copy: a store may hand back the array it keeps, changed in place.
+      if (key !== kept.current.key) kept.current = { key, items: [...read] };
+      return kept.current.items;
+    },
+    () => kept.current.items,
+  );
+  return useMemo(
+    () => ({
+      items,
+      has: (color) => {
+        const k = keptForm(color);
+        return k !== null && items.includes(k);
+      },
+      keep: (color) => {
+        const k = keptForm(color);
+        if (k) store.write([k, ...store.read().filter((c) => c !== k)]);
+      },
+      forget: (color) => {
+        const k = keptForm(color);
+        if (k) store.write(store.read().filter((c) => c !== k));
+      },
+    }),
+    [items, store],
+  );
 }
 
 type ButtonProps = Omit<ComponentProps<typeof Toolbar.Button>, 'value'>;
@@ -401,6 +505,7 @@ export function useCloseOnSurfacePress(open: boolean, setOpen: (open: boolean) =
 
 /** A toolbar beside the selection, there only while something is held. */
 function SelectionBarRoot({ surface, gap, inset, margin, style, ...props }: SelectionBarRootProps) {
+  const { layer } = useChrome();
   const state = useToolbarState();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const observer = useRef<ResizeObserver | null>(null);
@@ -438,6 +543,7 @@ function SelectionBarRoot({ surface, gap, inset, margin, style, ...props }: Sele
           e.preventDefault();
           e.stopPropagation();
         }}
+        {...layer}
         {...props}
       />
     </BarContext>,
@@ -647,3 +753,13 @@ export {
   useDragSelection,
   useWheel,
 } from './hold-popover.tsx';
+export {
+  browserClipboard,
+  browserSampleColor,
+  type ChromeClipboard,
+  type KeptColors,
+  KEPT_LIMIT,
+  keptForm,
+  localKeptColors,
+  type SampleColor,
+} from './host.ts';

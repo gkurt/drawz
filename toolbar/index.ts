@@ -32,6 +32,8 @@ export {
 export {
   ACTION_LABELS,
   actionOf,
+  CHROME_WORDS,
+  type ChromeWords,
   groupLabel,
   HISTORY_LABELS,
   type HistoryAction,

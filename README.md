@@ -67,7 +67,11 @@ Three layers, each usable without the next:
   (fixed beside the selection, in a portal), `Param` and `HoldPopover` (a button whose
   popover is picked from by a tap, a hold-and-slide or the wheel). Each forwards Base UI's props and says its state
   in data attributes (`data-pressed`, `data-mixed`, `data-side`). `ToolbarProvider` takes
-  the app's words (`labels`); hooks (`useToolbarState`, `useParam`, `useParamLayout`,
+  the app's words (`labels`, `labels.words` for the chrome's own) and what only the app can
+  do, each with a web default: `sampleColor` (the browser's eyedropper), `keptColors` (the
+  page's `localStorage`), `clipboard` (write only; an app that can read its own passes `read`
+  for ⌘V) and `layer` (attributes on every layer floated in a portal, for a click-through
+  window telling its interface apart); hooks (`useToolbarState`, `useParam`, `useParamLayout`,
   `useSelectionPopoverSide`, `useCloseOnSurfacePress`, ...) serve parts the page draws itself.
 - `registry.json`: shadcn items over those parts, styled with the theme's tokens, which an app
   copies in and edits: `drawzee-toolbar` (`ToolBar`, `StyleBar`), `drawzee-selection-bar`,

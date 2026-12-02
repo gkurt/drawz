@@ -297,6 +297,9 @@ export interface HoldPopoverProps<T> {
   /** A press outside an open popover, before it closes: to keep that press from also reaching
    *  what is under it. */
   onOutsidePress?: (e: PointerEvent) => void;
+  /** Attributes for the popover, which is portalled out of the app's tree: see
+   *  `ToolbarProvider`'s `layer`. */
+  layerProps?: Readonly<Record<string, string>>;
 }
 
 type Mode = 'closed' | 'gesture' | 'sticky';
@@ -324,6 +327,7 @@ export function HoldPopover<T>({
   onTriggerWheel,
   triggerWheelWhileOpen = false,
   onOutsidePress,
+  layerProps,
 }: HoldPopoverProps<T>) {
   const [mode, setMode] = useState<Mode>('closed');
   const [active, setActive] = useState<T | null>(null);
@@ -693,6 +697,7 @@ export function HoldPopover<T>({
     open && anchor && typeof document !== 'undefined'
       ? createPortal(
           <div
+            {...layerProps}
             ref={setPopover}
             data-side={side}
             onPointerDown={onPopoverPointerDown}
