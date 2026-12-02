@@ -23,6 +23,9 @@ export interface CameraOptions {
 /** A surface's own view of an edgeless page: panned and zoomed by the user, or by the page. */
 export interface Camera {
   readonly view: View;
+  /** The zoom range, as {@link CameraOptions} set it. */
+  readonly min: number;
+  readonly max: number;
   /** Look at `view`, held within the zoom range. */
   set(view: View): void;
   /** Zoom by `factor` about a point of the container (px), the middle by default. */
@@ -91,6 +94,8 @@ export function createCamera(host: CameraHost, options: CameraOptions = {}): Cam
     get view() {
       return view;
     },
+    min,
+    max,
     set,
     zoomBy(factor, at = middle()) {
       zoomTo(view.zoom * factor, at);

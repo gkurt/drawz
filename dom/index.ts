@@ -13,6 +13,7 @@ export { DRAWZEE_ATTR } from './attr.ts';
 export { type Camera, type CameraOptions, fitted, type View, viewportOf } from './camera.ts';
 export { browserCursor, type CursorGlyph, cursorKit, LUCIDE_CURSOR_GLYPHS, toolCursor } from './cursor.ts';
 export { createDrawing, type Drawing, type DrawingHooks, type MountOptions } from './drawing.ts';
+export { mapCentredOn, mapCut, mapFrame, type MapRegion, mapWindow, paintMap } from './map.ts';
 export { pickPicture, placePicture } from './pick.ts';
 export { PointerInput, type PointerInputOptions, type TextEntry } from './pointer.ts';
 export { mountSurface, paintClipped, type PointerHooks, type Surface, type SurfaceOptions } from './surface.ts';

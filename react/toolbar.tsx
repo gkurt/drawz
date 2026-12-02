@@ -24,7 +24,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { DRAWZEE_ATTR } from '#dom/attr.ts';
-import type { Surface } from '#dom/index.ts';
+import { mapCentredOn, mapCut, mapFrame, type MapRegion, mapWindow, paintMap, type Surface } from '#dom/index.ts';
 import {
   alphaOf,
   type Ground,
@@ -65,6 +65,7 @@ import {
   ToolbarModel,
   type ToolbarState,
 } from '#toolbar/index.ts';
+import type { PictureRegion } from '#web/index.ts';
 import {
   browserClipboard,
   browserSampleColor,
@@ -204,7 +205,6 @@ export function ToolbarProvider({ drawing, labels, sampleColor, keptColors, clip
   return <ChromeContext value={chrome}>{children}</ChromeContext>;
 }
 
-/** The chrome's own words, the app's where it gave them. */
 /** What the drawing is made on, and the way to change it. */
 export function useGround(): [Ground, (change: GroundFields) => void] {
   const model = useToolbar();
@@ -212,11 +212,94 @@ export function useGround(): [Ground, (change: GroundFields) => void] {
   return [ground, useCallback((change: GroundFields) => model.setGround(change), [model])];
 }
 
+/** A camera surface's map and the ways to move its view: what `DrawzeeMinimap` and
+ *  `DrawzeeViewMenu` read. */
+export interface SurfaceMap {
+  /** What is mapped, in page units. */
+  frame: PictureRegion;
+  /** The part of it on screen now. */
+  window: MapRegion;
+  /** Whether some of it is out of view, the only time a map is worth showing. */
+  cut: boolean;
+  zoom: number;
+  atMin: boolean;
+  atMax: boolean;
+  /** Changes whenever the drawing or the view did, for a map that must paint again. */
+  painted: number;
+  /** Put a point of the frame (fractions of it) in the middle of the view. */
+  centreOn(at: { x: number; y: number }): void;
+  fit(): void;
+  zoomBy(factor: number): void;
+  actualSize(): void;
+  /** Paint the drawing into `ctx`, the frame filling its canvas. */
+  paint(ctx: CanvasRenderingContext2D): void;
+}
+
+/** Counts what a map must paint again for: the drawing changing, the camera moving, the
+ *  container resizing. */
+class MapChanges {
+  private painted = 0;
+  private readonly surface: Surface | null;
+  private readonly model: ToolbarModel;
+  constructor(surface: Surface | null, model: ToolbarModel) {
+    this.surface = surface;
+    this.model = model;
+  }
+  readonly subscribe = (listener: () => void): (() => void) => {
+    const surface = this.surface;
+    const camera = surface?.camera;
+    if (!surface || !camera) return () => {};
+    const changed = () => {
+      this.painted += 1;
+      listener();
+    };
+    const stops = [camera.subscribe(changed), this.model.subscribeChanges(changed)];
+    const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(changed);
+    resized?.observe(surface.element);
+    return () => {
+      for (const stop of stops) stop();
+      resized?.disconnect();
+    };
+  };
+  readonly read = (): number => this.painted;
+}
+
+/** The map of `surface`, followed as its drawing changes and its camera or container moves;
+ *  `null` for a surface with no camera or a drawing with nothing in it. */
+export function useSurfaceMap(surface: Surface | null): SurfaceMap | null {
+  const model = useToolbar();
+  const store = useMemo(() => new MapChanges(surface, model), [surface, model]);
+  const painted = useSyncExternalStore(store.subscribe, store.read, store.read);
+  const camera = surface?.camera;
+  if (!surface || !camera) return null;
+  const { controller } = model;
+  const frame = mapFrame(controller);
+  if (!frame) return null;
+  const size = { width: surface.element.clientWidth, height: surface.element.clientHeight };
+  const view = camera.view;
+  const window = mapWindow(view, size, frame);
+  return {
+    frame,
+    window,
+    cut: mapCut(window),
+    zoom: view.zoom,
+    atMin: view.zoom <= camera.min * 1.001,
+    atMax: view.zoom >= camera.max * 0.999,
+    painted,
+    centreOn: (at) => camera.set(mapCentredOn(camera.view, size, frame, at)),
+    fit: () => camera.fit(),
+    zoomBy: (factor) => camera.zoomBy(factor),
+    actualSize: () => camera.actualSize(),
+    paint: (ctx) => paintMap(ctx, surface, controller, frame),
+  };
+}
+
 /** The colours the drawing offers: every swatch row, key and bar reads this one. */
 export function usePalette(): Palette {
   return useToolbar().controller.palette();
 }
 
+/** The chrome's own words, the app's where it gave them. */
 export function useChromeWords(): ChromeWords {
   return useChrome().words;
 }

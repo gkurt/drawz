@@ -253,6 +253,16 @@ export interface ChromeWords {
   spacing: string;
   /** A spacing's name, by its key in `GROUND_SPACINGS`. */
   spacingName: (spacing: string) => string;
+  /** The map of a canvas, as a screen reader names it. */
+  map: string;
+  moveMap: string;
+  /** The zoom, as a whole percentage. */
+  zoomLevel: (percent: number) => string;
+  zoomIn: string;
+  zoomOut: string;
+  actualSize: string;
+  /** Show the whole drawing: its sheet, else its marks. */
+  fit: string;
 }
 
 const PATTERN_NAMES: Record<string, string> = {
@@ -296,6 +306,13 @@ export const CHROME_WORDS: ChromeWords = {
   patternName: (pattern) => PATTERN_NAMES[pattern] ?? pattern,
   spacing: 'Spacing',
   spacingName: (spacing) => SPACING_NAMES[spacing] ?? spacing,
+  map: 'Map of the drawing',
+  moveMap: 'Move the map',
+  zoomLevel: (percent) => `Zoom ${percent}%`,
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  actualSize: 'Actual size',
+  fit: 'Fit the drawing',
 };
 
 /** The keyboard action a tool or a history button answers to, for its shortcut. */

@@ -21,11 +21,15 @@ import { Circle, Dot, ImageDown, type LucideIcon, Maximize, Sparkles } from 'luc
 import { type SubmitEvent, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { CanvasPicker } from '@/components/drawzee/drawzee-canvas';
 import { TOOL_ICONS } from '@/components/drawzee/drawzee-icons';
+import { DrawzeeMinimap, DrawzeeViewMenu } from '@/components/drawzee/drawzee-map';
 import type { ToolGroups } from '@/components/drawzee/drawzee-toolbar';
 import { Board, IconButton, useRead } from './controls.tsx';
 import { download, Net, sameScene, touched, useValue } from './shared.ts';
 
 const TOOLS: ToolGroups = [['select'], ['pen', 'highlighter'], ['arrow', 'rect', 'ellipse'], ['text', 'comment'], ['eraser']];
+
+/** The tool bar above, and the two bars below. */
+const MAP_INSET = { top: 56, bottom: 112 };
 
 const TRAIL_SECS = 0.45;
 const RING_SECS = 0.6;
@@ -261,6 +265,8 @@ function PeerBoard({ peer }: { peer: Peer }) {
       overlay={
         <>
           <span className="tag">{author.name}</span>
+          <DrawzeeMinimap surface={surface} corner="top-right" inset={MAP_INSET} />
+          <DrawzeeViewMenu surface={surface} />
           {v &&
             threads.map((t, i) => (
               <Pin

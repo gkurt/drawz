@@ -132,6 +132,30 @@
           "target": "components/drawzee/drawzee-canvas.tsx"
         }
       ]
+    },
+    {
+      "name": "drawzee-map",
+      "type": "registry:component",
+      "title": "Map and zoom menu",
+      "description": "A canvas's map in a corner while some of it is out of view, and the zoom menu a right-click opens.",
+      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "files": [
+        {
+          "path": "registry/drawzee/drawzee-icons.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-icons.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-toolbar.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-toolbar.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-map.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-map.tsx"
+        }
+      ]
     }
   ]
 }

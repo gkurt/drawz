@@ -153,6 +153,11 @@ surface.camera?.fit();
   `subscribe()`.
 - **`CanvasPicker`** (`drawzee-canvas` in the registry) offers the background from
   `palette.backgrounds`, the patterns drawn small, and three spacings, in the chrome's words.
+- **`DrawzeeMinimap`** (`drawzee-map` in the registry) shows the drawing small in a corner while
+  some of it is out of view, with the part on screen outlined: a press or a drag aims the view,
+  a double-click fits, and its grip walks it round the corners clear of the page's `inset`.
+  **`DrawzeeViewMenu`** is the zoom menu a right-click opens. Both read `useSurfaceMap(surface)`
+  (`drawzee/react/toolbar`), over `mapFrame`, `mapWindow` and `paintMap` in `drawzee/dom`.
 
 ## A picture to keep
 
