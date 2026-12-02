@@ -16,6 +16,7 @@ jobs:
       - run: bun i
       - run: bun run lint
       - run: bun check
+      - run: bun check -p examples/shadcn/tsconfig.json
       - run: bun run test
 
   # The other half of the parity fixtures: a TypeScript change that drifts from `crates/draw` fails here.
@@ -23,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # Skia's prebuilt binaries link the system's FreeType and Fontconfig.
+      - run: sudo apt-get update && sudo apt-get install -y libfreetype-dev libfontconfig1-dev
       # rustup reads rust-toolchain.toml, so the pinned toolchain installs on first use.
       - run: rustup show
       - uses: Swatinem/rust-cache@v2
