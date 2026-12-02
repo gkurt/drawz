@@ -3,11 +3,15 @@
  * build starts, and in dev rebuilt when the Rust behind it changes, the page then reloaded.
  * Without it an edit to `crates/draw` reached no page until someone remembered to run the
  * build, and a page painting with yesterday's renderer looks just like one painting today's.
+ *
+ * It also lets an app use this package from a folder of its own (`link:`, a checkout beside
+ * the app's): the dev server may serve its files, and React resolves to the app's one copy
+ * rather than this package's own.
  */
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Plugin, ViteDevServer } from 'vite';
+import { type Plugin, searchForWorkspaceRoot, type ViteDevServer } from 'vite';
 import { build, OWN_CRATE, OWN_DIST } from '#scripts/build.mjs';
 
 const PACKAGE_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -19,7 +23,7 @@ export interface DrawzeeOptions {
   /**
    * An app's own crate over `drawzee-web`, whose start function installs the pointers it paints
    * natively (`paint_pointers_with`); built into its `dist/` and loaded in place of this
-   * package's module, which paints every pointer the page does not as the plain dot.
+   * package's module, which paints drawzee's own pointers and the plain dot.
    */
   crate?: string;
   /** More Rust the app's crate is built from, watched in dev beside it. */
@@ -36,6 +40,7 @@ export function drawzee(options: DrawzeeOptions = {}): Plugin {
     join(OWN_CRATE, 'src'),
     join(PACKAGE_DIR, 'crates/canvas'),
     join(PACKAGE_DIR, 'crates/draw'),
+    join(PACKAGE_DIR, 'crates/pointer'),
     ...(options.watch ?? []).map((dir) => resolve(dir)),
   ];
   let server: ViteDevServer | null = null;
@@ -68,6 +73,18 @@ export function drawzee(options: DrawzeeOptions = {}): Plugin {
     name: 'drawzee',
     // Before Vite's own resolver, which would answer the renderer's `../dist/` imports first.
     enforce: 'pre',
+
+    config(config) {
+      const root = resolve(config.root ?? process.cwd());
+      return {
+        // One React: a linked checkout has its own beside its sources, and two of them break
+        // every hook.
+        resolve: { dedupe: ['react', 'react-dom'] },
+        // This package's files, wherever it is, beside the app's own workspace (Vite's
+        // default, which naming any folder replaces).
+        server: { fs: { allow: [searchForWorkspaceRoot(root), PACKAGE_DIR] } },
+      };
+    },
 
     async buildStart() {
       // A build waits for what ships. A dev server waits only when there is nothing built to
