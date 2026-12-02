@@ -212,6 +212,12 @@ reads and whether it is still moving, and it is painted
 
 What nobody paints is the plain dot. A native surface passes `paint_live` to `draw_live`.
 
+A pointer the app draws itself, such as another machine's mouse over a picture of its screen,
+goes to `drawLive(ctx, viewport, { pointers }, images)` (`drawzee/web`) with three more fields:
+`picture` (that machine's own arrow, `{ src, width, height, hotspot }`, drawn under the body
+with its hotspot on the pointer, and cleared by the gestures), `size` (a multiple of its
+natural size) and `over` (what it points at, in logical coordinates).
+
 ## Backdrops
 
 A mosaic or a magnifier reads the pixels under the ink from the surface's `backdrop`: a

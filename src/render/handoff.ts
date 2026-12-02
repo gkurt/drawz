@@ -17,7 +17,7 @@ import type { Point, Shape } from '#src/model/shapes.ts';
  * and the other side keeps the rest.
  */
 import { type PointerEvent, type PointerHistory } from '#src/pointer/history.ts';
-import type { LiveLayer, LivePointer } from './live.ts';
+import type { LiveLayer, LivePointer, PointerPicture } from './live.ts';
 
 /** The fields the renderer reads: a resolved shape is already in page space. */
 const FIELDS = ['type', 'transform', 'geometry', 'style', 'z'] as const;
@@ -103,6 +103,9 @@ export interface PointerPatch {
   /** `events` is the whole history rather than an addition: a new pointer, or a cleared one. */
   fresh: boolean;
   events: PointerEvent[];
+  size: number;
+  picture: PointerPicture | null;
+  over: { x: number; y: number; w: number; h: number } | null;
 }
 
 /** A stroke being drawn, whose points in the frame are only those past the first `keep` the
@@ -212,6 +215,9 @@ export class LiveHandoff {
       keep: p.keepSecs,
       fresh,
       events: history.since(fresh ? 0 : was.pushed),
+      size: p.size ?? 1,
+      picture: p.picture ?? null,
+      over: p.over ?? null,
     };
   }
 }

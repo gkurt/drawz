@@ -91,6 +91,17 @@ describe('LiveHandoff', () => {
     assert.deepEqual(h.next({ pointers: [pointer(history, 1.2)] }).pointers[0]!.events, []);
   });
 
+  it("sends a pointer's size, picture and place as they stand, and the natural pointer without them", () => {
+    const h = new LiveHandoff();
+    const history = new PointerHistory();
+    const picture = { src: 'data:image/png;base64,AA', width: 20, height: 24, hotspot: [0.05, 0.04] as [number, number] };
+    const over = { x: 0, y: 0, w: 1, h: 1 };
+    const [p] = h.next({ pointers: [{ ...pointer(history, 1), size: 1.5, picture, over }] }).pointers;
+    assert.deepEqual([p!.size, p!.picture, p!.over], [1.5, picture, over]);
+    const [q] = h.next({ pointers: [pointer(history, 1.1)] }).pointers;
+    assert.deepEqual([q!.size, q!.picture, q!.over], [1, null, null]);
+  });
+
   it('sends a cleared history whole again, and another history under its own id', () => {
     const h = new LiveHandoff();
     const history = new PointerHistory();

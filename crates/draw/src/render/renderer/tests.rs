@@ -441,6 +441,9 @@ fn a_pointer_is_its_painters_and_the_plain_dot_where_the_painter_declines() {
         y: 200.0,
         color: "",
         marks: false,
+        size: 1.0,
+        picture: None,
+        over: None,
     };
     let pointers = [pointer("claimed"), pointer("declined")];
     let mut asked = Vec::new();
@@ -480,6 +483,64 @@ fn a_pointer_is_its_painters_and_the_plain_dot_where_the_painter_declines() {
         painted[(y * 600 + x) * 4 + 3] != 0,
         "a declined one is the dot"
     );
+}
+
+#[test]
+fn a_pointer_with_a_picture_is_the_picture_at_its_hotspot_and_size_with_no_dot() {
+    let v = viewport_for_rect(0.0, 0.0, 600.0);
+    let history = History::default();
+    let arrow = PointerPicture {
+        src: "arrow".into(),
+        width: 10.0,
+        height: 20.0,
+        hotspot: [0.0, 0.0],
+    };
+    let pointer = LivePointer {
+        kind: "os",
+        history: &history,
+        at_secs: 0.0,
+        x: 300.0,
+        y: 200.0,
+        color: "",
+        marks: false,
+        size: 2.0,
+        picture: Some(&arrow),
+        over: Some((100.0, 50.0, 200.0, 100.0)),
+    };
+    let red = drawzee_canvas::canvas2d::image_from_rgba(2, 2, &[255, 0, 0, 255].repeat(4), false)
+        .expect("a picture");
+    let mut asked = Vec::new();
+    let mut ctx = Canvas2d::new(600, 390);
+    draw_live(
+        &mut ctx,
+        &v,
+        &LiveLayer::default(),
+        &[pointer],
+        Some(&mut |_: &mut Canvas2d, _: usize, frame: &PointerFrame| {
+            asked.push((frame.size, frame.picture.cloned(), frame.over));
+            false
+        }),
+        Some(&mut |g: &Geometry| (g.src.as_deref() == Some("arrow")).then(|| red.clone())),
+        MosaicSource::Neutral,
+        None,
+    );
+    let to = |x, y| crate::render::viewport::to_screen(&v, x, y);
+    let (left, top) = to(100.0, 50.0);
+    let (right, bottom) = to(300.0, 150.0);
+    assert_eq!(
+        asked,
+        vec![(2.0, Some(arrow), (left, top, right - left, bottom - top))],
+        "the painter is told the size, the picture and what it is over, on the canvas"
+    );
+    let at = to(300.0, 200.0);
+    let px = ctx.pixels_premul();
+    let alpha = |x: f64, y: f64| px[(y.round() as usize * 600 + x.round() as usize) * 4 + 3];
+    assert!(
+        alpha(at.0 + 10.0, at.1 + 30.0) != 0,
+        "the picture, twice its size from the hotspot"
+    );
+    assert_eq!(alpha(at.0 + 25.0, at.1 + 30.0), 0, "and no wider");
+    assert_eq!(alpha(at.0 - 3.0, at.1 - 3.0), 0, "no dot over it");
 }
 
 #[test]

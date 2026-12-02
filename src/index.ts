@@ -114,7 +114,15 @@ export {
   type PointerStylesOptions,
 } from './pointer/styles.ts';
 export { setCanvasFactory, type CanvasFactory, type ScratchCanvas } from './render/canvas.ts';
-export { type LiveLayer, type LivePointer, type SegmentEnds, type Selection, type SpinRing, type ShapeClip } from './render/live.ts';
+export {
+  type LiveLayer,
+  type LivePointer,
+  type PointerPicture,
+  type SegmentEnds,
+  type Selection,
+  type SpinRing,
+  type ShapeClip,
+} from './render/live.ts';
 export {
   hasMosaic,
   NEUTRAL as MOSAIC_NEUTRAL,

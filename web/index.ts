@@ -383,7 +383,13 @@ export function drawLive(ctx: CanvasRenderingContext2D, v: Viewport, live: LiveL
   if (!painter) return;
   painter.ink.update_live(JSON.stringify(painter.live.next(live)));
   const drafts = [...(live.draft ? [live.draft] : []), ...(live.drafts ?? []), ...(live.crop ? [live.crop.picture] : [])];
-  painter.ink.paint_live(ctx, new Float64Array(v), mosaicOf(mosaic), hooks(ctx, drafts, images, mosaic, v, live, null));
+  const pictures = picturesOf(drafts);
+  // A pointer's picture is asked for by its `src`, as an image mark's is.
+  for (const pointer of live.pointers ?? []) {
+    const p = pointer.picture;
+    if (p) pictures.set(p.src, { src: p.src, w: p.width, h: p.height });
+  }
+  painter.ink.paint_live(ctx, new Float64Array(v), mosaicOf(mosaic), hooks(ctx, drafts, images, mosaic, v, live, null, pictures));
 }
 
 /** Where a context's canvas sits on the page, or null for one that is not on a page. */

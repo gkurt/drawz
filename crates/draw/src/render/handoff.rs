@@ -11,7 +11,7 @@ use crate::pointer::history::{Event, History};
 use serde::Deserialize;
 
 use crate::model::shapes::{Geometry, Point, Shape, ShapeType, Style, Transform};
-use crate::render::renderer::{LiveLayer, LivePointer};
+use crate::render::renderer::{LiveLayer, LivePointer, PointerPicture};
 
 /// One frame's change: the fields of each shape that changed, and the paint order whenever it
 /// did (a shape added, removed or restacked). A shape missing from a new order is gone.
@@ -165,6 +165,27 @@ pub struct PointerPatch {
     pub fresh: bool,
     #[serde(default)]
     pub events: Vec<PointerEvent>,
+    /// How big it is drawn, a multiple of its natural size.
+    #[serde(default = "natural_size")]
+    pub size: f64,
+    #[serde(default)]
+    pub picture: Option<PointerPicture>,
+    /// What it is over, in logical coordinates; the whole canvas where absent.
+    #[serde(default)]
+    pub over: Option<PointerOver>,
+}
+
+fn natural_size() -> f64 {
+    1.0
+}
+
+/// `LivePointer.over`.
+#[derive(Clone, Copy, Debug, Deserialize)]
+pub struct PointerOver {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
 }
 
 /// `src/pointer/history.ts`'s `PointerEvent`.
@@ -216,6 +237,9 @@ struct KeptPointer {
     y: f64,
     color: String,
     marks: bool,
+    size: f64,
+    picture: Option<PointerPicture>,
+    over: Option<PointerOver>,
 }
 
 /// The live layer as handed over so far.
@@ -244,6 +268,9 @@ impl HandedLive {
                 y: p.y,
                 color: &p.color,
                 marks: p.marks,
+                size: p.size,
+                picture: p.picture.as_ref(),
+                over: p.over.map(|o| (o.x, o.y, o.w, o.h)),
             })
             .collect()
     }
@@ -268,6 +295,9 @@ impl HandedLive {
             p.y = patch.y;
             p.color = patch.color;
             p.marks = patch.marks;
+            p.size = patch.size;
+            p.picture = patch.picture;
+            p.over = patch.over;
             self.pointers.push(p);
         }
         let mut layer = frame.layer;
@@ -355,6 +385,29 @@ mod tests {
 
     fn live(json: &str) -> LiveFrame {
         serde_json::from_str(json).expect("a live frame")
+    }
+
+    #[test]
+    fn a_pointer_keeps_its_picture_size_and_place_as_last_handed() {
+        let mut handed = HandedLive::default();
+        handed.apply(live(
+            r#"{"pointers":[{"id":1,"kind":"os","atSecs":1,"x":0.5,"y":0.5,"color":"","keep":1,
+                "size":1.5,"picture":{"src":"arrow","width":20,"height":24,"hotspot":[0.1,0.05]},
+                "over":{"x":0,"y":0,"w":1,"h":1}}]}"#,
+        ));
+        let p = &handed.pointers()[0];
+        assert_eq!(p.size, 1.5);
+        assert_eq!(p.picture.map(|p| p.src.as_str()), Some("arrow"));
+        assert_eq!(p.over, Some((0.0, 0.0, 1.0, 1.0)));
+        handed.apply(live(
+            r#"{"pointers":[{"id":1,"kind":"laser","atSecs":1.1,"x":0.5,"y":0.5,"color":"","keep":1}]}"#,
+        ));
+        let p = &handed.pointers()[0];
+        assert_eq!(
+            (p.size, p.picture, p.over),
+            (1.0, None, None),
+            "and a frame without them is the natural pointer"
+        );
     }
 
     #[test]

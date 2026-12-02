@@ -29,6 +29,26 @@ export interface LivePointer {
   color: string;
   /** Whether the gesture alphabet is drawn around it (`PointerStyle.marks`). */
   marks?: boolean;
+  /** How big it is drawn, a multiple of its natural size; 1 when absent. For an app that sizes
+   *  a pointer by something of its own, such as how far it has zoomed into another screen. */
+  size?: number;
+  /** A picture that is the pointer, drawn under whatever its painter draws: another machine's
+   *  own arrow, for a pointer whose kind draws no body (`os`). Its marks keep clear of it. */
+  picture?: PointerPicture | null;
+  /** What it is over, in logical coordinates: another screen's picture, for a pointer that
+   *  places itself against what it points at. The whole canvas when absent. */
+  over?: { x: number; y: number; w: number; h: number } | null;
+}
+
+/** A picture drawn as a live pointer, its hotspot on the pointer's place. */
+export interface PointerPicture {
+  /** Where it comes from, as an image mark's `src`: decoded through the paint's `ImageCache`. */
+  src: string;
+  /** Its size at {@link LivePointer.size} 1, in canvas units. */
+  width: number;
+  height: number;
+  /** The point on it that is the pointer's place, as fractions of its width and height. */
+  hotspot: [number, number];
 }
 
 /** Everything transient (not part of the document) to draw over the scene this frame. */

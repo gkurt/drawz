@@ -2,7 +2,7 @@
 //! marks only where asked for.
 
 use drawzee::pointer::history::{Event, History};
-use drawzee::render::renderer::PointerFrame;
+use drawzee::render::renderer::{PointerFrame, PointerPicture};
 use drawzee_canvas::canvas2d::Canvas2d;
 use drawzee_pointer::live::paint_live;
 
@@ -27,6 +27,18 @@ fn event(at: f64, kind: &str, button: Option<&str>) -> Event {
 /// Paints `kind` at the middle with `history`, answering whether it claimed the pointer and
 /// how many pixels inked within `r` of the middle and beyond it.
 fn paint(kind: &str, history: &History, at_secs: f64, marks: bool) -> (bool, usize, usize) {
+    let (claimed, near, far, _) = paint_as(kind, history, at_secs, marks, 1.0, None);
+    (claimed, near, far)
+}
+
+fn paint_as(
+    kind: &str,
+    history: &History,
+    at_secs: f64,
+    marks: bool,
+    size: f64,
+    picture: Option<&PointerPicture>,
+) -> (bool, usize, usize, f64) {
     let mut ctx = Canvas2d::new(W, H);
     let frame = PointerFrame {
         kind,
@@ -38,16 +50,19 @@ fn paint(kind: &str, history: &History, at_secs: f64, marks: bool) -> (bool, usi
         color: "#E01B32",
         over: (0.0, 0.0, f64::from(W), f64::from(H)),
         marks,
+        size,
+        picture,
     };
     let claimed = paint_live(&mut ctx, &frame);
     let px = ctx.pixels_rgba();
-    let (mut near, mut far) = (0, 0);
+    let (mut near, mut far, mut nearest) = (0, 0, f64::INFINITY);
     for y in 0..H {
         for x in 0..W {
             if px[((y * W + x) * 4 + 3) as usize] < 24 {
                 continue;
             }
             let d = f64::from((x - 100).pow(2) + (y - 100).pow(2)).sqrt();
+            nearest = nearest.min(d);
             if d <= 12.0 {
                 near += 1;
             } else {
@@ -55,7 +70,7 @@ fn paint(kind: &str, history: &History, at_secs: f64, marks: bool) -> (bool, usi
             }
         }
     }
-    (claimed, near, far)
+    (claimed, near, far, nearest)
 }
 
 fn moved() -> History {
@@ -100,5 +115,38 @@ fn ripples_round_a_press_only_where_marks_are_asked_for() {
     assert!(
         !claimed && far > 20,
         "the app's kind keeps its ripple: {far}"
+    );
+}
+
+#[test]
+fn a_bigger_pointer_is_drawn_bigger() {
+    let h = moved();
+    let (_, near, far, _) = paint_as("aim", &h, 1.0, false, 1.0, None);
+    let (_, near2, far2, _) = paint_as("aim", &h, 1.0, false, 2.0, None);
+    assert!(
+        near2 + far2 > (near + far) * 3,
+        "twice the size, about four times the ink: {} then {}",
+        near + far,
+        near2 + far2
+    );
+}
+
+#[test]
+fn ripples_clear_a_big_picture_of_the_machines_own_arrow() {
+    let mut h = moved();
+    h.push(event(0.5, "down", Some("primary")));
+    let big = PointerPicture {
+        src: "arrow".into(),
+        width: 48.0,
+        height: 60.0,
+        hotspot: [0.0, 0.0],
+    };
+    // Only the ripple is drawn: `os` has no body, and the picture is the renderer's to lay.
+    let (_, _, far, arrow) = paint_as("os", &h, 0.6, true, 1.0, None);
+    let (_, _, far_big, picture) = paint_as("os", &h, 0.6, true, 1.0, Some(&big));
+    assert!(far > 0 && far_big > 0, "a ripple either way");
+    assert!(
+        picture > arrow * 1.5,
+        "round a picture three arrows tall it starts further out: {arrow} then {picture}"
     );
 }

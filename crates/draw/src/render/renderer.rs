@@ -1707,6 +1707,25 @@ pub struct LivePointer<'a> {
     pub color: &'a str,
     /// Whether the gesture alphabet is drawn around it (`PointerStyle.marks`).
     pub marks: bool,
+    /// How big it is drawn, a multiple of its natural size.
+    pub size: f64,
+    /// A picture that is the pointer, under whatever its painter draws.
+    pub picture: Option<&'a PointerPicture>,
+    /// What it is over, in logical coordinates: `(x, y, w, h)`; the whole canvas where `None`.
+    pub over: Option<(f64, f64, f64, f64)>,
+}
+
+/// A picture drawn as a live pointer, `render/live.ts` `PointerPicture`: another machine's own
+/// arrow, say.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct PointerPicture {
+    /// Where it comes from, as an image mark's `src`: resolved through the paint's pictures.
+    pub src: String,
+    /// Its size at a pointer size of 1, in canvas units.
+    pub width: f64,
+    pub height: f64,
+    /// The point on it that is the pointer's place, as fractions of its width and height.
+    pub hotspot: [f64; 2],
 }
 
 /// One live pointer as a painter is handed it, in the canvas's pixels.
@@ -1725,11 +1744,17 @@ pub struct PointerFrame<'a> {
     pub proj: (f64, f64),
     /// The colour it was sent with; empty leaves it to the painter.
     pub color: &'a str,
-    /// The canvas's extent: all a peer's pointer is over here.
+    /// What it is over, in the canvas's pixels: the box its pointer was given
+    /// ([`LivePointer::over`]), or the whole canvas.
     pub over: (f64, f64, f64, f64),
     /// Whether the gesture alphabet is drawn around it: a ripple for a press, a caret for the
     /// wheel (`PointerStyle.marks`).
     pub marks: bool,
+    /// How big it is drawn, a multiple of its natural size: canvas pixels per point.
+    pub size: f64,
+    /// The picture that is the pointer, already drawn under the painter: what its marks keep
+    /// clear of.
+    pub picture: Option<&'a PointerPicture>,
 }
 
 /// Paints the live pointer at an index of those handed to [`draw_live`], answering whether it
@@ -1774,7 +1799,7 @@ pub fn draw_live<'a>(
         draw_eraser(ctx, v, eraser);
     }
     for (i, pointer) in pointers.iter().enumerate() {
-        draw_live_pointer(ctx, v, pointer, i, &mut painter);
+        draw_live_pointer(ctx, v, pointer, i, &mut painter, &mut images);
     }
     if let Some(crop) = &live.crop {
         draw_crop(ctx, v, crop, &mut images);
@@ -1797,15 +1822,27 @@ pub fn draw_live<'a>(
     }
 }
 
-/// One live pointer: its painter's, or the plain dot.
+/// One live pointer: its picture, then its painter's drawing, or the plain dot where it has
+/// neither.
 fn draw_live_pointer(
     ctx: &mut Canvas2d,
     v: &Viewport,
     pointer: &LivePointer,
     index: usize,
     painter: &mut Option<PointerPainter>,
+    images: &mut Option<Pictures>,
 ) {
-    let (w, h) = ctx.size();
+    let over = match pointer.over {
+        Some((x, y, w, h)) => {
+            let (left, top) = to_screen(v, x, y);
+            let (right, bottom) = to_screen(v, x + w, y + h);
+            (left, top, right - left, bottom - top)
+        }
+        None => {
+            let (w, h) = ctx.size();
+            (0.0, 0.0, f64::from(w), f64::from(h))
+        }
+    };
     let frame = PointerFrame {
         kind: pointer.kind,
         history: pointer.history,
@@ -1814,15 +1851,53 @@ fn draw_live_pointer(
         origin: (pointer.x, pointer.y),
         proj: (v[0], v[3]),
         color: pointer.color,
-        over: (0.0, 0.0, f64::from(w), f64::from(h)),
+        over,
         marks: pointer.marks,
+        size: pointer.size,
+        picture: pointer.picture,
     };
+    if let Some(picture) = pointer.picture {
+        draw_pointer_picture(ctx, &frame, picture, images);
+    }
     if let Some(paint) = painter {
         if paint(ctx, index, &frame) {
             return;
         }
     }
-    draw_plain_pointer(ctx, &frame);
+    // A picture is the pointer: a dot over it would be a second one. One still decoding shows
+    // nothing for the moment, rather than a dot that turns into an arrow.
+    if pointer.picture.is_none() {
+        draw_plain_pointer(ctx, &frame);
+    }
+}
+
+/// A pointer's picture, its hotspot on the pointer's place, at the pointer's size.
+fn draw_pointer_picture(
+    ctx: &mut Canvas2d,
+    frame: &PointerFrame,
+    picture: &PointerPicture,
+    images: &mut Option<Pictures>,
+) {
+    let Some(images) = images.as_mut() else {
+        return;
+    };
+    let geometry = Geometry {
+        src: Some(picture.src.clone()),
+        ..Default::default()
+    };
+    let Some(image) = images(&geometry) else {
+        return;
+    };
+    let (w, h) = (picture.width * frame.size, picture.height * frame.size);
+    if !(w > 0.0 && h > 0.0) {
+        return;
+    }
+    let (x, y) = (
+        frame.at.0 - picture.hotspot[0] * w,
+        frame.at.1 - picture.hotspot[1] * h,
+    );
+    let (iw, ih) = (f64::from(image.width()), f64::from(image.height()));
+    ctx.draw_image(&image, 0.0, 0.0, iw, ih, x, y, w, h);
 }
 
 /// The plain dot's radius and ring, in canvas pixels, and its colour when it was sent none.

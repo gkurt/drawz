@@ -2,9 +2,10 @@
 //! [`Builtin`]'s, and the gesture alphabet around it where its style asks for the marks
 //! (`PointerStyle.marks`). A drawing surface usually does not: ripples on every pen stroke.
 
-use drawzee::render::renderer::PointerFrame;
+use drawzee::render::renderer::{PointerFrame, PointerPicture};
 use drawzee_canvas::canvas2d::Canvas2d;
 
+use crate::alphabet::{clearance_of, reach_of, Footprint};
 use crate::renderers::{draw_marks, Builtin, Frame, Over};
 
 /// Paint `frame`'s pointer if it is one of the built-in kinds, answering whether it did: an
@@ -18,7 +19,7 @@ pub fn paint_live(ctx: &mut Canvas2d, frame: &PointerFrame) -> bool {
         at_secs: frame.at_secs,
         at: frame.at,
         origin: frame.origin,
-        unit: 1.0,
+        unit: frame.size,
         proj: frame.proj,
         color: Some(frame.color),
         alpha: 1.0,
@@ -28,11 +29,20 @@ pub fn paint_live(ctx: &mut Canvas2d, frame: &PointerFrame) -> bool {
         body.draw(ctx, &at);
     }
     if frame.marks {
-        let (footprint, articulated) = match body {
-            Some(body) => (body.footprint(), body.articulated()),
-            None => (None, Default::default()),
-        };
+        let footprint = body
+            .and_then(Builtin::footprint)
+            .or_else(|| frame.picture.map(picture_footprint));
+        let articulated = body.map(Builtin::articulated).unwrap_or_default();
         draw_marks(ctx, &at, footprint, &articulated);
     }
     body.is_some()
+}
+
+/// The room a pointer's picture takes up, so its marks clear it: its reach from the hotspot,
+/// at the height it is drawn at.
+pub fn picture_footprint(picture: &PointerPicture) -> Footprint {
+    let reach = (picture.height > 0.0)
+        .then(|| reach_of([picture.width / picture.height, 1.0], picture.hotspot))
+        .flatten();
+    clearance_of(reach, picture.height)
 }
