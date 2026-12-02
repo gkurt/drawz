@@ -18,6 +18,7 @@ import {
   type Style,
   type Transform,
 } from '#src/model/shapes.ts';
+import type { SnapTargets } from '#src/model/snap.ts';
 import type { Author, ThreadFields, ThreadPlace } from '#src/model/threads.ts';
 // The controller's state, which every module under here works on.
 import { PointerHistory } from '#src/pointer/history.ts';
@@ -30,8 +31,8 @@ import type { ToolId } from '#src/tools/tools.ts';
 import type { CarveGesture } from './carve.ts';
 import type { CopiedShape, CopiedStyle } from './clipboard.ts';
 import { MARK_FITS } from './ladder.ts';
-import type { SnapGuides } from './snapping.ts';
-import type { AttachRung, ControllerHooks, Instrument } from './types.ts';
+import { SNAP_DEFAULTS, type SnapGuides, type SnapSettings } from './snapping.ts';
+import type { AttachRung, ControllerHooks, Instrument, PicturePlace } from './types.ts';
 
 /**
  * Where the pen has been standing still: the sample the pause began on. The ink after
@@ -559,6 +560,9 @@ export interface ControllerState {
   /** Where the Comment tool asked for a thread, kept here for the surface's thread layer to
    *  open a composer on when the app took no {@link ControllerHooks.placeComment} of its own. */
   commentDraft: ThreadPlace | null;
+  /** Where the Image tool asked for a picture, kept for a chooser of the page's when the app
+   *  took no {@link ControllerHooks.pickImage} of its own ({@link Controller.pictureAsk}). */
+  pictureAsk: PicturePlace | null;
   /** The image in crop mode, or null: held alone, its frame on the part of the picture it
    *  keeps. Ended by Enter, Escape, a press off the picture, a tool or a selection change. */
   cropId: string | null;
@@ -614,6 +618,11 @@ export interface ControllerState {
   /** Where the gesture in hand last snapped under ⌘ or Ctrl ({@link SnapGuides}), drawn as guide
    *  lines while it holds; `null` when it did not. */
   snapGuides: SnapGuides | null;
+  /** When and onto what a gesture snaps ({@link Controller.setSnapping}). */
+  snapping: SnapSettings;
+  /** The lines a surface found in its picture, read when a gesture snaps
+   *  ({@link Controller.setPictureLines}). */
+  pictureLines: (() => SnapTargets | null) | null;
   /**
    * Which pointer this hand is being, or `null` for whatever the surface draws anyway.
    * Its own field, not a tool: pointing and drawing are two axes, and on a surface over
@@ -752,6 +761,7 @@ export function createState(hooks: ControllerHooks): ControllerState {
     openNote: null,
     threadAuthor: null,
     commentDraft: null,
+    pictureAsk: null,
     cropId: null,
     cropDrag: null,
     groupFrame: null,
@@ -765,6 +775,8 @@ export function createState(hooks: ControllerHooks): ControllerState {
     localHistory: new PointerHistory(),
     lastPoint: null,
     snapGuides: null,
+    snapping: { ...SNAP_DEFAULTS },
+    pictureLines: null,
     pointer: null,
     pointerPressed: false,
     localPointerColor: offered.colors[0] ?? DEFAULT_STYLE.color,

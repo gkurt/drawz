@@ -29,7 +29,7 @@ import { commit } from './commit.ts';
 import { recordOrFold } from './history.ts';
 import { groupPivotLocal } from './pivot.ts';
 import { groupFrameOf, notePoses, selectedShapes } from './select.ts';
-import { boxOver, snapMove, snapPoint } from './snapping.ts';
+import { boxOver, snapMove, snapPoint, snaps } from './snapping.ts';
 import { beginSpanDrag } from './span.ts';
 import type { ControllerState, FieldPatch, XformDrag } from './state.ts';
 
@@ -472,7 +472,8 @@ function sideFree(drag: XformDrag, base: Transform): { x: boolean; y: boolean } 
 export function updateXform(ctl: ControllerState, pt: Point, mods: { aspect: boolean; snap: boolean; fromPivot: boolean }): void {
   const drag = ctl.xform;
   if (!drag) return;
-  const { aspect, snap, fromPivot } = mods;
+  const { aspect, fromPivot } = mods;
+  const snap = snaps(ctl, mods.snap);
   ctl.snapGuides = null;
   if (drag.mode === 'move') {
     const d = { x: pt.x - drag.grab.x, y: pt.y - drag.grab.y };

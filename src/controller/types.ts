@@ -11,6 +11,13 @@ import type { ImageCache } from '#src/render/images.ts';
 import type { SourcePixels } from '#src/render/ruler.ts';
 import type { OpBatch, Provisional, TransformPreview } from '#src/sync/ops.ts';
 
+/** Where the Image tool asked for a picture: the middle of the place in page units, and the
+ *  area the user drew, or `null` for a tap, which takes the picture's own size. */
+export interface PicturePlace {
+  at: Point;
+  box: { w: number; h: number } | null;
+}
+
 export interface ControllerHooks {
   /** This peer's author id (also the id namespace). */
   author: string;
@@ -109,7 +116,8 @@ export interface ControllerHooks {
    * The picker is the surface's — a file dialog belongs to a window, and each app that draws
    * opens its own. The answer comes back through
    * {@link Controller.addImage}, `constrained` where there was a box; a picker the user
-   * closed answers with nothing, and nothing was placed.
+   * closed answers with nothing, and nothing was placed. Without it the controller keeps the
+   * place ({@link Controller.pictureAsk}) for a chooser of the page's to answer.
    */
   pickImage?: (at: Point, box: { w: number; h: number } | null) => void;
   /**

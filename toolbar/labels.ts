@@ -267,6 +267,11 @@ export interface ChromeWords {
   ladder: string;
   /** An arrow's first end, on a rung the second is not. */
   ladderFrom: (name: string) => string;
+  /** The Image tool's choice of where its picture comes from. */
+  pictureFrom: string;
+  /** A picture source, by its kind (`file`, `camera`, `screen`, or an app's own); `camera`
+   *  says whether the camera is on offer beside it, where a file is the photo library. */
+  pictureSource: (kind: string, camera: boolean) => string;
 }
 
 const PATTERN_NAMES: Record<string, string> = {
@@ -279,6 +284,8 @@ const PATTERN_NAMES: Record<string, string> = {
 };
 
 const SPACING_NAMES: Record<string, string> = { small: 'Small', medium: 'Medium', large: 'Large' };
+
+const SOURCE_NAMES: Record<string, string> = { camera: 'Camera', screen: 'Screen' };
 
 /** The chrome's own words in English: the fallback an app's own replace. */
 export const CHROME_WORDS: ChromeWords = {
@@ -319,6 +326,8 @@ export const CHROME_WORDS: ChromeWords = {
   fit: 'Fit the drawing',
   ladder: 'What this belongs to',
   ladderFrom: (name) => `From ${name}`,
+  pictureFrom: 'Add a picture from',
+  pictureSource: (kind, camera) => (kind === 'file' ? (camera ? 'Photos' : 'File') : (SOURCE_NAMES[kind] ?? kind)),
 };
 
 /** The words of comment threads: their cards, the box written in, and voice notes. */

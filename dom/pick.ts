@@ -1,4 +1,5 @@
 import { type Controller, EMBEDDED_PX, placedImageSize, type Point } from '#src/index.ts';
+import { fileSource } from './sources.ts';
 
 /**
  * The Image tool's place, answered with the page's file picker: the picture rides in the op
@@ -12,14 +13,9 @@ export function pickPicture(
   place: (file: Blob, at: Point, box: { w: number; h: number } | null) => Promise<unknown> = (file, a, b) =>
     placePicture(controller, file, a, b),
 ): void {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = 'image/*';
-  input.addEventListener('change', () => {
-    const file = input.files?.[0];
-    if (file) void place(file, at, box);
-  });
-  input.click();
+  void fileSource()
+    .pick()
+    .then((file) => file && place(file, at, box));
 }
 
 /** Put a picture file down at `at`, in `box` or at its own proportions. */

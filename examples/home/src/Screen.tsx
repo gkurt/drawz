@@ -6,13 +6,14 @@ import { type Controller, exportAnnotations, instrumentFor, parseDocument, targe
 import type { Surface } from 'drawzee/dom';
 import { useDrawing } from 'drawzee/react';
 import { exportPicture } from 'drawzee/web';
-import { Braces, FileOutput, FolderOpen, ImageDown, Save } from 'lucide-react';
+import { Braces, FileOutput, FolderOpen, ImageDown, Magnet, Save } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DrawzeeLadder } from '@/components/drawzee/drawzee-ladder';
+import { DrawzeePictureSources } from '@/components/drawzee/drawzee-picture-sources';
 import type { ToolGroups } from '@/components/drawzee/drawzee-toolbar';
 import { Board, IconButton } from './controls.tsx';
 import { DESK, Desk } from './desk.ts';
-import { download, setActive, touched } from './shared.ts';
+import { download, setActive, touched, useValue } from './shared.ts';
 
 const TOOLS: ToolGroups = [
   ['select', 'none'],
@@ -22,6 +23,9 @@ const TOOLS: ToolGroups = [
   ['mosaic', 'spotlight', 'magnifier', 'ruler'],
   ['eraser', 'deleter'],
 ];
+
+/** When a mark snaps, in the order the button steps through. */
+const SNAP_WHEN = ['held', 'always', 'never'] as const;
 
 /** Tell the controller where every window or button it hangs off is now, and which are gone. */
 function follow(controller: Controller, desk: Desk): void {
@@ -83,6 +87,11 @@ export function Screen() {
       setOutput({ title: 'SceneFormatError', text: String(err) });
     }
   };
+  const snapWhen = useValue(drawing, (c) => c.snapping().when);
+  const stepSnap = () => {
+    controller.setSnapping({ when: SNAP_WHEN[(SNAP_WHEN.indexOf(snapWhen) + 1) % SNAP_WHEN.length] });
+    touched(drawing);
+  };
   const toggle = (id: string) => {
     desk.toggle(id);
     follow(controller, desk);
@@ -96,7 +105,12 @@ export function Screen() {
         backdrop={desk}
         style={{ aspectRatio: `${DESK.w} / ${DESK.h}` }}
         onSurface={setSurface}
-        overlay={<DrawzeeLadder surface={surface} inset={{ bottom: 112 }} />}
+        overlay={
+          <>
+            <DrawzeeLadder surface={surface} inset={{ bottom: 112 }} />
+            <DrawzeePictureSources surface={surface} />
+          </>
+        }
         pointer={{
           down: (e, at) => {
             // Where the windows are before any of them moves: the first pose a new frame
@@ -133,6 +147,7 @@ export function Screen() {
                   {w.name.toLowerCase()}
                 </button>
               ))}
+            <IconButton icon={Magnet} tip={`setSnapping({ when: '${snapWhen}' })`} pressed={snapWhen !== 'never'} onClick={stepSnap} />
             <IconButton
               icon={Save}
               tip="toDocument() → .json"

@@ -205,6 +205,20 @@
           "target": "components/drawzee/drawzee-threads.tsx"
         }
       ]
+    },
+    {
+      "name": "drawzee-picture-sources",
+      "type": "registry:component",
+      "title": "Picture sources",
+      "description": "Where the Image tool's picture comes from, asked where it lands: a file, the camera on a touch device, a screen the browser shares, or the app's own sources.",
+      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "files": [
+        {
+          "path": "registry/drawzee/drawzee-picture-sources.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-picture-sources.tsx"
+        }
+      ]
     }
   ]
 }

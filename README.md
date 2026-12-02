@@ -205,6 +205,52 @@ again on every paint. `createDrawing(el, { backdrop })`, `<DrawingCanvas backdro
 - `drawableBackdrop(canvas)`: a canvas the browser renders elements into (HTML-in-Canvas),
   exact and synchronous; `null` where the browser has none.
 
+## Snapping
+
+⌘ (Ctrl off a Mac) pulls the edge of a mark being moved, resized or drawn onto the lines near
+it: the other marks' boxes, the elements the attachment ladder offers, the app's own lines
+(`ControllerHooks.snapLines`), and the lines in the surface's backdrop. The surface finds those
+itself (`drawzee/edges`): the backdrop read small when a gesture first snaps, read again once it
+changes, never when nobody snaps. `controller.setSnapping(change)` says the rest:
+
+```ts
+controller.setSnapping({
+  when: 'always', // 'held' (the default) | 'always', ⌘ letting go | 'never'
+  reach: 6, // page units, at a view as wide as the page; 4 by default
+  marks: true, // the other marks' boxes
+  ladder: true, // the elements the ladder offers
+  lines: true, // the app's lines and the backdrop's
+});
+// The backdrop's lines: `false` off, or how they are found.
+drawing.mount(el, { backdrop, edges: { width: 1000, minConfidence: 0.5, every: 500 } });
+```
+
+`width` is how wide the backdrop is read: 640 by default, about a unit off on a page-wide
+surface; the page's own width puts the lines exactly, at about twice the cost.
+`surface.pictureEdges()` is what was found, for an app offering the areas those lines close:
+`findRegions(field)` ranks them, and `offerAreas`/`freshAreas` merge them with areas the app
+knows some exact way. `analyze` takes any luma plane, `sampleLuma` reads one off anything a
+canvas draws, and `fieldLines` turns the edges into lines in any space.
+
+## Where a picture comes from
+
+The Image tool marks a place and asks for a picture. A surface offers it from its
+`pictureSources` (`drawzee/dom`): with one that can give a picture now, the tool goes straight
+to it; with several, the page's chooser asks which. The sources:
+
+- `fileSource()`: the file dialog, the photo library on a phone. The only one by default.
+- `cameraSource()`: a photo from the camera, offered on a touch device.
+- `screenSource()`: a screen, window or tab, chosen in the browser's sharing dialog, where it
+  has one; one frame is kept and the share stops. `thisTab`, `prefer`, `type` and `quality`
+  tune it; `grabScreenPicture` is the same without a surface.
+- Any of the app's own: `{ kind, label?, offered?(), pick() }`, such as a desktop app's area
+  picker. `pick` runs inside the press that chose it, which a dialog needs.
+
+**`DrawzeePictureSources`** (`drawzee-picture-sources` in the registry) is the chooser: a menu
+where the picture will land. Rendering it offers its `sources` (`webPictureSources()` by
+default: file, camera, screen) and answers `usePictureAsk(surface)`. A page with its own chooser
+reads `controller.pictureAsk()`, which the tool keeps when the app takes no `pickImage`.
+
 ## What a shape belongs to
 
 Over a picture of windows and controls, `ControllerHooks.ladderAt(x, y)` answers the things

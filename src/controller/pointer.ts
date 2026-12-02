@@ -639,7 +639,8 @@ function placeComment(ctl: ControllerState, pt: Point): void {
 
 function askForPicture(ctl: ControllerState, at: Point, box: { w: number; h: number } | null): void {
   endAttachSession(ctl);
-  ctl.hooks.pickImage?.(at, box);
+  if (ctl.hooks.pickImage) ctl.hooks.pickImage(at, box);
+  else ctl.pictureAsk = { at, box };
   ctl.hooks.onChange();
 }
 

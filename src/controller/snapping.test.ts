@@ -163,3 +163,71 @@ describe('⌘/Ctrl snapping a box being drawn', () => {
     assert.ok(Math.abs(g.b.x - 200) < 1e-9);
   });
 });
+
+describe('the app saying how a mark snaps', () => {
+  const line = { verticals: [{ pos: 203, sign: -1 }], horizontals: [] };
+  /** The width of a rect drawn from (100, 100) to (200, 160) on a drawing of its own, with
+   *  ⌘/Ctrl held or not. */
+  function drawn(set: (c: Controller) => void, snap: boolean, hooks: Partial<ControllerHooks> = { snapLines: () => line }): number {
+    const c = solo(hooks);
+    set(c);
+    c.setTool('rect');
+    c.pointerDown({ x: 100, y: 100 });
+    c.pointerMove({ x: 200, y: 160 }, { snap });
+    c.pointerUp({ x: 200, y: 160 }, { snap });
+    return (c.scene.shapes().at(-1)!.geometry as { w: number }).w;
+  }
+
+  it('snaps without the key when always, and lets the key free it', () => {
+    const always = (c: Controller) => c.setSnapping({ when: 'always' });
+    assert.equal(drawn(always, false), 103);
+    assert.equal(drawn(always, true), 100);
+  });
+
+  it('never snaps when never', () => {
+    assert.equal(
+      drawn((c) => c.setSnapping({ when: 'never' }), true),
+      100,
+    );
+  });
+
+  it('reaches as far as it is told', () => {
+    const far = { snapLines: () => ({ verticals: [{ pos: 208, sign: -1 }], horizontals: [] }) };
+    assert.equal(
+      drawn(() => {}, true, far),
+      100,
+      '8 is past the reach of 4',
+    );
+    assert.equal(
+      drawn((c) => c.setSnapping({ reach: 10 }), true, far),
+      108,
+    );
+  });
+
+  it('snaps onto the lines a surface found, unless lines are off', () => {
+    const found = (c: Controller) => c.setPictureLines(() => line);
+    assert.equal(drawn(found, true, {}), 103);
+    assert.equal(
+      drawn(
+        (c) => {
+          found(c);
+          c.setSnapping({ lines: false });
+        },
+        true,
+        {},
+      ),
+      100,
+    );
+  });
+
+  it('leaves the other marks out when marks are off', () => {
+    const c = solo();
+    rect(c, 0, 0);
+    c.setSnapping({ marks: false });
+    c.setTool('rect');
+    c.pointerDown({ x: 300, y: 300 });
+    c.pointerMove({ x: 102, y: 362 }, { snap: true });
+    c.pointerUp({ x: 102, y: 362 }, { snap: true });
+    assert.equal((c.scene.shapes().at(-1)!.geometry as { w: number }).w, 198);
+  });
+});

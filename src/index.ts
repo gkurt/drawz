@@ -173,8 +173,11 @@ export {
   type AttachState,
   type ControllerHooks,
   type Instrument,
+  type PicturePlace,
   type SelectionStyle,
   type SelectionAction,
+  SNAP_DEFAULTS,
+  type SnapSettings,
 } from './controller.ts';
 export type { Axis } from './controller/arrange.ts';
 export { isCarvePreview } from './controller/carve.ts';

@@ -1,5 +1,6 @@
 import { Controller, type ControllerHooks, type Point } from '#src/index.ts';
-import { pickPicture } from './pick.ts';
+import { placePicture } from './pick.ts';
+import { fileSource } from './sources.ts';
 import { mountSurface, type Surface, type SurfaceOptions } from './surface.ts';
 
 /** The hooks a page answers itself once a drawing is mounted: the repaint, the text box, the
@@ -10,8 +11,9 @@ export type DrawingHooks = Omit<ControllerHooks, 'onChange' | 'openTextEditor' |
 };
 
 export interface MountOptions extends SurfaceOptions {
-  /** Ask for a picture the Image tool marked a place for; absent, a file picker places one,
-   *  and `false` leaves the Image tool placing nothing. */
+  /** Ask for a picture the Image tool marked a place for; absent, the surface's picture
+   *  source places one, or with several on offer the page's chooser is asked
+   *  (`Controller.pictureAsk`); `false` leaves the Image tool placing nothing. */
   pickImage?: ((at: Point, box: { w: number; h: number } | null) => void) | false;
 }
 
@@ -32,7 +34,6 @@ export interface Drawing {
 export function createDrawing(hooks: DrawingHooks): Drawing {
   let mounted: Surface | null = null;
   let pick: MountOptions['pickImage'] = undefined;
-  let place: MountOptions['placeImage'] = undefined;
   const listeners = new Set<() => void>();
   const notify = () => {
     for (const listener of listeners) listener();
@@ -48,8 +49,23 @@ export function createDrawing(hooks: DrawingHooks): Drawing {
     closeTextEditor: () => mounted?.closeText(),
     pickImage: (at, box) => {
       if (pick === false) return;
-      if (pick) pick(at, box);
-      else pickPicture(controller, at, box, place);
+      if (pick) {
+        pick(at, box);
+        return;
+      }
+      const sources = mounted ? mounted.pictureSources() : [fileSource()];
+      const only = sources.length === 1 ? sources[0] : undefined;
+      // Several: which one is the user's to say, in the page's chooser.
+      if (!only) {
+        if (sources.length > 1) controller.askPicture({ at, box });
+        return;
+      }
+      // Straight from the press that placed it, which a dialog needs to open.
+      void only.pick().then((file) => {
+        if (!file) return;
+        if (mounted) void mounted.placePicture(file, at, box);
+        else void placePicture(controller, file, at, box);
+      });
     },
     pictures: { images: () => mounted?.images ?? null, keep: () => null },
   });
@@ -58,7 +74,6 @@ export function createDrawing(hooks: DrawingHooks): Drawing {
     mount(container, options = {}) {
       mounted?.unmount();
       pick = options.pickImage;
-      place = options.placeImage;
       const keys = options.keys;
       const surface = mountSurface(container, controller, {
         ...options,

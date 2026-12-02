@@ -2,8 +2,9 @@ import type { Point, Shape } from '#src/model/shapes.ts';
 /**
  * ⌘ or Ctrl's pull on a mark being moved, resized or drawn: its edges onto the lines around it —
  * the other marks' boxes, the elements the attachment ladder offers under it
- * ({@link ControllerHooks.ladderAt}), and whatever lines the surface knows of beyond those
- * ({@link ControllerHooks.snapLines}: a still picture's lines and areas). The same
+ * ({@link ControllerHooks.ladderAt}), and whatever lines are known beyond those
+ * ({@link ControllerHooks.snapLines}, and those a surface found in its picture). Which of
+ * them, how near and when are the app's to say ({@link SnapSettings}). The same
  * primitive a crop frame snaps with (`model/snap.ts`), in page space, with the line it pulled
  * onto drawn while it holds ({@link SnapGuides}).
  */
@@ -11,10 +12,33 @@ import { mergeTargets, rectTargets, snapRect, type SnapTargets } from '#src/mode
 import { bounds } from '#src/render/geometry.ts';
 import { controlGrowth, type ControllerState } from './state.ts';
 
-/** How close (logical) an edge must come to a line to be pulled onto it: the crop frames'
- *  reach, 0.004 of the source's width being 4 of its 1000 units — near enough that a mark
- *  placed by eye is never yanked somewhere it was not going. */
-const SNAP_REACH = 4;
+/**
+ * How a surface snaps ({@link Controller.setSnapping}).
+ */
+export interface SnapSettings {
+  /** When an edge is pulled onto a line: while ⌘ (Ctrl off a Mac) is held, the default;
+   *  `always`, with ⌘ held letting the mark go free; or `never`. */
+  when: 'held' | 'always' | 'never';
+  /** How close (logical units, at a view as wide as the page) an edge must come to a line to
+   *  be pulled onto it. 4 by default, the crop frames' reach: 0.004 of a source's width,
+   *  near enough that a mark placed by eye is never yanked somewhere it was not going. */
+  reach: number;
+  /** Onto the boxes of the other marks. */
+  marks: boolean;
+  /** Onto the elements the attachment ladder offers under the gesture. */
+  ladder: boolean;
+  /** Onto the lines the app offers ({@link ControllerHooks.snapLines}) and the ones a surface
+   *  found in its picture ({@link Controller.setPictureLines}). */
+  lines: boolean;
+}
+
+export const SNAP_DEFAULTS: Readonly<SnapSettings> = { when: 'held', reach: 4, marks: true, ladder: true, lines: true };
+
+/** Whether a gesture snaps, with ⌘ held or not. */
+export function snaps(ctl: ControllerState, held: boolean): boolean {
+  const { when } = ctl.snapping;
+  return when === 'always' ? !held : when === 'held' && held;
+}
 
 /** The lines a snap engaged on, in page space, `null` on an axis that did not. */
 export interface SnapGuides {
@@ -25,7 +49,7 @@ export interface SnapGuides {
 /** The pull's reach on this surface: grown on a view narrower than the page, as the hand's
  *  other reaches are, so it is no harder to land on a phone. */
 function reach(ctl: ControllerState): number {
-  return SNAP_REACH * controlGrowth(ctl);
+  return ctl.snapping.reach * controlGrowth(ctl);
 }
 
 /** A page box as the snap primitive's rect. */
@@ -57,18 +81,26 @@ export function boxOver(shapes: readonly Shape[]): { x: number; y: number; width
  */
 function targets(ctl: ControllerState, held: ReadonlySet<string>, near: readonly Point[]): SnapTargets {
   const parts: SnapTargets[] = [];
-  for (const shape of [...ctl.scene.resolvedShapes(), ...ctl.scene.resolvedTransients()])
-    if (!held.has(shape.id)) parts.push(rectTargets(rectOf(bounds(shape))));
-
-  for (const at of near) {
-    for (const rung of ctl.hooks.ladderAt?.(at.x, at.y) ?? []) {
-      if (rung.kind === 'mark') continue;
-      const { x, y, w, h } = rung.rect;
-      parts.push(rectTargets({ x, y, width: w, height: h }));
+  const to = ctl.snapping;
+  if (to.marks) {
+    for (const shape of [...ctl.scene.resolvedShapes(), ...ctl.scene.resolvedTransients()])
+      if (!held.has(shape.id)) parts.push(rectTargets(rectOf(bounds(shape))));
+  }
+  if (to.ladder) {
+    for (const at of near) {
+      for (const rung of ctl.hooks.ladderAt?.(at.x, at.y) ?? []) {
+        if (rung.kind === 'mark') continue;
+        const { x, y, w, h } = rung.rect;
+        parts.push(rectTargets({ x, y, width: w, height: h }));
+      }
     }
   }
-  const lines = ctl.hooks.snapLines?.();
-  if (lines) parts.push(lines);
+  if (to.lines) {
+    const lines = ctl.hooks.snapLines?.();
+    if (lines) parts.push(lines);
+    const picture = ctl.pictureLines?.();
+    if (picture) parts.push(picture);
+  }
   return mergeTargets(...parts);
 }
 

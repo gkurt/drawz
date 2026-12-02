@@ -33,6 +33,7 @@ import {
   mapWindow,
   memoryMedia,
   paintMap,
+  type PictureSource,
   type Surface,
   type ThreadMedia,
   type VoiceRecorder,
@@ -50,6 +51,7 @@ import {
   type Palette,
   type ParamState,
   type ParamValue,
+  type PicturePlace,
   type Point,
   type SelectionAction,
   subscribeLook,
@@ -468,6 +470,76 @@ const IDENTITY: Viewport = [1, 0, 0, 1, 0, 0];
 export function useThreads(surface: Surface | null): ThreadsView | null {
   const model = useToolbar();
   const follower = useMemo(() => new ThreadsFollower(surface, model), [surface, model]);
+  return useSyncExternalStore(follower.subscribe, follower.read, follower.read);
+}
+
+/** The Image tool asking where its picture comes from, on a surface offering several
+ *  sources: what `DrawzeePictureSources` opens on. */
+export interface PictureAsk {
+  /** Where the picture will land, in client px (the page's viewport): where to ask. */
+  client: { x: number; y: number };
+  /** The sources that can give a picture now. */
+  sources: PictureSource[];
+  /** Take the picture from `source` and put it down. Call it from the press that chose it:
+   *  a dialog, a camera or a screen share opens only inside one. */
+  choose(source: PictureSource): void;
+  /** Place nothing. */
+  dismiss(): void;
+}
+
+/** Follows the controller's picture ask and where its place is on the page. */
+class PictureAskFollower {
+  private snapshot: PictureAsk | null = null;
+  private readonly surface: Surface | null;
+  private readonly model: ToolbarModel;
+  constructor(surface: Surface | null, model: ToolbarModel) {
+    this.surface = surface;
+    this.model = model;
+  }
+  readonly subscribe = (listener: () => void): (() => void) => {
+    const surface = this.surface;
+    const controller = this.model.controller;
+    let asked: PicturePlace | null = null;
+    const refresh = () => {
+      const place = surface ? controller.pictureAsk() : null;
+      if (!surface || !place) {
+        asked = null;
+        if (this.snapshot === null) return;
+        this.snapshot = null;
+        listener();
+        return;
+      }
+      const box = surface.element.getBoundingClientRect();
+      const at = toScreen(surface.viewport, place.at.x, place.at.y);
+      const client = { x: box.left + at.x, y: box.top + at.y };
+      const was = this.snapshot;
+      if (was && asked === place && was.client.x === client.x && was.client.y === client.y) return;
+      asked = place;
+      this.snapshot = {
+        client,
+        sources: surface.pictureSources(),
+        choose: (source) => {
+          controller.dropPictureAsk();
+          void source.pick().then((file) => file && surface.placePicture(file, place.at, place.box));
+        },
+        dismiss: () => controller.dropPictureAsk(),
+      };
+      listener();
+    };
+    const stops = [this.model.subscribeChanges(refresh)];
+    if (surface) stops.push(surface.onPaint(refresh));
+    refresh();
+    return () => {
+      for (const stop of stops) stop();
+    };
+  };
+  readonly read = (): PictureAsk | null => this.snapshot;
+}
+
+/** Where the Image tool asked `surface` for a picture, while it waits for an answer. */
+export function usePictureAsk(surface: Surface | null): PictureAsk | null {
+  const model = useToolbar();
+  const follower = useMemo(() => new PictureAskFollower(surface, model), [surface, model]);
   return useSyncExternalStore(follower.subscribe, follower.read, follower.read);
 }
 

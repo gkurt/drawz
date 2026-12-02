@@ -15,7 +15,19 @@ export { browserCursor, type CursorGlyph, cursorKit, LUCIDE_CURSOR_GLYPHS, toolC
 export { createDrawing, type Drawing, type DrawingHooks, type MountOptions } from './drawing.ts';
 export { memoryMedia, type ThreadMedia } from './media.ts';
 export { mapCentredOn, mapCut, mapFrame, type MapRegion, mapWindow, paintMap } from './map.ts';
+export { backdropEdges, type BackdropEdges, type EdgeSnapOptions, type EdgeSource } from './edges.ts';
 export { pickPicture, placePicture } from './pick.ts';
+export { grabScreenPicture, offersScreenPicture, type ScreenPictureOptions } from './screen.ts';
+export {
+  cameraSource,
+  fileSource,
+  offeredSources,
+  type PictureSource,
+  type PictureSourceKind,
+  screenSource,
+  touchDevice,
+  webPictureSources,
+} from './sources.ts';
 export { PointerInput, type PointerInputOptions, type TextEntry } from './pointer.ts';
 export { mountSurface, paintClipped, type PointerHooks, type Surface, type SurfaceOptions } from './surface.ts';
 export { TextBox, type TextBoxOptions } from './text-box.ts';

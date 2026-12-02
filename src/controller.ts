@@ -91,6 +91,7 @@ import {
   styleSelection,
   textAt,
 } from './controller/select.ts';
+import type { SnapSettings } from './controller/snapping.ts';
 import { type ControllerState, createState } from './controller/state.ts';
 import {
   addThread,
@@ -105,7 +106,7 @@ import {
   retitleThread,
 } from './controller/threads.ts';
 import { nudgeSelection } from './controller/transform.ts';
-import type { AttachRung, AttachState, ControllerHooks, Instrument, SelectionStyle } from './controller/types.ts';
+import type { AttachRung, AttachState, ControllerHooks, Instrument, PicturePlace, SelectionStyle } from './controller/types.ts';
 import type { MarkFault, MarkInput } from './mark.ts';
 import type { Stamp } from './model/clock.ts';
 import { type ActorEntry, type AssetEntry, type SceneDocument, toDocument } from './model/document.ts';
@@ -115,6 +116,7 @@ import type { Palette } from './model/palette.ts';
 import type { ParamState, ParamValue } from './model/params.ts';
 import type { FrameLink, Scene } from './model/scene.ts';
 import { type ImageBlob, type MosaicStyle, NOTE_PIN_PX, type Point, type Shape, type Style } from './model/shapes.ts';
+import type { SnapTargets } from './model/snap.ts';
 import type { Author, MessagePart, Thread, ThreadPlace } from './model/threads.ts';
 import { bounds } from './render/geometry.ts';
 import type { LiveLayer } from './render/live.ts';
@@ -133,8 +135,10 @@ export {
   type Instrument,
   type MosaicSummary,
   type PictureKeeper,
+  type PicturePlace,
   type SelectionStyle,
 } from './controller/types.ts';
+export { SNAP_DEFAULTS, type SnapSettings } from './controller/snapping.ts';
 
 /** A verb on the selection, as a surface offers it ({@link Controller.selectionActions}). */
 export type SelectionAction =
@@ -767,6 +771,46 @@ export class Controller {
     if (!this.ctl.commentDraft) return;
     this.ctl.commentDraft = null;
     this.ctl.hooks.onChange();
+  }
+
+  /** Where the Image tool asked for a picture, when the app took no
+   *  {@link ControllerHooks.pickImage} of its own: a chooser of the page's offers where the
+   *  picture may come from, here. */
+  pictureAsk(): PicturePlace | null {
+    return this.ctl.pictureAsk;
+  }
+
+  /** Hold a place for a picture for the page's chooser, as the Image tool does without a
+   *  {@link ControllerHooks.pickImage}: for a `pickImage` that decides only sometimes to ask. */
+  askPicture(place: PicturePlace): void {
+    this.ctl.pictureAsk = place;
+    this.ctl.hooks.onChange();
+  }
+
+  /** The picture asked for was placed, or the asking let go of. */
+  dropPictureAsk(): void {
+    if (!this.ctl.pictureAsk) return;
+    this.ctl.pictureAsk = null;
+    this.ctl.hooks.onChange();
+  }
+
+  /** When and onto what a moved, resized or drawn mark snaps; see {@link SnapSettings}. */
+  setSnapping(change: Partial<SnapSettings>): void {
+    this.ctl.snapping = { ...this.ctl.snapping, ...change };
+    this.ctl.hooks.onChange();
+  }
+
+  snapping(): Readonly<SnapSettings> {
+    return this.ctl.snapping;
+  }
+
+  /**
+   * The lines a surface found in the picture under the drawing, in page units, read each
+   * time a gesture snaps; `null` for none. A surface over a backdrop sets this itself (its
+   * `edges` option); the app's own lines stay {@link ControllerHooks.snapLines}.
+   */
+  setPictureLines(read: (() => SnapTargets | null) | null): void {
+    this.ctl.pictureLines = read;
   }
 
   /** Name a thread; an empty title takes its name away. Not undone, like a message. */

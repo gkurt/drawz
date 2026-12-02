@@ -11,12 +11,13 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { CanvasPicker } from '@/components/drawzee/drawzee-canvas';
 import { TOOL_ICONS } from '@/components/drawzee/drawzee-icons';
 import { DrawzeeMinimap, DrawzeeViewMenu } from '@/components/drawzee/drawzee-map';
+import { DrawzeePictureSources } from '@/components/drawzee/drawzee-picture-sources';
 import { DrawzeeThreadList, DrawzeeThreads } from '@/components/drawzee/drawzee-threads';
 import type { ToolGroups } from '@/components/drawzee/drawzee-toolbar';
 import { Board, IconButton } from './controls.tsx';
 import { download, Net, sameScene, sourceOf, touched, useValue } from './shared.ts';
 
-const TOOLS: ToolGroups = [['select'], ['pen', 'highlighter'], ['arrow', 'rect', 'ellipse'], ['text', 'comment'], ['eraser']];
+const TOOLS: ToolGroups = [['select'], ['pen', 'highlighter'], ['arrow', 'rect', 'ellipse'], ['text', 'comment', 'image'], ['eraser']];
 
 /** The tool bar above, and the two bars below: what the map and the cards keep clear of. */
 const MAP_INSET = { top: 56, bottom: 112 };
@@ -222,6 +223,7 @@ function PeerBoard({ peer }: { peer: Peer }) {
           <DrawzeeMinimap surface={surface} corner="top-right" inset={MAP_INSET} />
           <DrawzeeViewMenu surface={surface} />
           <DrawzeeThreads surface={surface} inset={MAP_INSET} />
+          <DrawzeePictureSources surface={surface} />
         </>
       }
       extra={

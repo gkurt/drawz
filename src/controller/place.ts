@@ -25,7 +25,7 @@ import { RULER_PLACED_DEPTH } from '#src/render/ruler.ts';
 import { shapeTypeFor, styleFor, type ToolId } from '#src/tools/tools.ts';
 import { commit, commitAdd, nextId, nextZ } from './commit.ts';
 import { record } from './history.ts';
-import { snapPoint } from './snapping.ts';
+import { snapPoint, snaps } from './snapping.ts';
 import { controlGrowth, type ControllerState } from './state.ts';
 
 /** Text font size = pen size × this, so the Size slider scales text like stroke width. */
@@ -312,7 +312,7 @@ export function dragShape(ctl: ControllerState, a: Point, from: Point, mods: Dra
   // A box's far corner snaps onto the lines around it under ⌘ or Ctrl; a segment has no
   // corner to snap, and keeps its angle grid for Shift ({@link constrained}).
   const segment = type === 'arrow' || type === 'ruler' || type === 'magnifier';
-  const to = mods.snap && !segment ? snapPoint(ctl, new Set(), from) : from;
+  const to = snaps(ctl, mods.snap ?? false) && !segment ? snapPoint(ctl, new Set(), from) : from;
   const b = constrained(ctl, type, a, to, mods);
   if (type === 'ruler') {
     // The drag is the measuring edge itself, not a box corner to corner: a straightedge is

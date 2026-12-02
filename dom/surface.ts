@@ -1,3 +1,4 @@
+import type { EdgeField } from '#edges/index.ts';
 import {
   type BlobPictures,
   type Controller,
@@ -22,8 +23,10 @@ import { arrivalOf, type ArrivalOptions, DROP_ATTR, droppable, editable, land, t
 import { DRAWZEE_ATTR } from './attr.ts';
 import { type Camera, type CameraHost, type CameraOptions, createCamera, opening, viewportOf, wheelZoom } from './camera.ts';
 import { toolCursor } from './cursor.ts';
+import { backdropEdges, type EdgeSnapOptions } from './edges.ts';
 import { placePicture } from './pick.ts';
 import { PointerInput } from './pointer.ts';
+import { fileSource, offeredSources, type PictureSource } from './sources.ts';
 import { TextBox, type TextBoxOptions } from './text-box.ts';
 
 /** A page's own say over a pointer event before the drawing hears it: `true` takes it (a
@@ -87,6 +90,15 @@ export interface SurfaceOptions {
    *  embedded in the drawing at `EMBEDDED_PX` (`placePicture`). An app that keeps the full
    *  picture elsewhere (`pictures`) places it here. */
   placeImage?: PlaceImage;
+  /**
+   * Lines in the backdrop a mark snaps onto (see `Controller.setSnapping` for when and onto
+   * what else): found in its pixels when a gesture first snaps, and found again once it
+   * changes. On by default where there is a backdrop; `false` turns it off, an object tunes it.
+   */
+  edges?: boolean | EdgeSnapOptions;
+  /** Where the Image tool's picture may come from ({@link Surface.setPictureSources}); a file
+   *  alone by default. */
+  pictureSources?: readonly PictureSource[];
 }
 
 /** A drawing shown in a container: two canvases (the scene, and the live layer over it that
@@ -117,6 +129,18 @@ export interface Surface {
   setBackdrop(backdrop: MosaicSource): void;
   /** The view of an edgeless page, where {@link SurfaceOptions.camera} asked for one. */
   readonly camera: Camera | null;
+  /** The lines found in the backdrop, in fractions of the surface's box ({@link
+   *  SurfaceOptions.edges}): for an app offering the areas they close (`findRegions`).
+   *  `null` with no backdrop, edges off, or a picture that gave no pixels. */
+  pictureEdges(): EdgeField | null;
+  /** Where the Image tool's picture may come from, of {@link SurfaceOptions.pictureSources}:
+   *  the ones that can give one now. */
+  pictureSources(): PictureSource[];
+  /** Offer these instead: with one that can give a picture, the Image tool goes straight to
+   *  it, and with several it asks the page's chooser (`Controller.pictureAsk`). */
+  setPictureSources(sources: readonly PictureSource[]): void;
+  /** Put a picture down as a paste, a drop and the Image tool do ({@link SurfaceOptions.placeImage}). */
+  placePicture(file: Blob, at: Point, box?: { w: number; h: number } | null): Promise<unknown>;
   unmount(): void;
 }
 
@@ -277,8 +301,27 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
   const backdropChanged = () => {
     const ctx = base.getContext('2d');
     if (ctx) forgetScene(ctx);
+    edges?.changed();
     repaint();
   };
+  const edgeOptions = options.edges === false ? null : options.edges === true || options.edges === undefined ? {} : options.edges;
+  const edges = edgeOptions
+    ? backdropEdges(
+        {
+          backdrop: () => (typeof backdrop === 'object' ? backdrop : null),
+          size: () => size,
+          page: () => {
+            const r = live.getBoundingClientRect();
+            return { left: r.left, top: r.top, width: r.width, height: r.height };
+          },
+          heard: () => typeof backdrop === 'object' && !!backdrop.subscribe,
+        },
+        edgeOptions,
+      )
+    : null;
+  if (edges) controller.setPictureLines(() => edges.lines(viewport()));
+  let pictureSources: readonly PictureSource[] = options.pictureSources ?? [fileSource()];
+
   const follow = (next: MosaicSource) => {
     unsubscribe?.();
     unsubscribe = typeof next === 'object' && next.subscribe ? next.subscribe(backdropChanged) : null;
@@ -535,9 +578,16 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
       follow(next);
       backdropChanged();
     },
+    pictureEdges: () => edges?.field() ?? null,
+    pictureSources: () => offeredSources(pictureSources),
+    setPictureSources(sources) {
+      pictureSources = sources;
+    },
+    placePicture: (file, at, box = null) => placeImage(file, at, box),
     unmount() {
       if (gone) return;
       gone = true;
+      if (edges) controller.setPictureLines(null);
       unsubscribe?.();
       unlook();
       if (frame !== 0) cancelAnimationFrame(frame);
