@@ -22,7 +22,8 @@ import type { SnapTargets } from '#src/model/snap.ts';
 import type { Author, ThreadFields, ThreadPlace } from '#src/model/threads.ts';
 // The controller's state, which every module under here works on.
 import { PointerHistory } from '#src/pointer/history.ts';
-import { plainPointer, type PointerStyle } from '#src/pointer/style.ts';
+import type { PointerStyle } from '#src/pointer/style.ts';
+import { builtinPointerStyle } from '#src/pointer/styles.ts';
 import type { PictureRect } from '#src/render/geometry.ts';
 import type { ResizeGrip, SelectionControl } from '#src/render/live.ts';
 import type { TextRows } from '#src/render/text-range.ts';
@@ -815,5 +816,5 @@ export function noteHistory(ctl: ControllerState): void {
 
 /** What the surface says of a kind of pointer, or the plain dot's. */
 export function pointerStyleOf(ctl: ControllerState, kind: string | null): PointerStyle {
-  return ctl.hooks.pointerStyle?.(kind) ?? plainPointer(kind);
+  return ctl.hooks.pointerStyle?.(kind) ?? builtinPointerStyle(kind);
 }

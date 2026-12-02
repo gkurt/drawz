@@ -104,6 +104,15 @@ export { applyTransform, bounds, hitTest, toLocal } from './render/geometry.ts';
 export { ImageCache, type BlobPictures, type PictureDecoder } from './render/images.ts';
 export { PointerHistory, type MouseActor, type MouseButton, type PointerEvent, type Press } from './pointer/history.ts';
 export { REMOTE_BEHIND_SECS, plainPointer, type PointerStyle } from './pointer/style.ts';
+export {
+  BUILTIN_POINTERS,
+  type BuiltinPointer,
+  builtinPointerStyle,
+  isBuiltinPointer,
+  marksLive,
+  pointerStyles,
+  type PointerStylesOptions,
+} from './pointer/styles.ts';
 export { setCanvasFactory, type CanvasFactory, type ScratchCanvas } from './render/canvas.ts';
 export { type LiveLayer, type LivePointer, type SegmentEnds, type Selection, type SpinRing, type ShapeClip } from './render/live.ts';
 export {

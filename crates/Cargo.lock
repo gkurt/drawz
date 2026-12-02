@@ -159,6 +159,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "drawzee-pointer"
+version = "0.0.0"
+dependencies = [
+ "drawzee",
+ "drawzee-canvas",
+]
+
+[[package]]
 name = "either"
 version = "1.18.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

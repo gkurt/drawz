@@ -5,9 +5,10 @@
 //! do (decode a picture, fetch the screen behind a mosaic, paint a pointer it alone knows) it
 //! asks through [`Hooks`].
 //!
-//! An app with pointers of its own to paint natively builds its own module over this crate
-//! and installs them from its start function ([`paint_pointers_with`]); this crate's own
-//! module paints every pointer the page does not as the plain dot.
+//! Live pointers are painted by an app's own native painter first, if it built its own module
+//! over this crate and installed one from its start function ([`paint_pointers_with`]); then
+//! drawzee's own kinds (`drawzee-pointer`: `aim`, `laser`, `arrowhead`, `os`); then the page's
+//! painter; and the plain dot for whatever is left.
 
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -55,8 +56,9 @@ thread_local! {
     static NATIVE_POINTERS: Cell<Option<NativePointers>> = const { Cell::new(None) };
 }
 
-/// Paint live pointers with `paint` before the page is asked, and the plain dot after both.
-/// For an app's own module over this crate, from its start function.
+/// Paint live pointers with `paint` before drawzee's own kinds and the page are asked, and the
+/// plain dot after all three. For an app's own module over this crate, from its start
+/// function.
 pub fn paint_pointers_with(paint: NativePointers) {
     NATIVE_POINTERS.with(|native| native.set(Some(paint)));
 }
@@ -194,7 +196,9 @@ impl InkCanvas {
         let source = mosaic_source(mosaic, &mut page);
         let native = NATIVE_POINTERS.with(Cell::get);
         let mut painter = |ctx: &mut Canvas2d, i: usize, frame: &PointerFrame| {
-            native.is_some_and(|paint| paint(ctx, frame)) || hooks.pointer(ctx.context(), i as u32)
+            native.is_some_and(|paint| paint(ctx, frame))
+                || drawzee_pointer::live::paint_live(ctx, frame)
+                || hooks.pointer(ctx.context(), i as u32)
         };
         let pointers = self.live.pointers();
         let ctx = &mut Canvas2d::on_context(ctx);

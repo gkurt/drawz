@@ -47,7 +47,7 @@ export function App() {
         <Section
           id="canvas"
           title="canvas"
-          note="ground + camera · emitOps → applyRemoteOps (reliable) · provisional, transform, cursor (best effort) · threads · pointerStyle"
+          note="ground + camera · emitOps → applyRemoteOps (reliable) · provisional, transform, cursor (best effort) · threads · pointers: laser, arrowhead, aim painted natively, ring by the page · pointerStyles({ marks })"
         >
           <Canvas />
         </Section>

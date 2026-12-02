@@ -143,11 +143,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "drawzee-pointer"
+version = "0.0.0"
+dependencies = [
+ "drawzee",
+ "drawzee-canvas",
+]
+
+[[package]]
 name = "drawzee-web"
 version = "0.0.0"
 dependencies = [
  "drawzee",
  "drawzee-canvas",
+ "drawzee-pointer",
  "js-sys",
  "serde_json",
  "wasm-bindgen",

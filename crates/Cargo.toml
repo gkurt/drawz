@@ -4,7 +4,7 @@
 # keep their own lockfiles; the wasm build (`../wasm`) is a workspace of its own.
 [workspace]
 resolver = "2"
-members = ["canvas", "draw"]
+members = ["canvas", "draw", "pointer"]
 
 [workspace.package]
 version = "0.0.0"
@@ -14,6 +14,7 @@ publish = false
 
 [workspace.dependencies]
 drawzee-canvas = { path = "canvas" }
+drawzee = { path = "draw" }
 skia-safe = "0.153"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }

@@ -27,6 +27,8 @@ export interface LivePointer {
   y: number;
   /** The colour it was sent with; empty falls back to the pointer's own. */
   color: string;
+  /** Whether the gesture alphabet is drawn around it (`PointerStyle.marks`). */
+  marks?: boolean;
 }
 
 /** Everything transient (not part of the document) to draw over the scene this frame. */

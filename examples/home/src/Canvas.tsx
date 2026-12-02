@@ -2,11 +2,11 @@
 // their own to pan and zoom; marks, the ground, comment threads and pointers travel between
 // them. Committed ops are reliable and wait out a disconnect; strokes, drags and pointers are
 // best effort.
-import { type Author, plainPointer, type PointerHistory, type PointerStyle, toScreen } from 'drawzee';
+import { type Author, type PointerHistory, type PointerStyle, pointerStyles, toScreen } from 'drawzee';
 import { createDrawing, type Drawing, type Surface } from 'drawzee/dom';
 import { ToolbarProvider } from 'drawzee/react/toolbar';
 import { exportPicture, type PagePointerPainter, setPointerPainter } from 'drawzee/web';
-import { Circle, Dot, ImageDown, type LucideIcon, Maximize, Sparkles } from 'lucide-react';
+import { Circle, Dot, ImageDown, type LucideIcon, Maximize, Navigation2, Sparkles, Waves } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { CanvasPicker } from '@/components/drawzee/drawzee-canvas';
 import { TOOL_ICONS } from '@/components/drawzee/drawzee-icons';
@@ -22,86 +22,58 @@ const TOOLS: ToolGroups = [['select'], ['pen', 'highlighter'], ['arrow', 'rect',
 /** The tool bar above, and the two bars below: what the map and the cards keep clear of. */
 const MAP_INSET = { top: 56, bottom: 112 };
 
-const TRAIL_SECS = 0.45;
 const RING_SECS = 0.6;
 
-const STYLES: Record<string, PointerStyle> = {
-  laser: {
-    id: 'laser',
-    keepSecs: TRAIL_SECS,
-    animating: (h: PointerHistory, secs: number) => {
-      const last = h.at(secs);
-      return last !== null && secs - last.at < TRAIL_SECS;
-    },
-  },
-  ring: {
-    id: 'ring',
-    keepSecs: RING_SECS,
-    animating: (h: PointerHistory, secs: number) => h.presses(secs - RING_SECS, secs).length > 0,
-  },
+/** The page's own kind beside drawzee's: a ring that ripples on each press, painted here. */
+const RING: PointerStyle = {
+  id: 'ring',
+  keepSecs: RING_SECS,
+  animating: (h: PointerHistory, secs: number) => h.presses(secs - RING_SECS, secs).length > 0,
 };
 
-const pointerStyle = (kind: string | null): PointerStyle => (kind === null ? undefined : STYLES[kind]) ?? plainPointer(kind);
+/** Whether the gestures are drawn round every pointer: the button below sets it, every
+ *  surface reads it each frame. */
+const gestures = { on: false, listeners: new Set<() => void>() };
+const subscribeGestures = (listener: () => void) => {
+  gestures.listeners.add(listener);
+  return () => gestures.listeners.delete(listener);
+};
+function showGestures(on: boolean): void {
+  gestures.on = on;
+  for (const listener of gestures.listeners) listener();
+}
+const styles = pointerStyles({ marks: () => gestures.on });
+const pointerStyle = (kind: string | null): PointerStyle => (kind === 'ring' ? { ...RING, marks: gestures.on } : styles(kind));
 
-/** A comet for `laser`, a ring that ripples on each press for `ring`; anything else is the renderer's dot. */
+/** The ring; drawzee paints its own kinds natively, and anything else is the plain dot. */
 const paintPointer: PagePointerPainter = (ctx, p, v) => {
+  if (p.kind !== 'ring') return false;
   const head = toScreen(v, p.x, p.y);
-  const color = p.color || '#ff2d55';
-  if (p.kind === 'laser') {
-    const trail = p.history.path(p.atSecs - TRAIL_SECS, p.atSecs);
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = color;
-    for (const [i, b] of trail.entries()) {
-      const a = trail[i - 1];
-      const life = 1 - (p.atSecs - b.at) / TRAIL_SECS;
-      if (a === undefined || life <= 0) continue;
-      const pa = toScreen(v, a.x, a.y);
-      const pb = toScreen(v, b.x, b.y);
-      ctx.globalAlpha = life * 0.8;
-      ctx.lineWidth = 2 + life * 6;
-      ctx.beginPath();
-      ctx.moveTo(pa.x, pa.y);
-      ctx.lineTo(pb.x, pb.y);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = color;
+  ctx.save();
+  ctx.strokeStyle = p.color || '#ff2d55';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(head.x, head.y, 14, 0, Math.PI * 2);
+  ctx.stroke();
+  for (const press of p.history.presses(p.atSecs - RING_SECS, p.atSecs)) {
+    const age = (p.atSecs - press.at) / RING_SECS;
+    if (age < 0 || age > 1) continue;
+    const at = toScreen(v, press.x, press.y);
+    ctx.globalAlpha = 1 - age;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(head.x, head.y, 6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-    return true;
-  }
-  if (p.kind === 'ring') {
-    ctx.save();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(head.x, head.y, 14, 0, Math.PI * 2);
+    ctx.arc(at.x, at.y, 14 + age * 40, 0, Math.PI * 2);
     ctx.stroke();
-    for (const press of p.history.presses(p.atSecs - RING_SECS, p.atSecs)) {
-      const age = (p.atSecs - press.at) / RING_SECS;
-      if (age < 0 || age > 1) continue;
-      const at = toScreen(v, press.x, press.y);
-      ctx.globalAlpha = 1 - age;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(at.x, at.y, 14 + age * 40, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.restore();
-    return true;
   }
-  return false;
+  ctx.restore();
+  return true;
 };
 
 const POINTERS: [string, LucideIcon][] = [
   ['laser', Sparkles],
+  ['arrowhead', Navigation2],
+  ['aim', Dot],
   ['ring', Circle],
-  ['dot', Dot],
 ];
 
 interface Peer {
@@ -205,6 +177,7 @@ function PeerBoard({ peer }: { peer: Peer }) {
   const [surface, setSurface] = useState<Surface | null>(null);
   const pointer = useValue(drawing, (c) => c.getPointer());
 
+  const marks = useSyncExternalStore(subscribeGestures, () => gestures.on);
   const pick = (kind: string | null) => {
     controller.setPointer(kind);
     touched(drawing);
@@ -233,6 +206,7 @@ function PeerBoard({ peer }: { peer: Peer }) {
             <IconButton key={kind} icon={icon} tip={`setPointer('${kind}')`} pressed={pointer === kind} onClick={() => pick(kind)} />
           ))}
           <IconButton icon={TOOL_ICONS.pen} tip="setPointer(null)" pressed={pointer === null} onClick={() => pick(null)} />
+          <IconButton icon={Waves} tip={`pointerStyles({ marks: ${!marks} })`} pressed={marks} onClick={() => showGestures(!marks)} />
           <IconButton icon={Maximize} tip="camera.fit()" onClick={() => surface?.camera?.fit()} />
           <IconButton
             icon={ImageDown}

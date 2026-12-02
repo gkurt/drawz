@@ -52,8 +52,10 @@ export interface ControllerHooks {
   drawsOwnPointer?: boolean;
   /**
    * What a kind of pointer needs kept to be drawn, and the id it is drawn as; `null` asks
-   * about a hand that chose none. Without it every pointer is the renderer's plain dot, kept
-   * just long enough to draw a remote one smoothed.
+   * about a hand that chose none. Without it drawzee's own kinds are theirs
+   * (`builtinPointerStyle`: `aim`, `laser`, `arrowhead`, `os`) and every other is the plain
+   * dot, kept just long enough to draw a remote one smoothed. `pointerStyles({ marks })`
+   * draws the gestures around them.
    */
   pointerStyle?: (kind: string | null) => PointerStyle;
   /** The scene changed; schedule a redraw. */

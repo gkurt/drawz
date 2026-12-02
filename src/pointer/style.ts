@@ -12,6 +12,9 @@ export interface PointerStyle {
   keepSecs: number;
   /** Whether it still moves at `secs` with no new input, such as a trail fading out. */
   animating(history: PointerHistory, secs: number): boolean;
+  /** Whether the gesture alphabet is drawn around it: a ripple for a press, a caret for the
+   *  wheel, a halo for a held modifier. Off for a pen on a drawing; on for a presenter. */
+  marks?: boolean;
 }
 
 /**

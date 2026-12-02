@@ -1705,6 +1705,8 @@ pub struct LivePointer<'a> {
     pub y: f64,
     /// The colour it was sent with; empty falls back to the pointer's own.
     pub color: &'a str,
+    /// Whether the gesture alphabet is drawn around it (`PointerStyle.marks`).
+    pub marks: bool,
 }
 
 /// One live pointer as a painter is handed it, in the canvas's pixels.
@@ -1725,6 +1727,9 @@ pub struct PointerFrame<'a> {
     pub color: &'a str,
     /// The canvas's extent: all a peer's pointer is over here.
     pub over: (f64, f64, f64, f64),
+    /// Whether the gesture alphabet is drawn around it: a ripple for a press, a caret for the
+    /// wheel (`PointerStyle.marks`).
+    pub marks: bool,
 }
 
 /// Paints the live pointer at an index of those handed to [`draw_live`], answering whether it
@@ -1810,6 +1815,7 @@ fn draw_live_pointer(
         proj: (v[0], v[3]),
         color: pointer.color,
         over: (0.0, 0.0, f64::from(w), f64::from(h)),
+        marks: pointer.marks,
     };
     if let Some(paint) = painter {
         if paint(ctx, index, &frame) {

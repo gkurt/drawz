@@ -440,6 +440,7 @@ fn a_pointer_is_its_painters_and_the_plain_dot_where_the_painter_declines() {
         x: 300.0,
         y: 200.0,
         color: "",
+        marks: false,
     };
     let pointers = [pointer("claimed"), pointer("declined")];
     let mut asked = Vec::new();

@@ -8,10 +8,13 @@ A collaborative drawing engine and its renderer.
   a text box) it asks through optional `ControllerHooks`, and does without where they are absent.
 - `web/`: the renderer for a page, `crates/draw` compiled to wasm, painting straight onto the
   page's canvas (`drawzee/web`), and a Vite plugin that keeps it built (`drawzee/vite`).
-- `crates/`: the renderer natively (`draw`), on a Canvas 2D over Skia (`canvas`).
+- `crates/`: the renderer natively (`draw`), on a Canvas 2D over Skia (`canvas`), and the
+  pointers it paints (`pointer`).
 - `wasm/`: the crate the page's module is built from (`scripts/build.mjs`).
 - `dom/`: a ready surface for a page (`drawzee/dom`): the two canvases, the pointer and keys,
-  the text box and a file picker for the Image tool. It has no toolbar.
+  the text box, where the Image tool's picture comes from, and the lines in its backdrop a
+  mark snaps onto. It has no toolbar.
+- `edges/`: the lines in a picture and the areas they close (`drawzee/edges`).
 - `react/`: the same for React (`drawzee/react`).
 - `toolbar/`: a toolbar's state and commands over a drawing, with no DOM (`drawzee/toolbar`).
 - `react/toolbar.tsx`: that toolbar as unstyled React parts on Base UI (`drawzee/react/toolbar`).
@@ -178,15 +181,36 @@ const shot = await exportPicture(controller, { size: { width: 2880, height: 1800
 
 ## Pointers
 
-The engine keeps every pointer's history (`PointerHistory`) and draws the ones nobody paints as
-a plain dot. An app draws its own:
+The engine keeps every pointer's history (`PointerHistory`), and `controller.setPointer(kind)`
+makes the hand one. drawzee paints its own kinds natively (`crates/pointer`, in the page's
+module):
 
-- `ControllerHooks.pointerStyle(kind)` says how much history a kind needs, whether it is still
-  animating, and the id it is drawn as.
-- Natively, and inside the page's module: a crate over `drawzee-web` calls
-  `paint_pointers_with(paint)` from its `#[wasm_bindgen(start)]`, and the app builds it with
-  `drawzee({ crate: "path/to/that/crate" })` in place of this package's module.
-- In the page: `setPointerPainter(paint)` (`drawzee/web`) for what the module leaves.
+- `aim`: a translucent dot.
+- `laser`: a lit dot, a fading streak behind every held button, a pulse for a tap.
+- `arrowhead`: a dart that leans into its travel, flaps a wing for a press and sends copies of
+  itself for a scroll.
+- `os`: nothing, for a hand whose own arrow is on the screen.
+
+`pointerStyles({ marks })` draws the gestures round them: a ripple for a press (left for the
+primary button, right for the secondary), a caret for the wheel, a halo for a held modifier.
+Off by default, as a pen on a drawing wants; on, or per kind, for a presenter. A pointer sent
+no colour wears the look's `dot`.
+
+```ts
+const styles = pointerStyles({ marks: (kind) => kind === 'laser' });
+createDrawing({ ...hooks, pointerStyle: (kind) => (kind === 'ring' ? RING : styles(kind)) });
+```
+
+Any other kind is the app's: `ControllerHooks.pointerStyle(kind)` says how much history it
+reads and whether it is still moving, and it is painted
+
+- natively, by a crate over `drawzee-web` whose `#[wasm_bindgen(start)]` calls
+  `paint_pointers_with(paint)`, built with `drawzee({ crate: "path/to/that/crate" })`; asked
+  first, so it may restyle drawzee's kinds too, and hand them on to
+  `drawzee_pointer::live::paint_live`;
+- or in the page, by `setPointerPainter(paint)` (`drawzee/web`), for what the module leaves.
+
+What nobody paints is the plain dot. A native surface passes `paint_live` to `draw_live`.
 
 ## Backdrops
 

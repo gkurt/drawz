@@ -153,6 +153,9 @@ pub struct PointerPatch {
     pub x: f64,
     pub y: f64,
     pub color: String,
+    /// Whether its gesture marks are drawn (`PointerStyle.marks`).
+    #[serde(default)]
+    pub marks: bool,
     /// How far back the history is held (`PointerStyle.keepSecs`), so this copy trims as the
     /// page's does.
     pub keep: f64,
@@ -212,6 +215,7 @@ struct KeptPointer {
     x: f64,
     y: f64,
     color: String,
+    marks: bool,
 }
 
 /// The live layer as handed over so far.
@@ -239,6 +243,7 @@ impl HandedLive {
                 x: p.x,
                 y: p.y,
                 color: &p.color,
+                marks: p.marks,
             })
             .collect()
     }
@@ -262,6 +267,7 @@ impl HandedLive {
             p.x = patch.x;
             p.y = patch.y;
             p.color = patch.color;
+            p.marks = patch.marks;
             self.pointers.push(p);
         }
         let mut layer = frame.layer;

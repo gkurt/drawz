@@ -279,6 +279,7 @@ export function liveLayer(ctl: ControllerState): LiveLayer {
         x: at?.x ?? c.x,
         y: at?.y ?? c.y,
         color: c.color,
+        marks: style.marks === true,
       });
     }
   }
@@ -298,6 +299,7 @@ export function liveLayer(ctl: ControllerState): LiveLayer {
         x: head.x,
         y: head.y,
         color: ctl.localPointerColor,
+        marks: style.marks === true,
       });
     }
   }
