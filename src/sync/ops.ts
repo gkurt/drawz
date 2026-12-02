@@ -5,14 +5,15 @@
  * last-write-wins merge, so relaying in any order and replaying a log converges.
  *
  * Record kinds share the wire, tagged by `kind`: shapes (tag absent, so ops from before
- * reference frames stay valid), {@link ReferenceFrame}s, and comment threads and their
- * messages (`../model/threads.ts`). A user action produces a batch
+ * reference frames stay valid), {@link ReferenceFrame}s, comment threads and their
+ * messages (`../model/threads.ts`), and the drawing's ground (`../model/ground.ts`). A user action produces a batch
  * applied and undone as a unit; batches are what cross the wire (`draw-ops`). In-flight
  * strokes stream separately as {@link Provisional} frames on the low-latency channel and
  * are superseded by the committed put.
  */
 import type { Stamp } from '#src/model/clock.ts';
 import type { ReferenceFrameFields } from '#src/model/frames.ts';
+import type { GroundFields } from '#src/model/ground.ts';
 import type { Geometry, Point, Shape, ShapeFields, Transform } from '#src/model/shapes.ts';
 import type { MessageFields, ThreadFields } from '#src/model/threads.ts';
 
@@ -48,8 +49,16 @@ export interface MessagePutOp {
   fields: MessageFields;
 }
 
+/** Patch the drawing's ground (`../model/ground.ts`): one record, `id` always `ground`. */
+export interface GroundPutOp {
+  kind: 'ground';
+  id: string;
+  stamp: Stamp;
+  fields: GroundFields;
+}
+
 /** Create-or-patch one record, merged by `stamp` per field group. */
-export type PutOp = ShapePutOp | FramePutOp | ThreadPutOp | MessagePutOp;
+export type PutOp = ShapePutOp | FramePutOp | ThreadPutOp | MessagePutOp | GroundPutOp;
 
 /** Whether `op` puts a shape: untagged, or tagged `shape`. Everything that reads ink asks this,
  *  so a kind it has never heard of is passed over rather than read as a stroke. */

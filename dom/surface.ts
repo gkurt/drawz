@@ -20,6 +20,7 @@ import {
 import { drawLive, forgetScene, keepScene, type PageClip } from '#web/index.ts';
 import { arrivalOf, type ArrivalOptions, DROP_ATTR, droppable, editable, land, type PlaceImage } from './arrive.ts';
 import { DRAWZEE_ATTR } from './attr.ts';
+import { type Camera, type CameraHost, type CameraOptions, createCamera, opening, viewportOf, wheelZoom } from './camera.ts';
 import { defaultCursor } from './cursor.ts';
 import { placePicture } from './pick.ts';
 import { PointerInput } from './pointer.ts';
@@ -72,6 +73,14 @@ export interface SurfaceOptions {
   /** How a picture or words pasted or dropped from outside land; `false` leaves pastes and
    *  drops to the page. */
   arrivals?: ArrivalOptions | false;
+  /**
+   * The surface's own view of an edgeless page, which the user pans (the wheel, a drag with
+   * Space held or the middle button, two fingers) and zooms (⌘ or Ctrl with the wheel, a
+   * pinch) about the pointer; {@link Surface.camera} moves it too. Takes the place of
+   * {@link viewport}. A blank canvas wants one; a drawing over a picture laid out by the page
+   * does not.
+   */
+  camera?: boolean | CameraOptions;
   /** Puts a picture down, for a paste, a drop and the Image tool's file picker; absent, it is
    *  embedded in the drawing at `EMBEDDED_PX` (`placePicture`). An app that keeps the full
    *  picture elsewhere (`pictures`) places it here. */
@@ -101,6 +110,8 @@ export interface Surface {
   repaint(): void;
   /** What mosaics and lenses show from now on: see {@link SurfaceOptions.backdrop}. */
   setBackdrop(backdrop: MosaicSource): void;
+  /** The view of an edgeless page, where {@link SurfaceOptions.camera} asked for one. */
+  readonly camera: Camera | null;
   unmount(): void;
 }
 
@@ -155,6 +166,20 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
   let backdrop = options.backdrop;
   let unsubscribe: (() => void) | null = null;
 
+  const cameraOptions = options.camera === true ? {} : typeof options.camera === 'object' ? options.camera : null;
+  const cameraHost: CameraHost = { size: () => size, extent: () => controller.extent(), moved: () => refit() };
+  const camera = cameraOptions ? createCamera(cameraHost, cameraOptions) : null;
+  /** Whether the camera has had a size to open on. */
+  let opened = !!cameraOptions?.view;
+  /** A drag panning the view, by the pointer that holds it. */
+  let pan: { id: number; x: number; y: number } | null = null;
+  let spaceHeld = false;
+  /** The fingers down, while the camera follows them. */
+  const touches = new Map<number, { x: number; y: number }>();
+  /** Two fingers' spread and middle when last seen, while they pinch; `true` once they let go
+   *  and a finger is still down, which draws nothing. */
+  let pinch: { spread: number; x: number; y: number } | true | null = null;
+
   const images = new ImageCache(() => repaint(), options.pictures, options.decode);
   const text = new TextBox(container, controller, viewport, options.text);
   const toPoint = (e: PointerSample) => {
@@ -174,7 +199,16 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
     const liveCtx = live.getContext('2d');
     if (baseCtx) {
       const shapes = placed ? controller.shapesForRender() : [];
-      keepScene(baseCtx, v, options.scene ? options.scene(shapes) : shapes, images, backdrop, (shape) => controller.clipOf(shape), clip);
+      keepScene(
+        baseCtx,
+        v,
+        options.scene ? options.scene(shapes) : shapes,
+        images,
+        backdrop,
+        (shape) => controller.clipOf(shape),
+        clip,
+        placed ? controller.ground() : null,
+      );
     }
     if (liveCtx) {
       paintClipped(liveCtx, clip, () => {
@@ -182,7 +216,13 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
         if (placed) options.overLive?.(liveCtx, v);
       });
     }
-    const next = interactive ? (options.cursor ?? defaultCursor)(controller.cursor(viewportScale(v))) : '';
+    const next = !interactive
+      ? ''
+      : pan
+        ? 'grabbing'
+        : spaceHeld
+          ? 'grab'
+          : (options.cursor ?? defaultCursor)(controller.cursor(viewportScale(v)));
     if (next !== cursor) live.style.cursor = cursor = next;
     const more = placed ? options.frame?.(v) : false;
     if (animating || more) repaint();
@@ -192,7 +232,11 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
   }
 
   const refit = () => {
-    placed = options.viewport ? options.viewport(size) : viewportForRect({ left: 0, top: 0, width: size.width > 0 ? size.width : 1 });
+    placed = camera
+      ? viewportOf(camera.view)
+      : options.viewport
+        ? options.viewport(size)
+        : viewportForRect({ left: 0, top: 0, width: size.width > 0 ? size.width : 1 });
     if (placed) controller.setViewScale(viewportScale(placed));
     text.follow();
     repaint();
@@ -210,6 +254,10 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
       // the same CSS px.
       ctx?.setTransform(size.width > 0 ? canvas.width / size.width : 1, 0, 0, size.height > 0 ? canvas.height / size.height : 1, 0, 0);
       if (ctx) forgetScene(ctx);
+    }
+    if (camera && !opened && size.width > 0 && size.height > 0) {
+      opened = true;
+      camera.set(opening(cameraHost, cameraOptions ?? {}));
     }
     refit();
   };
@@ -236,24 +284,121 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
   });
 
   const hooks = options.pointer ?? {};
+  /** A pointer in container px. */
+  const local = (e: { clientX: number; clientY: number }) => {
+    const r = live.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const spreadOf = () => {
+    const [a, b] = [...touches.values()];
+    if (!a || !b) return null;
+    return { spread: Math.hypot(b.x - a.x, b.y - a.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  };
+  /** The camera's say over a press, before the page's and the drawing's: whether it took it. */
+  const cameraDown = (e: PointerEvent): boolean => {
+    if (!camera) return false;
+    if (e.pointerType === 'touch') {
+      touches.set(e.pointerId, local(e));
+      // A second finger: what the first began is a pinch, not a mark.
+      if (touches.size === 2) {
+        controller.cancelStroke();
+        pinch = spreadOf();
+        repaint();
+        return true;
+      }
+      return touches.size > 2 || pinch !== null;
+    }
+    if (e.button !== 1 && !spaceHeld) return false;
+    e.preventDefault();
+    pan = { id: e.pointerId, ...local(e) };
+    live.setPointerCapture?.(e.pointerId);
+    repaint();
+    return true;
+  };
+  const cameraMove = (e: PointerEvent): boolean => {
+    if (!camera) return false;
+    if (pan?.id === e.pointerId) {
+      const at = local(e);
+      camera.panBy(at.x - pan.x, at.y - pan.y);
+      pan = { id: e.pointerId, ...at };
+      return true;
+    }
+    if (e.pointerType !== 'touch' || !touches.has(e.pointerId)) return false;
+    touches.set(e.pointerId, local(e));
+    if (pinch === null) return false;
+    const now = spreadOf();
+    if (pinch !== true && now) {
+      if (pinch.spread > 0) camera.zoomBy(now.spread / pinch.spread, now);
+      camera.panBy(now.x - pinch.x, now.y - pinch.y);
+      pinch = now;
+    }
+    return true;
+  };
+  const cameraUp = (e: PointerEvent): boolean => {
+    if (!camera) return false;
+    if (pan?.id === e.pointerId) {
+      pan = null;
+      repaint();
+      return true;
+    }
+    if (e.pointerType !== 'touch' || !touches.delete(e.pointerId)) return false;
+    if (pinch === null) return false;
+    pinch = touches.size > 0 ? true : null;
+    return true;
+  };
   const onDown = (e: PointerEvent) => {
-    if (!interactive) return;
+    if (!interactive || cameraDown(e)) return;
     if (hooks.down?.(e, toPoint(e))) return;
     input.down(e, { on: live });
   };
   const onMove = (e: PointerEvent) => {
-    if (!interactive) return;
+    if (!interactive || cameraMove(e)) return;
     if (hooks.move?.(e, toPoint(e))) return;
     input.move(e);
   };
   const onUp = (e: PointerEvent) => {
-    if (!interactive || hooks.up?.(e, true)) return;
+    if (!interactive || cameraUp(e) || hooks.up?.(e, true)) return;
     input.up(e);
   };
   const onCancel = (e: PointerEvent) => {
-    if (!interactive || hooks.up?.(e, false)) return;
+    if (!interactive || cameraUp(e) || hooks.up?.(e, false)) return;
     input.up(e, false);
   };
+  // ⌘ or Ctrl (a trackpad's pinch arrives as Ctrl) zooms about the pointer; else it pans.
+  const onWheel = (e: WheelEvent) => {
+    if (!camera || !interactive) return;
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) {
+      camera.zoomBy(wheelZoom(e), local(e));
+      return;
+    }
+    const k = e.deltaMode === 1 ? 16 : 1;
+    const sideways = e.shiftKey && e.deltaX === 0;
+    camera.panBy(-(sideways ? e.deltaY : e.deltaX) * k, -(sideways ? 0 : e.deltaY) * k);
+  };
+  // Space held makes a drag a pan, as in every canvas app; not while words are being typed.
+  const onSpaceDown = (e: KeyboardEvent) => {
+    if (!camera || !interactive || e.code !== 'Space' || text.open || editable(e.target)) return;
+    e.preventDefault();
+    if (spaceHeld) return;
+    spaceHeld = true;
+    repaint();
+  };
+  const onSpaceUp = (e: KeyboardEvent) => {
+    if (e.code !== 'Space' || !spaceHeld) return;
+    spaceHeld = false;
+    repaint();
+  };
+  const onBlur = () => {
+    spaceHeld = false;
+    repaint();
+  };
+  if (camera) {
+    live.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('keydown', onSpaceDown, true);
+    window.addEventListener('keyup', onSpaceUp, true);
+    window.addEventListener('blur', onBlur);
+  }
   const onLeave = (e: PointerEvent) => {
     input.leave();
     hooks.leave?.(e);
@@ -350,6 +495,7 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
     get viewport() {
       return viewport();
     },
+    camera,
     element: live,
     images,
     get writing() {
@@ -384,6 +530,9 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       document.removeEventListener('paste', onPaste);
+      window.removeEventListener('keydown', onSpaceDown, true);
+      window.removeEventListener('keyup', onSpaceUp, true);
+      window.removeEventListener('blur', onBlur);
       dropping(false);
       base.remove();
       live.remove();

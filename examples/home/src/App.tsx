@@ -2,6 +2,7 @@
 import { DEFAULT_BINDINGS, type DrawingAction } from 'drawzee';
 import { inkLoaded, loadInk } from 'drawzee/web';
 import { type ReactNode, useEffect, useState } from 'react';
+import { Canvas } from './Canvas.tsx';
 import { Collab } from './Collab.tsx';
 import { Comments } from './Comments.tsx';
 import { Follow } from './Follow.tsx';
@@ -49,6 +50,9 @@ export function App() {
           note="mosaic/magnifier ← Backdrop · highlighter ← readTextRun · ruler ← sourcePixels · hold still → shape"
         >
           <Playground />
+        </Section>
+        <Section id="canvas" title="canvas" note="ControllerHooks.ground · setGround · camera: wheel, pinch, space-drag · fit()">
+          <Canvas />
         </Section>
         <Section id="sync" title="sync" note="emitOps → applyRemoteOps (reliable) · provisional, transform, cursor (best effort)">
           <Collab />

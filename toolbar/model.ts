@@ -2,6 +2,8 @@ import {
   alphaOf,
   backgroundOf,
   type Controller,
+  type Ground,
+  type GroundFields,
   highlightOf,
   opaqueOf,
   type ParamState,
@@ -48,6 +50,8 @@ export interface ToolbarState {
   actions: readonly SelectionAction[];
   /** What the selection lets the user change, declared by its shapes. */
   params: readonly ParamState[];
+  /** What the drawing is made on. */
+  ground: Ground;
 }
 
 /** Whether two answers say the same: the state is rebuilt per change but kept when equal. */
@@ -85,6 +89,7 @@ function read(c: Controller): ToolbarState {
     empty: c.isEmpty(),
     actions: c.selectionActions(),
     params: c.selectionParams(),
+    ground: c.ground(),
   };
 }
 
@@ -193,6 +198,12 @@ export class ToolbarModel {
   /** Change one of the selection's {@link ToolbarState.params}. */
   setParam(key: string, value: ParamValue): void {
     this.controller.setParam(key, value);
+    this.refresh();
+  }
+
+  /** Change what the drawing is made on: its colour, pattern, spacing or sheet. */
+  setGround(change: GroundFields): void {
+    this.controller.setGround(change);
     this.refresh();
   }
 

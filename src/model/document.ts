@@ -16,7 +16,8 @@ import type { OpBatch } from '#src/sync/ops.ts';
  */
 import type { Stamp } from './clock.ts';
 import type { ReferenceFrameFields } from './frames.ts';
-import type { FrameRecordSnapshot, SceneSnapshot, ShapeRecordSnapshot } from './scene.ts';
+import { GROUND_ID, type GroundFields } from './ground.ts';
+import type { FrameRecordSnapshot, GroundRecordSnapshot, SceneSnapshot, ShapeRecordSnapshot } from './scene.ts';
 import { LOGICAL_WIDTH, type ShapeFields } from './shapes.ts';
 import type { MessageFields, MessageRecordSnapshot, ThreadFields, ThreadRecordSnapshot } from './threads.ts';
 
@@ -52,6 +53,8 @@ export interface SceneDocument {
   /** Comment threads, and the messages in them. Absent in a document without any. */
   threads?: ThreadRecordSnapshot[];
   messages?: MessageRecordSnapshot[];
+  /** What the drawing is made on (`ground.ts`). Absent where nobody chose one. */
+  ground?: GroundRecordSnapshot;
   /** `sha256 -> entry` for every `asset:` reference in `shapes`. */
   assets: Record<string, AssetEntry>;
 }
@@ -81,6 +84,7 @@ export function toDocument(
     frames: snapshot.frames,
     ...((snapshot.threads?.length ?? 0) > 0 ? { threads: snapshot.threads } : {}),
     ...((snapshot.messages?.length ?? 0) > 0 ? { messages: snapshot.messages } : {}),
+    ...(snapshot.ground ? { ground: snapshot.ground } : {}),
     assets: options.assets ?? {},
   };
 }
@@ -88,7 +92,13 @@ export function toDocument(
 /** Every author id the snapshot's stamps mention, sorted. */
 export function snapshotActors(snapshot: SceneSnapshot): string[] {
   const seen = new Set<string>();
-  const records = [...snapshot.shapes, ...snapshot.frames, ...(snapshot.threads ?? []), ...(snapshot.messages ?? [])];
+  const records = [
+    ...snapshot.shapes,
+    ...snapshot.frames,
+    ...(snapshot.threads ?? []),
+    ...(snapshot.messages ?? []),
+    ...(snapshot.ground ? [snapshot.ground] : []),
+  ];
   for (const record of records) for (const stamp of Object.values<Stamp | undefined>(record.stamps)) if (stamp) seen.add(stamp.a);
   return [...seen].sort();
 }
@@ -129,6 +139,10 @@ export function documentOps(doc: SceneDocument): OpBatch {
       const stamp = record.stamps[key as keyof MessageFields];
       if (stamp) ops.push({ kind: 'message', id: record.id, stamp, fields: { [key]: value } });
     }
+  }
+  for (const [key, value] of Object.entries(doc.ground?.fields ?? {})) {
+    const stamp = doc.ground?.stamps[key as keyof GroundFields];
+    if (stamp) ops.push({ kind: 'ground', id: GROUND_ID, stamp, fields: { [key]: value } });
   }
   return ops;
 }
@@ -182,6 +196,7 @@ export function remapActors(doc: SceneDocument, mapping: Record<string, string>)
     frames,
     ...(doc.threads ? { threads: doc.threads.map(restamp) } : {}),
     ...(doc.messages ? { messages: doc.messages.map(restamp) } : {}),
+    ...(doc.ground ? { ground: restamp(doc.ground) } : {}),
   };
 }
 
@@ -222,8 +237,14 @@ export function parseDocument(text: string): SceneDocument {
     frames: parseRecords(raw.frames, 'frames'),
     ...(raw.threads !== undefined ? { threads: parseRecords(raw.threads, 'threads') } : {}),
     ...(raw.messages !== undefined ? { messages: parseRecords(raw.messages, 'messages') } : {}),
+    ...(raw.ground !== undefined ? { ground: parseGround(raw.ground) } : {}),
     assets: parseAssets(raw.assets),
   };
+}
+
+function parseGround(raw: unknown): GroundRecordSnapshot {
+  const [record] = parseRecords([isObject(raw) ? { id: GROUND_ID, ...raw } : raw], 'ground');
+  return { id: GROUND_ID, fields: record?.fields ?? {}, stamps: record?.stamps ?? {} };
 }
 
 function parseActors(raw: unknown): ActorEntry[] {

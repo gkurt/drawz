@@ -8,6 +8,7 @@ pub mod geometry;
 #[cfg(test)]
 mod golden;
 pub mod grid;
+pub mod ground;
 pub mod handoff;
 pub mod look;
 pub mod measure;

@@ -27,6 +27,8 @@ import { DRAWZEE_ATTR } from '#dom/attr.ts';
 import type { Surface } from '#dom/index.ts';
 import {
   alphaOf,
+  type Ground,
+  type GroundFields,
   opaqueOf,
   type Palette,
   type ParamState,
@@ -203,6 +205,13 @@ export function ToolbarProvider({ drawing, labels, sampleColor, keptColors, clip
 }
 
 /** The chrome's own words, the app's where it gave them. */
+/** What the drawing is made on, and the way to change it. */
+export function useGround(): [Ground, (change: GroundFields) => void] {
+  const model = useToolbar();
+  const ground = useToolbarState(model).ground;
+  return [ground, useCallback((change: GroundFields) => model.setGround(change), [model])];
+}
+
 /** The colours the drawing offers: every swatch row, key and bar reads this one. */
 export function usePalette(): Palette {
   return useToolbar().controller.palette();

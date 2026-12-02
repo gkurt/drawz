@@ -340,6 +340,7 @@ fn a_finished_picture_painted_before_it_decodes_shows_once_it_has() {
             MosaicSource::Neutral,
             None,
             None,
+            None,
         );
         ctx.pixels_premul()
     };
@@ -373,6 +374,7 @@ fn a_finished_picture_shows_the_picture_it_is_given_now() {
             std::slice::from_ref(&shape),
             Some(&mut pictures),
             MosaicSource::Neutral,
+            None,
             None,
             None,
         );
@@ -409,6 +411,7 @@ fn finished_marks_are_kept_for_two_canvases_of_forty_marks() {
             &marks,
             None,
             MosaicSource::Neutral,
+            None,
             None,
             None,
         );

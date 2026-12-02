@@ -13,6 +13,7 @@ use std::cell::Cell;
 use std::collections::HashMap;
 
 use drawzee::model::shapes::{Geometry, Shape};
+use drawzee::render::ground::{Ground, GroundPainter};
 use drawzee::render::handoff::{HandedLive, HandedScene, Handoff, LiveFrame};
 use drawzee::render::look::{set_look as use_look, Look};
 use drawzee::render::mosaic::{Backdrop, MosaicScratch, MosaicSource};
@@ -41,6 +42,10 @@ extern "C" {
     /// whether it did.
     #[wasm_bindgen(method, structural)]
     fn pointer(this: &Hooks, ctx: &Context, index: u32) -> bool;
+
+    /// Rule the ground's pattern `name` onto `ctx`, if the page paints that one: whether it did.
+    #[wasm_bindgen(method, structural)]
+    fn pattern(this: &Hooks, ctx: &Context, name: &str) -> bool;
 }
 
 /// Paints a live pointer natively, answering whether it did.
@@ -58,7 +63,15 @@ pub fn paint_pointers_with(paint: NativePointers) {
 
 /// The page's look (`src/render/look.ts`), for every paint from now on.
 #[wasm_bindgen]
-pub fn set_look(accent: &str, handle: &str, hover: &str, dot: &str, hand: &str, sans: &str, mono: &str) {
+pub fn set_look(
+    accent: &str,
+    handle: &str,
+    hover: &str,
+    dot: &str,
+    hand: &str,
+    sans: &str,
+    mono: &str,
+) {
     use_look(Look {
         accent: accent.into(),
         handle: handle.into(),
@@ -123,8 +136,9 @@ impl InkCanvas {
     /// The scene as handed over, painted onto `ctx` as `drawScene` paints it: the canvas
     /// cleared within whatever clip the page set, and drawn under the transform it set. `viewport` maps
     /// logical space onto that; `clips` is a JSON map of shape id to the rects that shape may
-    /// paint in, for the shapes that have one. How the paint went, `draw_scene`'s answer as
-    /// bits: [`PAINTED_WHOLE`] and [`PAINTED_READ_BACKDROP`].
+    /// paint in, for the shapes that have one; `ground` the JSON of what it is all made on,
+    /// or none. How the paint went, `draw_scene`'s answer as bits: [`PAINTED_WHOLE`] and
+    /// [`PAINTED_READ_BACKDROP`].
     pub fn paint_scene(
         &mut self,
         ctx: JsValue,
@@ -132,8 +146,11 @@ impl InkCanvas {
         clips: Option<String>,
         mosaic: u8,
         hooks: &Hooks,
+        ground: Option<String>,
     ) -> Result<u8, JsError> {
         let v = matrix(viewport)?;
+        let ground: Option<Ground> = ground.map(|g| serde_json::from_str(&g)).transpose()?;
+        let mut pattern = |ctx: &mut Canvas2d, name: &str| hooks.pattern(ctx.context(), name);
         let clips: Option<HashMap<String, ShapeClip>> =
             clips.map(|c| serde_json::from_str(&c)).transpose()?;
         let clip_of = |s: &Shape| -> Option<ShapeClip> { clips.as_ref()?.get(&s.id).cloned() };
@@ -150,6 +167,9 @@ impl InkCanvas {
             source,
             Some(&clip_of),
             Some(&mut self.scratch),
+            ground
+                .as_ref()
+                .map(|g| (g, Some(&mut pattern as GroundPainter))),
         );
         Ok(u8::from(painted.whole) * PAINTED_WHOLE
             + u8::from(painted.read_backdrop) * PAINTED_READ_BACKDROP)

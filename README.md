@@ -116,6 +116,34 @@ import { StyleBar, ToolBar } from '@/components/drawzee/drawzee-toolbar';
 </ToolbarProvider>;
 ```
 
+## A blank canvas
+
+A drawing over a picture has no ground: the page shows through. A blank canvas gives its drawing
+one, and its surface a camera:
+
+```ts
+const drawing = createDrawing({ ground: { color: '#ffffff', pattern: 'dots', sheet: { w: 1200, h: 800 } } });
+const surface = drawing.mount(container, { camera: true });
+surface.camera?.fit();
+```
+
+- **The ground** (`controller.ground()`, `setGround(change)`) is a colour, a pattern (`none`,
+  `dots`, `grid`, `graph`, `lines`, `isometric`), its spacing in page units, and an optional
+  sheet. It is part of the drawing: it syncs to peers, undoes, and saves with the document.
+  `ControllerHooks.ground` is the default until someone chooses another.
+- **The renderer paints it** under the first mark, natively too, so a mosaic over it reads it.
+  The pattern is ruled in page units, so it pans and zooms with the ink, fades out where it is
+  too fine to read, and is drawn dark on a light ground and light on a dark one. A pattern of
+  the app's own is `setGroundPainter(name, paint)` (`drawzee/web`).
+- **The sheet** stands in the ground as an outline: the size the canvas suggests, what the
+  camera opens on and fits, and what `controller.extent()` answers (else the marks' box).
+- **The camera** (`SurfaceOptions.camera`) pans with the wheel, a drag with Space held or the
+  middle button, and two fingers; it zooms about the pointer with ⌘ or Ctrl and the wheel, and
+  with a pinch. `surface.camera` has `fit()`, `actualSize()`, `zoomBy()`, `panBy()`, `set()` and
+  `subscribe()`.
+- **`CanvasPicker`** (`drawzee-canvas` in the registry) offers the background from
+  `palette.backgrounds`, the patterns drawn small, and three spacings, in the chrome's words.
+
 ## Pointers
 
 The engine keeps every pointer's history (`PointerHistory`) and draws the ones nobody paints as

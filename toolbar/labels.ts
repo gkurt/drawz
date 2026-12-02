@@ -244,7 +244,27 @@ export interface ChromeWords {
   saturation: string;
   lightness: string;
   brightness: string;
+  /** The control for what the drawing is made on. */
+  canvas: string;
+  background: string;
+  pattern: string;
+  /** A ground pattern's name, by its id (`GROUND_PATTERNS`, or an app's own). */
+  patternName: (pattern: string) => string;
+  spacing: string;
+  /** A spacing's name, by its key in `GROUND_SPACINGS`. */
+  spacingName: (spacing: string) => string;
 }
+
+const PATTERN_NAMES: Record<string, string> = {
+  none: 'Plain',
+  dots: 'Dots',
+  grid: 'Grid',
+  graph: 'Graph',
+  lines: 'Lined',
+  isometric: 'Isometric',
+};
+
+const SPACING_NAMES: Record<string, string> = { small: 'Small', medium: 'Medium', large: 'Large' };
 
 /** The chrome's own words in English: the fallback an app's own replace. */
 export const CHROME_WORDS: ChromeWords = {
@@ -270,6 +290,12 @@ export const CHROME_WORDS: ChromeWords = {
   saturation: 'Saturation',
   lightness: 'Lightness',
   brightness: 'Brightness',
+  canvas: 'Canvas',
+  background: 'Background',
+  pattern: 'Pattern',
+  patternName: (pattern) => PATTERN_NAMES[pattern] ?? pattern,
+  spacing: 'Spacing',
+  spacingName: (spacing) => SPACING_NAMES[spacing] ?? spacing,
 };
 
 /** The keyboard action a tool or a history button answers to, for its shortcut. */

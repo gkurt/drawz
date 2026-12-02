@@ -98,6 +98,40 @@
           "target": "components/drawzee/drawzee-selection-bar.tsx"
         }
       ]
+    },
+    {
+      "name": "drawzee-canvas",
+      "type": "registry:component",
+      "title": "Canvas picker",
+      "description": "What the drawing is made on: its background, its pattern and the pattern's spacing.",
+      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "files": [
+        {
+          "path": "registry/drawzee/drawzee-icons.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-icons.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-toolbar.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-toolbar.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-controls.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-controls.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-color-picker.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-color-picker.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-canvas.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-canvas.tsx"
+        }
+      ]
     }
   ]
 }

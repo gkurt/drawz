@@ -146,6 +146,7 @@ fn render(scene: &Scene, backdrop: &Image, pictures: &HashMap<String, Image>) ->
         mosaic,
         Some(&clip_of),
         None,
+        None,
     );
     ctx
 }

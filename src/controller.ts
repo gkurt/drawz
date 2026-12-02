@@ -59,6 +59,7 @@ import {
   ungroupSelection,
   updateReferenceFrame,
 } from './controller/frames.ts';
+import { groundNow, setGround } from './controller/ground.ts';
 import { clear, erase, redo, threadsOfNotes, undo } from './controller/history.ts';
 import {
   advanceTransient,
@@ -109,11 +110,13 @@ import type { MarkFault, MarkInput } from './mark.ts';
 import type { Stamp } from './model/clock.ts';
 import { type ActorEntry, type AssetEntry, type SceneDocument, toDocument } from './model/document.ts';
 import type { FramePose, FrameRect, FrameSize, FrameTarget, NormalizedPivot, TransformInheritance } from './model/frames.ts';
+import type { Ground, GroundFields } from './model/ground.ts';
 import type { Palette } from './model/palette.ts';
 import type { ParamState, ParamValue } from './model/params.ts';
 import type { FrameLink, Scene } from './model/scene.ts';
 import { type ImageBlob, type MosaicStyle, NOTE_PIN_PX, type Point, type Shape, type Style } from './model/shapes.ts';
 import type { Author, MessagePart, Thread } from './model/threads.ts';
+import { bounds } from './render/geometry.ts';
 import type { LiveLayer } from './render/live.ts';
 import type { Viewport } from './render/viewport.ts';
 import type { OpBatch, Provisional, TransformPreview } from './sync/ops.ts';
@@ -749,6 +752,39 @@ export class Controller {
   /** Name a thread; an empty title takes its name away. Not undone, like a message. */
   retitleThread(id: string, title: string): boolean {
     return retitleThread(this.ctl, id, title);
+  }
+
+  /** What the drawing is made on: its ground over the app's default (`ground.ts`). */
+  ground(): Ground {
+    return groundNow(this.ctl);
+  }
+
+  /** Change the ground's colour, pattern, spacing or sheet, as one undoable action that
+   *  reaches every peer. False when it was already so. */
+  setGround(change: GroundFields): boolean {
+    return setGround(this.ctl, change);
+  }
+
+  /**
+   * The part of the page that is the drawing, in page units: the sheet where there is one,
+   * else the box round every mark, or `null` with none. What a view fits and an export takes.
+   */
+  extent(): { x: number; y: number; w: number; h: number } | null {
+    const sheet = groundNow(this.ctl).sheet;
+    if (sheet) return { x: 0, y: 0, w: sheet.w, h: sheet.h };
+    let box: { minX: number; minY: number; maxX: number; maxY: number } | null = null;
+    for (const shape of this.ctl.scene.resolvedShapes()) {
+      const b = bounds(shape);
+      box = box
+        ? {
+            minX: Math.min(box.minX, b.minX),
+            minY: Math.min(box.minY, b.minY),
+            maxX: Math.max(box.maxX, b.maxX),
+            maxY: Math.max(box.maxY, b.maxY),
+          }
+        : b;
+    }
+    return box ? { x: box.minX, y: box.minY, w: box.maxX - box.minX, h: box.maxY - box.minY } : null;
   }
 
   /** The drawing as a portable `drawzee/scene@1` document. Tombstones travel with it, so

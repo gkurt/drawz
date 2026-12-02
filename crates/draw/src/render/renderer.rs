@@ -31,6 +31,7 @@ use crate::render::geometry::{
     page_segment, picture_layout, scale_free, segment_is_degenerate, segment_mid_heading,
     segment_midpoint, segment_outward, End, PageSegment,
 };
+use crate::render::ground::{draw_ground, Ground, GroundPainter};
 use crate::render::look::look;
 use crate::render::measure::{
     align_indent, baseline_offset, font_size_of, line_runs, line_width, text_font, text_layout,
@@ -144,6 +145,7 @@ impl Painted {
 /// `mosaic` is the backdrop to pixelate, or [`MosaicSource::Punch`]. `clip_of` says a
 /// shape's target is partly hidden, so ink attached to a window obeys that window's
 /// occlusion. `scratch` is for a surface calling this every frame.
+#[allow(clippy::too_many_arguments)]
 pub fn draw_scene<'a>(
     ctx: &mut Canvas2d,
     v: &Viewport,
@@ -152,10 +154,11 @@ pub fn draw_scene<'a>(
     mosaic: MosaicSource<'a>,
     clip_of: Option<ClipOf>,
     scratch: Option<&'a mut MosaicScratch>,
+    ground: Option<(&Ground, Option<GroundPainter>)>,
 ) -> Painted {
     let mut pass = MosaicPass::new(mosaic, scratch);
     let whole = painted_whole(&mut images, |images| {
-        paint_scene(ctx, v, shapes, images, &mut pass, clip_of)
+        paint_scene(ctx, v, shapes, images, &mut pass, clip_of, ground)
     });
     Painted {
         whole,
@@ -185,9 +188,15 @@ fn paint_scene(
     images: &mut Option<Pictures>,
     pass: &mut MosaicPass,
     clip_of: Option<ClipOf>,
+    ground: Option<(&Ground, Option<GroundPainter>)>,
 ) {
     let (x, y, w, h) = ctx.extent();
     ctx.clear_rect(x, y, w, h);
+    // A ground is ink under every mark: a mosaic over it reads the canvas back.
+    let grounded = ground.is_some();
+    if let Some((ground, custom)) = ground {
+        draw_ground(ctx, v, ground, custom);
+    }
     // Every spotlight opens the one dim, painted where the first of them falls in the order.
     let spots: Vec<&Shape> = shapes
         .iter()
@@ -214,6 +223,7 @@ fn paint_scene(
         if matches!(shape.kind, ShapeType::Mosaic | ShapeType::Magnifier) {
             // A lens reads from a point away from its own box, so any ink at all may be it.
             pass.ink_under = dimmed
+                || grounded
                 || match shape.kind {
                     ShapeType::Mosaic => {
                         let b = reach(shape);
@@ -906,7 +916,6 @@ fn trace_path(ctx: &mut Canvas2d, v: &Viewport, pts: &[Point], close: bool) {
         ctx.close_path();
     }
 }
-
 
 /// Lay a dash on what is stroked next, `w` the line's width in pixels: dashes two widths
 /// long, or dots two widths apart, each capped round.

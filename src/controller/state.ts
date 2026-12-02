@@ -1,5 +1,6 @@
 import { Clock, type Stamp } from '#src/model/clock.ts';
 import type { FrameRect, ReferenceFrameFields } from '#src/model/frames.ts';
+import { type Ground, type GroundFields, groundOf } from '#src/model/ground.ts';
 import type { SweepEnd, TextRun } from '#src/model/highlight.ts';
 import { type Palette, paletteOf } from '#src/model/palette.ts';
 import type { Recognized } from '#src/model/recognize.ts';
@@ -162,7 +163,7 @@ export interface AttachChoice {
 /** One record's field change within an undoable action: `prev` restored on undo, `next`
  *  re-applied on redo. All kinds compose into one entry so a delete-with-renumber undoes
  *  atomically, and a group re-homed with its loose neighbours is one action. */
-export type FieldPatch = ShapePatch | FramePatch | ThreadPatch;
+export type FieldPatch = ShapePatch | FramePatch | ThreadPatch | GroundPatch;
 
 /** A shape's part of an undoable action ({@link FieldPatch}). */
 export interface ShapePatch {
@@ -195,6 +196,15 @@ export interface ThreadPatch {
   prev: ThreadFields;
   next: ThreadFields;
   wrote?: { [K in keyof ThreadFields]?: Stamp };
+}
+
+/** The ground's part of an undoable action. */
+export interface GroundPatch {
+  kind: 'ground';
+  id: string;
+  prev: GroundFields;
+  next: GroundFields;
+  wrote?: { [K in keyof GroundFields]?: Stamp };
 }
 
 /** One undoable user action. */
@@ -441,6 +451,8 @@ export interface ControllerState {
   /** See {@link MARK_FITS}. */
   /** The colours this drawing offers ({@link ControllerHooks.palette}). */
   readonly offered: Palette;
+  /** The ground where the drawing stores none ({@link ControllerHooks.ground}). */
+  readonly groundDefault: Ground;
   readonly markFits: boolean;
   draft: Shape | null;
   strokePoints: Point[] | null;
@@ -689,6 +701,7 @@ export function createState(hooks: ControllerHooks): ControllerState {
     tool: 'brush',
     palette: { ...DEFAULT_STYLE, color: offered.colors[0] ?? DEFAULT_STYLE.color },
     offered,
+    groundDefault: groundOf(hooks.ground),
     seq: 0,
     frameSeq: 0,
     provisionalFrames: new Set<string>(),

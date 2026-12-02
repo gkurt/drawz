@@ -18,6 +18,7 @@
 // oxlint-disable-next-line typescript/triple-slash-reference -- the only way a consumer's checker sees the ambient `?url` module
 /// <reference path="./wasm-url.d.ts" />
 import {
+  type Ground,
   type ImageCache,
   type ImageGeometry,
   LiveHandoff,
@@ -37,7 +38,7 @@ import {
 /** `wasm/src/lib.rs`'s `InkCanvas`, as the bindings build it. */
 interface InkCanvas {
   /** {@link PAINTED_WHOLE} and {@link PAINTED_READ_BACKDROP}, as bits. */
-  paint_scene(ctx: Context, viewport: Float64Array, clips: string | null, mosaic: number, hooks: Hooks): number;
+  paint_scene(ctx: Context, viewport: Float64Array, clips: string | null, mosaic: number, hooks: Hooks, ground: string | null): number;
   paint_live(ctx: Context, viewport: Float64Array, mosaic: number, hooks: Hooks): void;
   update_scene(handoff: string): void;
   update_live(frame: string): void;
@@ -61,6 +62,7 @@ interface Hooks {
   picture(key: string): CanvasImageSource | null;
   backdrop(ctx: Context): boolean;
   pointer(ctx: Context, index: number): boolean;
+  pattern(ctx: Context, name: string): boolean;
 }
 
 /** `wasm/src/lib.rs`'s bits of how a scene paint went. */
@@ -119,6 +121,27 @@ let pagePointers: PagePointerPainter | null = null;
 /** Paint live pointers the module leaves with `paint` from now on, or with nothing again. */
 export function setPointerPainter(paint: PagePointerPainter | null): void {
   pagePointers = paint;
+}
+
+/**
+ * Rules a ground pattern the module does not draw, in the page, under every mark: in the
+ * drawing's own units through `v`, so it pans and zooms with the ink.
+ */
+export type GroundPatternPainter = (ctx: CanvasRenderingContext2D, ground: Ground, v: Viewport) => void;
+
+const groundPainters = new Map<string, GroundPatternPainter>();
+
+/** Paint the ground pattern `name` with `paint` from now on, or no longer. A surface showing
+ *  it paints again on its next change. */
+export function setGroundPainter(name: string, paint: GroundPatternPainter | null): void {
+  if (paint) groundPainters.set(name, paint);
+  else groundPainters.delete(name);
+}
+
+/** The ground as the module reads it, or `null` for none to paint. */
+function groundOfPaint(ground: Ground | null | undefined): string | null {
+  if (!ground || (ground.color === null && ground.pattern === 'none' && ground.sheet === null)) return null;
+  return JSON.stringify(ground);
 }
 
 /** The last paint each context asked for before the module was there, made once it is. */
@@ -194,13 +217,21 @@ export function drawScene(
   images?: ImageCache,
   mosaic?: MosaicSource,
   clipOf?: (shape: Shape) => ShapeClip | null,
+  ground?: Ground | null,
 ): void {
-  const painter = painterFor(ctx, () => drawScene(ctx, v, shapes, images, mosaic, clipOf));
+  const painter = painterFor(ctx, () => drawScene(ctx, v, shapes, images, mosaic, clipOf, ground));
   if (!painter) return;
   const change = painter.scene.next(shapes);
   if (change) painter.ink.update_scene(JSON.stringify(change));
   painter.kept = null;
-  painter.ink.paint_scene(ctx, new Float64Array(v), clipsOf(shapes, clipOf), mosaicOf(mosaic), hooks(ctx, shapes, images, mosaic, v, null));
+  painter.ink.paint_scene(
+    ctx,
+    new Float64Array(v),
+    clipsOf(shapes, clipOf),
+    mosaicOf(mosaic),
+    hooks(ctx, shapes, images, mosaic, v, null, ground ?? null),
+    groundOfPaint(ground),
+  );
 }
 
 /** A rectangle of the page's clip, in the coordinates the context draws in. */
@@ -231,8 +262,9 @@ export function keepScene(
   mosaic?: MosaicSource,
   clipOf?: (shape: Shape) => ShapeClip | null,
   clip?: readonly PageClip[] | null,
+  ground?: Ground | null,
 ): void {
-  const painter = painterFor(ctx, () => keepScene(ctx, v, shapes, images, mosaic, clipOf, clip));
+  const painter = painterFor(ctx, () => keepScene(ctx, v, shapes, images, mosaic, clipOf, clip, ground));
   if (!painter) return;
   const change = painter.scene.next(shapes);
   if (change) painter.ink.update_scene(JSON.stringify(change));
@@ -245,6 +277,7 @@ export function keepScene(
     clips,
     clip ?? null,
     mosaicOf(mosaic),
+    groundOfPaint(ground),
   ]);
   const pictures = picturesOf(shapes);
   const kept = painter.kept;
@@ -259,7 +292,8 @@ export function keepScene(
     return;
 
   const asked = new Map<string, CanvasImageSource | null>();
-  const answers = hooks(ctx, shapes, images, mosaic, v, null, pictures, asked);
+  const answers = hooks(ctx, shapes, images, mosaic, v, null, ground ?? null, pictures, asked);
+  const paintedGround = groundOfPaint(ground);
   let painted: number;
   if (clip) {
     ctx.save();
@@ -270,10 +304,10 @@ export function keepScene(
     ctx.beginPath();
     for (const r of clip) ctx.rect(r.x, r.y, r.w, r.h);
     ctx.clip();
-    painted = painter.ink.paint_scene(ctx, new Float64Array(v), clips, mosaicOf(mosaic), answers);
+    painted = painter.ink.paint_scene(ctx, new Float64Array(v), clips, mosaicOf(mosaic), answers, paintedGround);
     ctx.restore();
   } else {
-    painted = painter.ink.paint_scene(ctx, new Float64Array(v), clips, mosaicOf(mosaic), answers);
+    painted = painter.ink.paint_scene(ctx, new Float64Array(v), clips, mosaicOf(mosaic), answers, paintedGround);
   }
   // A backdrop that says when it changed is trusted to: what was painted from it is kept until
   // it does, and the page then calls `forgetScene`.
@@ -334,7 +368,7 @@ export function drawLive(ctx: CanvasRenderingContext2D, v: Viewport, live: LiveL
   if (!painter) return;
   painter.ink.update_live(JSON.stringify(painter.live.next(live)));
   const drafts = [...(live.draft ? [live.draft] : []), ...(live.drafts ?? []), ...(live.crop ? [live.crop.picture] : [])];
-  painter.ink.paint_live(ctx, new Float64Array(v), mosaicOf(mosaic), hooks(ctx, drafts, images, mosaic, v, live));
+  painter.ink.paint_live(ctx, new Float64Array(v), mosaicOf(mosaic), hooks(ctx, drafts, images, mosaic, v, live, null));
 }
 
 /** Where a context's canvas sits on the page, or null for one that is not on a page. */
@@ -360,6 +394,7 @@ function hooks(
   mosaic: MosaicSource,
   v: Viewport,
   live: LiveLayer | null,
+  ground: Ground | null,
   pictures = picturesOf(shapes),
   asked?: Map<string, CanvasImageSource | null>,
 ): Hooks {
@@ -376,6 +411,16 @@ function hooks(
       if (typeof mosaic !== 'object') return false;
       try {
         return mosaic.paint(ctx as CanvasRenderingContext2D, pageBoxOf(page));
+      } catch {
+        return false;
+      }
+    },
+    pattern(ctx, name) {
+      const paint = groundPainters.get(name);
+      if (!paint || !ground) return false;
+      try {
+        paint(ctx as CanvasRenderingContext2D, ground, v);
+        return true;
       } catch {
         return false;
       }

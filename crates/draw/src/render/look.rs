@@ -50,7 +50,11 @@ fn hex_rgb(hex: &str) -> Option<(f64, f64, f64)> {
     if digits.len() != 6 {
         return None;
     }
-    let channel = |i: usize| u8::from_str_radix(digits.get(i..i + 2)?, 16).ok().map(f64::from);
+    let channel = |i: usize| {
+        u8::from_str_radix(digits.get(i..i + 2)?, 16)
+            .ok()
+            .map(f64::from)
+    };
     Some((channel(0)?, channel(2)?, channel(4)?))
 }
 

@@ -1,5 +1,6 @@
 import type { Stamp } from '#src/model/clock.ts';
 import type { ReferenceFrameFields } from '#src/model/frames.ts';
+import type { GroundFields } from '#src/model/ground.ts';
 import type { CounterGeometry, NoteGeometry, Point, Shape, ShapeFields } from '#src/model/shapes.ts';
 import type { ThreadFields } from '#src/model/threads.ts';
 import { hitTest } from '#src/render/geometry.ts';
@@ -71,6 +72,8 @@ function patchPut(patch: FieldPatch, stamp: Stamp, fields: Record<string, unknow
       return { kind: 'frame', id: patch.id, stamp, fields: fields };
     case 'thread':
       return { kind: 'thread', id: patch.id, stamp, fields: fields };
+    case 'ground':
+      return { kind: 'ground', id: patch.id, stamp, fields: fields };
     case 'shape':
     case undefined:
     default:
@@ -136,6 +139,8 @@ function stampNow(ctl: ControllerState, patch: FieldPatch, key: string): Stamp |
       return ctl.scene.frameStampOf(patch.id, key as keyof ReferenceFrameFields);
     case 'thread':
       return ctl.scene.threadStampOf(patch.id, key as keyof ThreadFields);
+    case 'ground':
+      return ctl.scene.groundStampOf(key as keyof GroundFields);
     case 'shape':
     case undefined:
     default:

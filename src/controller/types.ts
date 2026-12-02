@@ -1,4 +1,5 @@
 import type { FrameRect, FrameTarget } from '#src/model/frames.ts';
+import type { GroundFields } from '#src/model/ground.ts';
 import type { TextRun } from '#src/model/highlight.ts';
 import type { Palette } from '#src/model/palette.ts';
 import type { Bounds, MosaicEffect, Point, Shape } from '#src/model/shapes.ts';
@@ -16,6 +17,10 @@ export interface ControllerHooks {
   /** The colours this drawing offers, over the defaults; the first ink is the one it starts
    *  with. Read by every chrome through {@link Controller.palette}. */
   palette?: Partial<Palette>;
+  /** The ground a drawing is made on until someone chooses another: a blank canvas passes a
+   *  colour (and a pattern, a sheet); absent, none, and the ink lies over whatever the page
+   *  shows. Not stored, so peers of one app agree on it without a write. */
+  ground?: GroundFields;
   /** The surface puts the selection's actions in a bar of its own beside the frame, so the
    *  frame carries no delete handle. */
   selectionBar?: boolean;

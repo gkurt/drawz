@@ -116,6 +116,17 @@ export {
 export { GridReveal, type GridScope } from './render/grid.ts';
 export { LiveHandoff, SceneHandoff, type Handoff, type LiveFrame, type PointerPatch, type ShapePatch } from './render/handoff.ts';
 export {
+  GROUND_PATTERNS,
+  GROUND_SPACINGS,
+  type Ground,
+  type GroundFields,
+  type GroundPattern,
+  groundIsOpaque,
+  groundOf,
+  NO_GROUND,
+  type SheetSize,
+} from './model/ground.ts';
+export {
   BACKGROUNDS,
   BONE,
   COLORS,

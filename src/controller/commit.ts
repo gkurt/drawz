@@ -9,6 +9,7 @@ import { isShapePut, type OpBatch, type PutOp } from '#src/sync/ops.ts';
 import { writes } from '#src/tools/tools.ts';
 import { attachDraft, beginAttachSession, endAttachSession, noteRun, runHomeOps } from './attach.ts';
 import { normalizeAnchors } from './frames.ts';
+import { loadGroundOps } from './ground.ts';
 import { record } from './history.ts';
 import { cancelStroke } from './pointer.ts';
 import { setSelection } from './select.ts';
@@ -79,6 +80,7 @@ export function loadDocument(ctl: ControllerState, doc: SceneDocument): void {
   for (const shape of [...ctl.scene.shapes(), ...ctl.scene.notes()]) if (!kept.has(shape.id)) batch.push(deletePut(ctl, shape.id, true));
 
   batch.push(...loadThreadOps(ctl, doc));
+  batch.push(...loadGroundOps(ctl, doc));
 
   ctl.undoStack = [];
   ctl.redoStack = [];

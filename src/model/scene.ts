@@ -33,6 +33,7 @@ import {
   sameTarget,
   type TransformInheritance,
 } from './frames.ts';
+import { GROUND_FIELD_KEYS, GROUND_ID, type GroundFields } from './ground.ts';
 import { apply, equals as transformsEqual, invert, multiply } from './matrix.ts';
 import {
   BARE_MARKERS,
@@ -53,6 +54,7 @@ import {
   type Transform,
 } from './shapes.ts';
 import {
+  type CommentRecordSnapshot,
   liveThreads,
   MESSAGE_FIELD_KEYS,
   type MessageFields,
@@ -111,6 +113,14 @@ export interface FrameRecordSnapshot {
   stamps: { [K in keyof ReferenceFrameFields]?: Stamp };
 }
 
+/** The ground's record with its per-field stamps. Its `color` and `sheet` may be `null`:
+ *  none, chosen. */
+export interface GroundRecordSnapshot {
+  id: string;
+  fields: GroundFields;
+  stamps: { [K in keyof GroundFields]?: Stamp };
+}
+
 /** The whole document, tombstones included, with stamps. */
 export interface SceneSnapshot {
   shapes: ShapeRecordSnapshot[];
@@ -118,6 +128,8 @@ export interface SceneSnapshot {
   /** Absent in a snapshot from before comment threads, as none. */
   threads?: ThreadRecordSnapshot[];
   messages?: MessageRecordSnapshot[];
+  /** Absent where nobody chose a ground. */
+  ground?: GroundRecordSnapshot;
 }
 
 /** Where a record hangs: a live frame, and which of its pose components it inherits. */
@@ -165,6 +177,7 @@ export class Scene {
   private frameRecords = new Map<string, FrameRecord>();
   private threadRecords = new RecordMap<ThreadFields>(THREAD_FIELD_KEYS);
   private messageRecords = new RecordMap<MessageFields>(MESSAGE_FIELD_KEYS);
+  private groundRecord = new RecordMap<GroundFields>(GROUND_FIELD_KEYS);
   /** The threads as stored, worked out again after any thread or message put. */
   private threadList: Thread[] | null = null;
   /** {@link threads}: {@link threadList} with each one placed where its note stands, worked
@@ -190,6 +203,9 @@ export class Scene {
         return this.noteThreads(this.threadRecords.apply(op.id, op.stamp, op.fields));
       case 'message':
         return this.noteThreads(this.messageRecords.apply(op.id, op.stamp, op.fields));
+      case 'ground':
+        // One ground: a put under another id is no ground of this drawing.
+        return op.id === GROUND_ID && this.groundRecord.apply(op.id, op.stamp, op.fields);
       case undefined:
       case 'shape':
         return this.applyShapePut(op);
@@ -255,6 +271,15 @@ export class Scene {
 
   threadStampOf(id: string, key: keyof ThreadFields): Stamp | undefined {
     return this.threadRecords.stampOf(id, key);
+  }
+
+  /** The ground's stored fields, or `undefined` where nobody chose one. */
+  groundFields(): GroundFields | undefined {
+    return this.groundRecord.get(GROUND_ID)?.fields;
+  }
+
+  groundStampOf(key: keyof GroundFields): Stamp | undefined {
+    return this.groundRecord.stampOf(GROUND_ID, key);
   }
 
   private applyShapePut(op: ShapePutOp): boolean {
@@ -813,12 +838,14 @@ export class Scene {
     }
     const threadOps: PutOp[] = this.threadRecords.fieldPuts().map(([id, stamp, fields]) => ({ kind: 'thread', id, stamp, fields }));
     const messageOps: PutOp[] = this.messageRecords.fieldPuts().map(([id, stamp, fields]) => ({ kind: 'message', id, stamp, fields }));
+    const groundOps: PutOp[] = this.groundRecord.fieldPuts().map(([id, stamp, fields]) => ({ kind: 'ground', id, stamp, fields }));
     // Deterministic order: kind, id, stamp. Frames lead so a joiner has every parent first.
     shapeOps.sort(byIdThenStamp);
     frameOps.sort(byIdThenStamp);
     threadOps.sort(byIdThenStamp);
     messageOps.sort(byIdThenStamp);
-    return [...frameOps, ...shapeOps, ...threadOps, ...messageOps];
+    groundOps.sort(byIdThenStamp);
+    return [...groundOps, ...frameOps, ...shapeOps, ...threadOps, ...messageOps];
   }
 
   /** Every shape record with its per-field stamps, tombstones included, ordered by id: the
@@ -838,11 +865,13 @@ export class Scene {
 
     shapes.sort(byId);
     frames.sort(byId);
+    const ground = this.groundRecord.snapshot()[0] as GroundRecordSnapshot | undefined;
     return {
       shapes,
       frames,
       threads: this.threadRecords.snapshot(),
       messages: this.messageRecords.snapshot(),
+      ...(ground ? { ground } : {}),
     };
   }
 
@@ -866,6 +895,9 @@ export class Scene {
     }
     this.threadRecords.restore(snapshot.threads ?? []);
     this.messageRecords.restore(snapshot.messages ?? []);
+    // Its `null`s are values, which the record map's type does not admit but stores as any other.
+    const ground = snapshot.ground && ({ ...snapshot.ground, id: GROUND_ID } as CommentRecordSnapshot<GroundFields>);
+    this.groundRecord.restore(ground ? [ground] : []);
   }
 
   /** Drop every record (a local reset, not a synced clear). */
@@ -874,6 +906,7 @@ export class Scene {
     this.frameRecords.clear();
     this.threadRecords.clear();
     this.messageRecords.clear();
+    this.groundRecord.clear();
     this.threadList = null;
     this.threadView = null;
     this.livePoses.clear();
