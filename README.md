@@ -131,10 +131,13 @@ surface.camera?.fit();
   `dots`, `grid`, `graph`, `lines`, `isometric`), its spacing in page units, and an optional
   sheet. It is part of the drawing: it syncs to peers, undoes, and saves with the document.
   `ControllerHooks.ground` is the default until someone chooses another.
-- **The renderer paints it** under the first mark, natively too, so a mosaic over it reads it.
-  The pattern is ruled in page units, so it pans and zooms with the ink, fades out where it is
-  too fine to read, and is drawn dark on a light ground and light on a dark one. A pattern of
-  the app's own is `setGroundPainter(name, paint)` (`drawzee/web`).
+- **The renderer paints it** behind the marks, natively too. Only the colour is part of the
+  picture: a mosaic or a lens over it shows the colour and the ink. The pattern and the sheet's
+  outline are guides for drawing, never read by a mosaic, and left out of a picture made to keep
+  (`drawScene(..., ground, false)`, `GroundPaint.guides`). The pattern is ruled in page units, so
+  it pans and zooms with the ink, fades out where it is too fine to read, and is drawn dark on a
+  light ground and light on a dark one. A pattern of the app's own is
+  `setGroundPainter(name, paint)` (`drawzee/web`).
 - **The sheet** stands in the ground as an outline: the size the canvas suggests, what the
   camera opens on and fits, and what `controller.extent()` answers (else the marks' box).
 - **The camera** (`SurfaceOptions.camera`) pans with the wheel, a drag with Space held or the

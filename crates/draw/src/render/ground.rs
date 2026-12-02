@@ -1,6 +1,7 @@
-//! `model/ground.ts`: what a drawing is made on, painted under its first mark. The colour
-//! runs under the whole view, the pattern is ruled in the drawing's own units (so it pans
-//! and zooms with the ink), and a sheet stands in it as an outline.
+//! `model/ground.ts`: what a drawing is made on, painted behind its marks. The colour runs
+//! under the whole view and is part of the picture; the pattern, ruled in the drawing's own
+//! units so it pans and zooms with the ink, and the sheet's outline are guides for drawing,
+//! which no mosaic, lens or export sees.
 
 use serde::Deserialize;
 
@@ -36,42 +37,55 @@ const MARKS_MAX: f64 = 60_000.0;
 /// A graph's heavier line, every this many.
 const GRAPH_MAJOR: i64 = 5;
 
-/// Paint `ground` under everything else: the colour over the whole canvas, then the pattern,
-/// then the sheet's outline. `custom` paints a pattern only the page knows.
-pub fn draw_ground(
-    ctx: &mut Canvas2d,
-    v: &Viewport,
-    ground: &Ground,
-    custom: Option<GroundPainter>,
-) {
+/// A ground to paint, and how: `guides` are its pattern and its sheet's outline, which help
+/// the user draw and are no part of the picture (an export leaves them out); `custom` paints a
+/// pattern only the page knows.
+pub struct GroundPaint<'a> {
+    pub ground: &'a Ground,
+    pub guides: bool,
+    pub custom: Option<GroundPainter<'a>>,
+}
+
+/// Paint `paint` behind everything already on the canvas: the sheet's outline, then the
+/// pattern, then the colour. Behind rather than first, so the marks are painted, and read back
+/// by a mosaic or a lens, with none of the ground under them.
+pub fn draw_ground(ctx: &mut Canvas2d, v: &Viewport, paint: GroundPaint) {
+    let GroundPaint {
+        ground,
+        guides,
+        custom,
+    } = paint;
     let view = visible(ctx);
-    ctx.save();
-    if let Some(color) = &ground.color {
-        ctx.set_fill_color(color);
-        ctx.fill_rect(view.0, view.1, view.2 - view.0, view.3 - view.1);
-    }
     let ink = Ink::over(ground.color.as_deref());
-    match ground.pattern.as_str() {
-        "none" | "" => {}
-        "dots" => dots(ctx, v, view, ground.spacing, &ink, false),
-        "isometric" => dots(ctx, v, view, ground.spacing, &ink, true),
-        "grid" => lines(ctx, v, view, ground.spacing, &ink, Rule::Grid),
-        "graph" => lines(ctx, v, view, ground.spacing, &ink, Rule::Graph),
-        "lines" => lines(ctx, v, view, ground.spacing, &ink, Rule::Lines),
-        other => {
-            if let Some(paint) = custom {
-                ctx.save();
-                paint(ctx, other);
-                ctx.restore();
+    ctx.save();
+    ctx.set_composite("destination-over");
+    if guides {
+        if let Some(sheet) = ground.sheet {
+            let (x0, y0) = apply(v, 0.0, 0.0);
+            let s = viewport_scale(v);
+            ctx.set_line_width(1.0);
+            ctx.set_stroke_rgba(ink.rgb.0, ink.rgb.1, ink.rgb.2, ink.sheet);
+            ctx.stroke_rect(x0, y0, sheet.w * s, sheet.h * s);
+        }
+        match ground.pattern.as_str() {
+            "none" | "" => {}
+            "dots" => dots(ctx, v, view, ground.spacing, &ink, false),
+            "isometric" => dots(ctx, v, view, ground.spacing, &ink, true),
+            "grid" => lines(ctx, v, view, ground.spacing, &ink, Rule::Grid),
+            "graph" => lines(ctx, v, view, ground.spacing, &ink, Rule::Graph),
+            "lines" => lines(ctx, v, view, ground.spacing, &ink, Rule::Lines),
+            other => {
+                if let Some(paint) = custom {
+                    ctx.save();
+                    paint(ctx, other);
+                    ctx.restore();
+                }
             }
         }
     }
-    if let Some(sheet) = ground.sheet {
-        let (x0, y0) = apply(v, 0.0, 0.0);
-        let s = viewport_scale(v);
-        ctx.set_line_width(1.0);
-        ctx.set_stroke_rgba(ink.rgb.0, ink.rgb.1, ink.rgb.2, ink.sheet);
-        ctx.stroke_rect(x0, y0, sheet.w * s, sheet.h * s);
+    if let Some(color) = &ground.color {
+        ctx.set_fill_color(color);
+        ctx.fill_rect(view.0, view.1, view.2 - view.0, view.3 - view.1);
     }
     ctx.restore();
 }

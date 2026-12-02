@@ -4,6 +4,10 @@
  * and, optionally, a sheet: the size a new canvas suggests and an export takes, standing in a
  * ground that runs on past it.
  *
+ * Only the colour is part of the picture. The pattern and the sheet's outline are guides for
+ * drawing: painted on screen behind the marks, never read by a mosaic or a lens, and left out
+ * of a picture made to keep.
+ *
  * One record (`kind: 'ground'`), merged per field like every other, so a peer who changes the
  * paper changes it for everyone, an undo takes it back, and a saved drawing keeps it.
  */

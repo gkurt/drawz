@@ -13,7 +13,7 @@ use std::cell::Cell;
 use std::collections::HashMap;
 
 use drawzee::model::shapes::{Geometry, Shape};
-use drawzee::render::ground::{Ground, GroundPainter};
+use drawzee::render::ground::{Ground, GroundPaint, GroundPainter};
 use drawzee::render::handoff::{HandedLive, HandedScene, Handoff, LiveFrame};
 use drawzee::render::look::{set_look as use_look, Look};
 use drawzee::render::mosaic::{Backdrop, MosaicScratch, MosaicSource};
@@ -137,7 +137,8 @@ impl InkCanvas {
     /// cleared within whatever clip the page set, and drawn under the transform it set. `viewport` maps
     /// logical space onto that; `clips` is a JSON map of shape id to the rects that shape may
     /// paint in, for the shapes that have one; `ground` the JSON of what it is all made on,
-    /// or none. How the paint went, `draw_scene`'s answer as bits: [`PAINTED_WHOLE`] and
+    /// or none, and `guides` whether its pattern and sheet outline are drawn (on screen, not in
+    /// a picture). How the paint went, `draw_scene`'s answer as bits: [`PAINTED_WHOLE`] and
     /// [`PAINTED_READ_BACKDROP`].
     pub fn paint_scene(
         &mut self,
@@ -147,6 +148,7 @@ impl InkCanvas {
         mosaic: u8,
         hooks: &Hooks,
         ground: Option<String>,
+        guides: bool,
     ) -> Result<u8, JsError> {
         let v = matrix(viewport)?;
         let ground: Option<Ground> = ground.map(|g| serde_json::from_str(&g)).transpose()?;
@@ -167,9 +169,11 @@ impl InkCanvas {
             source,
             Some(&clip_of),
             Some(&mut self.scratch),
-            ground
-                .as_ref()
-                .map(|g| (g, Some(&mut pattern as GroundPainter))),
+            ground.as_ref().map(|g| GroundPaint {
+                ground: g,
+                guides,
+                custom: Some(&mut pattern as GroundPainter),
+            }),
         );
         Ok(u8::from(painted.whole) * PAINTED_WHOLE
             + u8::from(painted.read_backdrop) * PAINTED_READ_BACKDROP)

@@ -3,6 +3,7 @@
 //! picture painted and veiled. The pictures themselves are held to `golden.rs`.
 
 use super::*;
+use crate::render::ground::{Ground, GroundPaint};
 use crate::render::viewport::viewport_for_rect;
 
 thread_local! {
@@ -477,5 +478,56 @@ fn a_pointer_is_its_painters_and_the_plain_dot_where_the_painter_declines() {
     assert!(
         painted[(y * 600 + x) * 4 + 3] != 0,
         "a declined one is the dot"
+    );
+}
+
+#[test]
+fn a_mosaic_over_a_ruled_ground_shows_its_colour_and_none_of_its_guides() {
+    let mosaic: Shape = serde_json::from_value(serde_json::json!({
+        "id": "m", "type": "mosaic", "transform": [1, 0, 0, 1, 300, 300], "geometry": { "w": 200, "h": 200 },
+        "style": { "color": "#C8102E", "size": 4, "mosaic": { "effect": "mosaic", "strength": 4 } },
+        "z": "a0", "parentId": null,
+        "transformInheritance": { "translate": true, "rotate": true, "scale": true },
+        "deleted": false
+    }))
+    .expect("a mosaic");
+    let ground = Ground {
+        color: Some("#ffffff".into()),
+        pattern: "grid".into(),
+        spacing: 20.0,
+        sheet: None,
+    };
+    let paint = |guides: bool| {
+        let mut ctx = Canvas2d::new(600, 600);
+        draw_scene(
+            &mut ctx,
+            &viewport_for_rect(0.0, 0.0, 1000.0),
+            std::slice::from_ref(&mosaic),
+            None,
+            MosaicSource::Neutral,
+            None,
+            None,
+            Some(GroundPaint {
+                ground: &ground,
+                guides,
+                custom: None,
+            }),
+        );
+        ctx.pixels_premul()
+    };
+    let px = paint(true);
+    let white = |x: usize, y: usize| at(&px, 600, x, y).iter().all(|&c| c == 255);
+    assert!(
+        (0..600).any(|x| !white(x, 100)),
+        "the grid is ruled where nothing covers it"
+    );
+    assert!(
+        (320..380).all(|x| (320..380).all(|y| white(x, y))),
+        "the mosaic is the ground's colour, with no line of the grid in it"
+    );
+    let bare = paint(false);
+    assert!(
+        bare.iter().all(|&c| c == 255),
+        "without guides, the picture is the colour alone"
     );
 }

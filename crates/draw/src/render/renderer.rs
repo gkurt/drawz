@@ -31,7 +31,7 @@ use crate::render::geometry::{
     page_segment, picture_layout, scale_free, segment_is_degenerate, segment_mid_heading,
     segment_midpoint, segment_outward, End, PageSegment,
 };
-use crate::render::ground::{draw_ground, Ground, GroundPainter};
+use crate::render::ground::{draw_ground, GroundPaint};
 use crate::render::look::look;
 use crate::render::measure::{
     align_indent, baseline_offset, font_size_of, line_runs, line_width, text_font, text_layout,
@@ -154,7 +154,7 @@ pub fn draw_scene<'a>(
     mosaic: MosaicSource<'a>,
     clip_of: Option<ClipOf>,
     scratch: Option<&'a mut MosaicScratch>,
-    ground: Option<(&Ground, Option<GroundPainter>)>,
+    ground: Option<GroundPaint>,
 ) -> Painted {
     let mut pass = MosaicPass::new(mosaic, scratch);
     let whole = painted_whole(&mut images, |images| {
@@ -188,15 +188,14 @@ fn paint_scene(
     images: &mut Option<Pictures>,
     pass: &mut MosaicPass,
     clip_of: Option<ClipOf>,
-    ground: Option<(&Ground, Option<GroundPainter>)>,
+    ground: Option<GroundPaint>,
 ) {
     let (x, y, w, h) = ctx.extent();
     ctx.clear_rect(x, y, w, h);
-    // A ground is ink under every mark: a mosaic over it reads the canvas back.
-    let grounded = ground.is_some();
-    if let Some((ground, custom)) = ground {
-        draw_ground(ctx, v, ground, custom);
-    }
+    // The ground's colour is part of the picture, but it goes under the marks only once they
+    // are all painted (behind them): what a mosaic or a lens reads back off the canvas is the
+    // ink alone, and it lays the colour under that itself, never the pattern's guides.
+    pass.paper = ground.as_ref().and_then(|g| g.ground.color.clone());
     // Every spotlight opens the one dim, painted where the first of them falls in the order.
     let spots: Vec<&Shape> = shapes
         .iter()
@@ -223,7 +222,6 @@ fn paint_scene(
         if matches!(shape.kind, ShapeType::Mosaic | ShapeType::Magnifier) {
             // A lens reads from a point away from its own box, so any ink at all may be it.
             pass.ink_under = dimmed
-                || grounded
                 || match shape.kind {
                     ShapeType::Mosaic => {
                         let b = reach(shape);
@@ -252,6 +250,9 @@ fn paint_scene(
         ctx.clip(None);
         draw_shape(ctx, v, shape, pass, images);
         ctx.restore();
+    }
+    if let Some(ground) = ground {
+        draw_ground(ctx, v, ground);
     }
 }
 

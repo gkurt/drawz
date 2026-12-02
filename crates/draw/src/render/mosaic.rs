@@ -107,6 +107,9 @@ pub struct MosaicPass<'a> {
     /// Whether ink painted before the next mosaic or lens may lie under it, so the canvas has
     /// to be read back for it. Set by whoever paints in order.
     pub ink_under: bool,
+    /// The drawing's ground colour, laid under the ink a mosaic reads: part of the picture,
+    /// painted behind the marks only after them (`render/ground.rs`).
+    pub paper: Option<String>,
 }
 
 /// How one mosaic's blocks are laid: where they are read from and how coarse, in device pixels.
@@ -139,6 +142,7 @@ impl<'a> MosaicPass<'a> {
             lores,
             holes,
             ink_under: false,
+            paper: None,
         }
     }
 
@@ -462,7 +466,10 @@ impl<'a> MosaicPass<'a> {
     /// ground with no ink under it.
     fn under(&mut self, ctx: &mut Canvas2d, user: Transform, area: Area, ground: Ground) -> bool {
         let [x, y, w, h] = area;
-        if !positive(w) || !positive(h) || (ground == Ground::Clear && !self.ink_under) {
+        if !positive(w)
+            || !positive(h)
+            || (ground == Ground::Clear && !self.ink_under && self.paper.is_none())
+        {
             return false;
         }
         let mut region = sized(self.region.take(), w as i32, h as i32);
@@ -479,6 +486,10 @@ impl<'a> MosaicPass<'a> {
                     .snapshot();
                 region.draw_image(&image, x, y, w, h, 0.0, 0.0, w, h);
             }
+        }
+        if let Some(paper) = &self.paper {
+            region.set_fill_color(paper);
+            region.fill_rect(0.0, 0.0, w, h);
         }
         if self.ink_under {
             // A raster kept round its drawing space starts at its extent, not at zero. Let go

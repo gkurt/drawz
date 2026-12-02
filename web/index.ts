@@ -38,7 +38,15 @@ import {
 /** `wasm/src/lib.rs`'s `InkCanvas`, as the bindings build it. */
 interface InkCanvas {
   /** {@link PAINTED_WHOLE} and {@link PAINTED_READ_BACKDROP}, as bits. */
-  paint_scene(ctx: Context, viewport: Float64Array, clips: string | null, mosaic: number, hooks: Hooks, ground: string | null): number;
+  paint_scene(
+    ctx: Context,
+    viewport: Float64Array,
+    clips: string | null,
+    mosaic: number,
+    hooks: Hooks,
+    ground: string | null,
+    guides: boolean,
+  ): number;
   paint_live(ctx: Context, viewport: Float64Array, mosaic: number, hooks: Hooks): void;
   update_scene(handoff: string): void;
   update_live(frame: string): void;
@@ -124,8 +132,10 @@ export function setPointerPainter(paint: PagePointerPainter | null): void {
 }
 
 /**
- * Rules a ground pattern the module does not draw, in the page, under every mark: in the
- * drawing's own units through `v`, so it pans and zooms with the ink.
+ * Rules a ground pattern the module does not draw, in the page: in the drawing's own units
+ * through `v`, so it pans and zooms with the ink. Drawn behind the marks once they are painted
+ * (the context's composite is `destination-over`), and only where guides are shown: a pattern
+ * helps the user draw and is no part of the picture.
  */
 export type GroundPatternPainter = (ctx: CanvasRenderingContext2D, ground: Ground, v: Viewport) => void;
 
@@ -208,7 +218,8 @@ function painterFor(ctx: Context, paint: () => void): Painter | null {
  *
  * `mosaic` is the backdrop to pixelate, or {@link MOSAIC_PUNCH}; omitted, mosaics paint a
  * neutral block. `clipOf` says a shape's target is partly hidden, so ink attached to a window
- * obeys that window's occlusion.
+ * obeys that window's occlusion. `ground` is painted behind the marks: its colour always, its
+ * pattern and sheet outline only with `guides`, which a picture made to keep leaves off.
  */
 export function drawScene(
   ctx: CanvasRenderingContext2D,
@@ -218,8 +229,9 @@ export function drawScene(
   mosaic?: MosaicSource,
   clipOf?: (shape: Shape) => ShapeClip | null,
   ground?: Ground | null,
+  guides = true,
 ): void {
-  const painter = painterFor(ctx, () => drawScene(ctx, v, shapes, images, mosaic, clipOf, ground));
+  const painter = painterFor(ctx, () => drawScene(ctx, v, shapes, images, mosaic, clipOf, ground, guides));
   if (!painter) return;
   const change = painter.scene.next(shapes);
   if (change) painter.ink.update_scene(JSON.stringify(change));
@@ -231,6 +243,7 @@ export function drawScene(
     mosaicOf(mosaic),
     hooks(ctx, shapes, images, mosaic, v, null, ground ?? null),
     groundOfPaint(ground),
+    guides,
   );
 }
 
@@ -263,8 +276,9 @@ export function keepScene(
   clipOf?: (shape: Shape) => ShapeClip | null,
   clip?: readonly PageClip[] | null,
   ground?: Ground | null,
+  guides = true,
 ): void {
-  const painter = painterFor(ctx, () => keepScene(ctx, v, shapes, images, mosaic, clipOf, clip, ground));
+  const painter = painterFor(ctx, () => keepScene(ctx, v, shapes, images, mosaic, clipOf, clip, ground, guides));
   if (!painter) return;
   const change = painter.scene.next(shapes);
   if (change) painter.ink.update_scene(JSON.stringify(change));
@@ -278,6 +292,7 @@ export function keepScene(
     clip ?? null,
     mosaicOf(mosaic),
     groundOfPaint(ground),
+    guides,
   ]);
   const pictures = picturesOf(shapes);
   const kept = painter.kept;
@@ -304,10 +319,10 @@ export function keepScene(
     ctx.beginPath();
     for (const r of clip) ctx.rect(r.x, r.y, r.w, r.h);
     ctx.clip();
-    painted = painter.ink.paint_scene(ctx, new Float64Array(v), clips, mosaicOf(mosaic), answers, paintedGround);
+    painted = painter.ink.paint_scene(ctx, new Float64Array(v), clips, mosaicOf(mosaic), answers, paintedGround, guides);
     ctx.restore();
   } else {
-    painted = painter.ink.paint_scene(ctx, new Float64Array(v), clips, mosaicOf(mosaic), answers, paintedGround);
+    painted = painter.ink.paint_scene(ctx, new Float64Array(v), clips, mosaicOf(mosaic), answers, paintedGround, guides);
   }
   // A backdrop that says when it changed is trusted to: what was painted from it is kept until
   // it does, and the page then calls `forgetScene`.
