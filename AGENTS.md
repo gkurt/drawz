@@ -61,8 +61,9 @@ never npm or pnpm. `cargo fmt` formats the Rust.
   `registry.json`), and `@/lib/utils` for `cn`. `examples/shadcn` and `examples/home` map
   both, and their tsconfigs are how they are type checked (`bun run checks` runs them). An
   item sends every change through `drawzee/react/toolbar`, never the controller, so the bars
-  hear it; a page that calls the controller itself refreshes the model. A popover in an item
-  has a backdrop, so the press that closes it never reaches the drawing.
+  hear it; a page that calls the controller itself refreshes the model. A popover of the
+  selection bar closes through `useCloseOnSurfacePress`, so the press that dismisses it never
+  reaches the drawing; never a backdrop, which would block the rest of the app.
 
 ## Code style
 

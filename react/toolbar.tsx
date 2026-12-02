@@ -15,6 +15,7 @@ import {
   type ReactNode,
   use,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -277,10 +278,34 @@ export interface SelectionBarRootProps extends Omit<ComponentProps<typeof Toolba
 }
 
 const SideContext = createContext<'above' | 'below'>('below');
+const SurfaceContext = createContext<Surface | null>(null);
 
 /** Which side of the selection its bar stands on, for a popover to open away from it. */
 export function useSelectionBarSide(): 'above' | 'below' {
   return use(SideContext);
+}
+
+/** While `open`, a press on the selection bar's drawing only calls `setOpen(false)`, so
+ *  dismissing a popover of the bar does not also draw or drop the selection. Presses elsewhere
+ *  on the page go on as they would. `setOpen` should be stable, as a state setter is. */
+export function useCloseOnSurfacePress(open: boolean, setOpen: (open: boolean) => void): void {
+  const surface = use(SurfaceContext);
+  const element = open ? (surface?.element ?? null) : null;
+  // A window listener in capture, the only place that runs before the surface's own.
+  useEffect(
+    function swallowSurfacePress() {
+      if (!element) return undefined;
+      const onDown = (e: PointerEvent) => {
+        if (e.target !== element) return;
+        e.stopPropagation();
+        e.preventDefault();
+        setOpen(false);
+      };
+      window.addEventListener('pointerdown', onDown, true);
+      return () => window.removeEventListener('pointerdown', onDown, true);
+    },
+    [element, setOpen],
+  );
 }
 
 /** A toolbar beside the selection, there only while something is held. */
@@ -298,9 +323,11 @@ function SelectionBarRoot({ surface, gap, inset, style, ...props }: SelectionBar
   const at = useSelectionPlace(surface, size, { gap, inset });
   if (!at || state.actions.length === 0) return null;
   return (
-    <SideContext value={at.side}>
-      <Toolbar.Root ref={measure} data-side={at.side} style={{ position: 'absolute', left: at.left, top: at.top, ...style }} {...props} />
-    </SideContext>
+    <SurfaceContext value={surface}>
+      <SideContext value={at.side}>
+        <Toolbar.Root ref={measure} data-side={at.side} style={{ position: 'absolute', left: at.left, top: at.top, ...style }} {...props} />
+      </SideContext>
+    </SurfaceContext>
   );
 }
 

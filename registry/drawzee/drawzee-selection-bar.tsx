@@ -11,6 +11,7 @@ import {
   SelectionBar,
   type SelectionBarRootProps,
   useActionLabel,
+  useCloseOnSurfacePress,
   useGroupLabel,
   useParam,
   useParamLayout,
@@ -18,7 +19,7 @@ import {
 } from 'drawzee/react/toolbar';
 import type { ParamGroup } from 'drawzee/toolbar';
 import { Ban } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ACTION_ICONS, GroupIcon } from '@/components/drawzee/drawzee-icons';
 import { barClass, buttonClass, Hint, separatorClass } from '@/components/drawzee/drawzee-toolbar';
 import { cn } from '@/lib/utils';
@@ -165,14 +166,14 @@ const popupClass =
 /** A bar button opening a popover of parameters, away from the selection. */
 function ParamPopover({ label, face, children }: { label: string; face: ReactNode; children: ReactNode }) {
   const side = useSelectionBarSide() === 'above' ? 'top' : 'bottom';
+  const [open, setOpen] = useState(false);
+  useCloseOnSurfacePress(open, setOpen);
   return (
-    <Popover.Root>
+    <Popover.Root open={open} onOpenChange={setOpen}>
       <Hint label={label} side={side === 'top' ? 'bottom' : 'top'}>
         <Popover.Trigger render={<SelectionBar.Button aria-label={label} className={buttonClass} />}>{face}</Popover.Trigger>
       </Hint>
       <Popover.Portal>
-        {/* Takes the press that closes the popover, which would otherwise also draw on the canvas under it. */}
-        <Popover.Backdrop className="fixed inset-0 z-50" />
         <Popover.Positioner side={side} sideOffset={8} className="z-50">
           <Popover.Popup className={popupClass}>
             <Popover.Title className="text-xs font-medium">{label}</Popover.Title>

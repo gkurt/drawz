@@ -65,12 +65,12 @@ Three layers, each usable without the next:
   `DrawingToolbar` (`Tool`, `History`, `Swatches`, `Swatch`), `Size`, `SelectionBar`
   (placed beside the selection) and `Param`. Each forwards Base UI's props and says its state
   in data attributes (`data-pressed`, `data-mixed`, `data-side`). `ToolbarProvider` takes
-  the app's words (`labels`); hooks (`useToolbarState`, `useParam`, `useParamLayout`, ...)
-  serve parts the page draws itself.
+  the app's words (`labels`); hooks (`useToolbarState`, `useParam`, `useParamLayout`,
+  `useCloseOnSurfacePress`, ...) serve parts the page draws itself.
 - `registry.json`: shadcn items over those parts, styled with the theme's tokens, which an app
   copies in and edits: `drawzee-toolbar` (`ToolBar`, `StyleBar`), `drawzee-selection-bar`
-  and `drawzee-icons` (Lucide). A press outside an open parameter popover closes it
-  without reaching the drawing.
+  and `drawzee-icons` (Lucide). A press on the drawing while a parameter popover is open
+  only closes it (`useCloseOnSurfacePress`); presses elsewhere on the page are untouched.
 
 ```tsx
 import { ToolbarProvider } from 'drawzee/react/toolbar';
