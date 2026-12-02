@@ -154,6 +154,23 @@ surface.camera?.fit();
 - **`CanvasPicker`** (`drawzee-canvas` in the registry) offers the background from
   `palette.backgrounds`, the patterns drawn small, and three spacings, in the chrome's words.
 
+## A picture to keep
+
+`exportPicture(controller, options)` (`drawzee/web`) is the drawing as a PNG (or `type` and
+`quality` for JPEG and WebP); `renderPicture` is the same as a canvas. Every placed picture and
+the text face arrive before it paints, and the ground's colour is in it, its guides are not.
+
+```ts
+// A blank canvas: its sheet, else its marks with `margin` round them, at `scale` px a unit.
+const png = await exportPicture(controller, { scale: 2 });
+// Over a picture: that picture's size, with it under the ink and under every mosaic.
+const shot = await exportPicture(controller, { size: { width: 2880, height: 1800 }, backdrop });
+```
+
+`region` keeps another part of the page, `pictures` resolves blob pictures at full size, and
+`maxPixels` (4096² by default, iOS Safari's limit) lowers the scale rather than fail.
+`pictureFrame` says what would be kept, and at what scale, before anything is painted.
+
 ## Pointers
 
 The engine keeps every pointer's history (`PointerHistory`) and draws the ones nobody paints as

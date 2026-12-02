@@ -452,3 +452,4 @@ function hooks(
 }
 
 export { inkFrame } from './ink-frame.ts';
+export { exportPicture, pictureFrame, type PictureOptions, type PictureRegion, renderPicture } from './picture.ts';

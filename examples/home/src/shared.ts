@@ -210,3 +210,13 @@ function stable(value: unknown): string {
   }
   return JSON.stringify(value) ?? 'null';
 }
+
+/** Hand `file` to the browser as a download named `name`. */
+export function download(file: Blob, name: string): void {
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}

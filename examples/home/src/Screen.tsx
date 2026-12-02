@@ -14,12 +14,13 @@ import {
   type Viewport,
 } from 'drawzee';
 import { useDrawing } from 'drawzee/react';
-import { Braces, FileOutput, FolderOpen, Save } from 'lucide-react';
+import { exportPicture } from 'drawzee/web';
+import { Braces, FileOutput, FolderOpen, ImageDown, Save } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ToolGroups } from '@/components/drawzee/drawzee-toolbar';
 import { Board, IconButton } from './controls.tsx';
 import { DESK, Desk } from './desk.ts';
-import { setActive, touched } from './shared.ts';
+import { download, setActive, touched } from './shared.ts';
 
 const TOOLS: ToolGroups = [
   ['select', 'none'],
@@ -141,9 +142,23 @@ export function Screen() {
             <IconButton
               icon={Save}
               tip="toDocument() → .json"
-              onClick={() => download(JSON.stringify(controller.toDocument({ savedAt: new Date().toISOString() }), null, 2))}
+              onClick={() =>
+                download(
+                  new Blob([JSON.stringify(controller.toDocument({ savedAt: new Date().toISOString() }), null, 2)], {
+                    type: 'application/json',
+                  }),
+                  'drawing.drawzee.json',
+                )
+              }
             />
             <IconButton icon={FolderOpen} tip="loadDocument()" onClick={() => file.current?.click()} />
+            <IconButton
+              icon={ImageDown}
+              tip="exportPicture() → .png"
+              onClick={() =>
+                void exportPicture(controller, { size: desk.canvas, backdrop: desk }).then((png) => png && download(png, 'screen.png'))
+              }
+            />
             <IconButton icon={Braces} tip="drawzee/scene@1" onClick={() => show('toDocument()', controller.toDocument())} />
             <IconButton
               icon={FileOutput}
@@ -180,15 +195,6 @@ function Picture({ canvas }: { canvas: HTMLCanvasElement }) {
     [canvas],
   );
   return <div ref={place} className="picture" />;
-}
-
-function download(text: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'drawing.drawzee.json';
-  a.click();
-  URL.revokeObjectURL(url);
 }
 
 /**

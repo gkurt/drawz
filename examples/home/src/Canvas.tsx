@@ -16,14 +16,14 @@ import {
   type Viewport,
 } from 'drawzee';
 import { createDrawing, type Drawing, type Surface } from 'drawzee/dom';
-import { type PagePointerPainter, setPointerPainter } from 'drawzee/web';
-import { Circle, Dot, type LucideIcon, Maximize, Sparkles } from 'lucide-react';
+import { exportPicture, type PagePointerPainter, setPointerPainter } from 'drawzee/web';
+import { Circle, Dot, ImageDown, type LucideIcon, Maximize, Sparkles } from 'lucide-react';
 import { type SubmitEvent, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { CanvasPicker } from '@/components/drawzee/drawzee-canvas';
 import { TOOL_ICONS } from '@/components/drawzee/drawzee-icons';
 import type { ToolGroups } from '@/components/drawzee/drawzee-toolbar';
 import { Board, IconButton, useRead } from './controls.tsx';
-import { Net, sameScene, touched, useValue } from './shared.ts';
+import { download, Net, sameScene, touched, useValue } from './shared.ts';
 
 const TOOLS: ToolGroups = [['select'], ['pen', 'highlighter'], ['arrow', 'rect', 'ellipse'], ['text', 'comment'], ['eraser']];
 
@@ -296,6 +296,11 @@ function PeerBoard({ peer }: { peer: Peer }) {
           ))}
           <IconButton icon={TOOL_ICONS.pen} tip="setPointer(null)" pressed={pointer === null} onClick={() => pick(null)} />
           <IconButton icon={Maximize} tip="camera.fit()" onClick={() => surface?.camera?.fit()} />
+          <IconButton
+            icon={ImageDown}
+            tip="exportPicture() → .png"
+            onClick={() => void exportPicture(controller, { scale: 2 }).then((png) => png && download(png, 'canvas.png'))}
+          />
         </>
       }
     />
