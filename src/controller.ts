@@ -109,6 +109,7 @@ import type { MarkFault, MarkInput } from './mark.ts';
 import type { Stamp } from './model/clock.ts';
 import { type ActorEntry, type AssetEntry, type SceneDocument, toDocument } from './model/document.ts';
 import type { FramePose, FrameRect, FrameSize, FrameTarget, NormalizedPivot, TransformInheritance } from './model/frames.ts';
+import type { Palette } from './model/palette.ts';
 import type { ParamState, ParamValue } from './model/params.ts';
 import type { FrameLink, Scene } from './model/scene.ts';
 import { type ImageBlob, type MosaicStyle, NOTE_PIN_PX, type Point, type Shape, type Style } from './model/shapes.ts';
@@ -181,6 +182,11 @@ export class Controller {
   constructor(hooks: ControllerHooks) {
     this.ctl = createState(hooks);
     this.scene = this.ctl.scene;
+  }
+
+  /** The colours this drawing offers: every toolbar, key and bar reads this one. */
+  palette(): Palette {
+    return this.ctl.offered;
   }
 
   setTool(tool: ToolId): void {

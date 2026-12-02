@@ -9,6 +9,7 @@ pub mod geometry;
 mod golden;
 pub mod grid;
 pub mod handoff;
+pub mod look;
 pub mod measure;
 pub mod mosaic;
 #[cfg(test)]

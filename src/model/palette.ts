@@ -6,8 +6,8 @@ export const COLORS = ['#C8102E', '#F6F2EC', '#111111', '#FFD400', '#2E7DEE', '#
 /** The palette as marker ink: the same slots, see-through, so picking one arms a
  *  highlighter rather than an opaque bar. Opacity is still the user's — the wheel's
  *  own slider takes any of these to full, which is what makes a band a redaction. */
-export function markerPresets(alpha: number): string[] {
-  return COLORS.map((c) => withOpacity(c, alpha));
+export function markerPresets(alpha: number, colors: readonly string[] = COLORS): string[] {
+  return colors.map((c) => withOpacity(c, alpha));
 }
 
 /** Bone, the brand's off-white (DESIGN.md) and the default background. Also {@link COLORS}'
@@ -28,6 +28,24 @@ export const BACKGROUNDS = [
   '#fef3c7', // legal pad
   '#e0f2fe', // graph-paper blue
 ] as const;
+
+/** The colours a drawing offers: the ink slots, in the order a toolbar shows them and the
+ *  number keys pick them, and the backgrounds. Every chrome reads the drawing's one, so its
+ *  swatches, keys and selection bar never disagree. */
+export interface Palette {
+  colors: readonly string[];
+  backgrounds: readonly string[];
+}
+
+export const DEFAULT_PALETTE: Palette = { colors: COLORS, backgrounds: BACKGROUNDS };
+
+/** `partial` over the defaults; an empty list is no list. */
+export function paletteOf(partial: Partial<Palette> | undefined): Palette {
+  return {
+    colors: partial?.colors && partial.colors.length > 0 ? partial.colors : COLORS,
+    backgrounds: partial?.backgrounds && partial.backgrounds.length > 0 ? partial.backgrounds : BACKGROUNDS,
+  };
+}
 
 /** Five shades of a base color (darkest to lightest). */
 export function tonesOf(base: string): string[] {

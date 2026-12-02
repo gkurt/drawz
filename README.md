@@ -45,6 +45,23 @@ ink (`clip`), choose what the scene canvas paints (`scene`), paint over the live
 (`overLive`) and hear each frame (`frame`). A page whose canvases are laid out its own way
 still takes the press handling (`PointerInput`) and the text box (`TextBox`).
 
+What only the app knows, each with a web default:
+
+- `createDrawing({ palette: { colors, backgrounds } })`: the colours the drawing offers. The
+  toolbar's swatches, the number keys and the selection bar all read `controller.palette()`,
+  and the first ink is the one the drawing starts with.
+- `setLook({ accent, handle, hover, dot, fonts })` (`drawzee`): the accent the selection, caret
+  and grid wear, and the font stack for each face (`hand`, `sans`, `mono`), for both renderers.
+  One per page; every surface repaints, so a theme switch sets it again. Peers wrap the same
+  words alike only when they resolve the same faces, so an app ships the faces it names.
+- `arrivals`: pictures and words pasted or dropped from outside land on the drawing, a paste
+  in the middle and a drop under the pointer; a paste the drawing has its own copy for stays
+  its own. `readClipboard` reads the app's clipboard where the page gets no `paste` event (a
+  webview), and the container wears `data-drawzee-drop` while something is held over it.
+- `placeImage(file, at, box)`: where a pasted, dropped or picked picture goes; absent, it is
+  embedded at `EMBEDDED_PX`. `decode(src)`: how an image shape's `src` becomes pixels; absent,
+  the document fetches it.
+
 ```tsx
 import { DrawingCanvas, useDrawing, useDrawingState } from 'drawzee/react';
 

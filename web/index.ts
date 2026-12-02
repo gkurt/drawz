@@ -23,12 +23,14 @@ import {
   LiveHandoff,
   type LiveLayer,
   type LivePointer,
+  look,
   MOSAIC_PUNCH,
   type MosaicSource,
   type PageBox,
   SceneHandoff,
   type Shape,
   type ShapeClip,
+  subscribeLook,
   type Viewport,
 } from '#src/index.ts';
 
@@ -45,6 +47,13 @@ interface InkCanvas {
 interface Glue {
   default(options: { module_or_path: string }): Promise<unknown>;
   InkCanvas: new () => InkCanvas;
+  set_look(accent: string, handle: string, hover: string, dot: string, hand: string, sans: string, mono: string): void;
+}
+
+/** The page's look, into the module's renderer. */
+function handLook(module: Glue): void {
+  const l = look();
+  module.set_look(l.accent, l.handle, l.hover, l.dot, l.fonts.hand, l.fonts.sans, l.fonts.mono);
 }
 
 /** `wasm/src/lib.rs`'s `Hooks`. */
@@ -79,6 +88,8 @@ export function loadInk(): Promise<void> {
     // oxlint-disable-next-line no-restricted-imports -- `drawzee/vite` swaps in an app's own crate by this `../dist/` prefix
     const { default: url } = await import('../dist/drawzee_web_bg.wasm?url');
     await module.default({ module_or_path: url });
+    handLook(module);
+    subscribeLook(() => handLook(module));
     glue = module;
     const asked = [...waiting.values()];
     waiting.clear();

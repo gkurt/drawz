@@ -7,17 +7,21 @@ import {
   ImageCache,
   loadTextFont,
   type MosaicSource,
+  type PictureDecoder,
   type Point,
   type PointerSample,
   type Shape,
+  subscribeLook,
   toLogical,
   type Viewport,
   viewportForRect,
   viewportScale,
 } from '#src/index.ts';
 import { drawLive, forgetScene, keepScene, type PageClip } from '#web/index.ts';
+import { arrivalOf, type ArrivalOptions, DROP_ATTR, droppable, editable, land, type PlaceImage } from './arrive.ts';
 import { DRAWZEE_ATTR } from './attr.ts';
 import { defaultCursor } from './cursor.ts';
+import { placePicture } from './pick.ts';
 import { PointerInput } from './pointer.ts';
 import { TextBox, type TextBoxOptions } from './text-box.ts';
 
@@ -44,6 +48,9 @@ export interface SurfaceOptions {
   cursor?: (intent: CursorIntent) => string;
   /** The full pictures the page holds by blob hash, for image shapes that name one. */
   pictures?: BlobPictures;
+  /** Turns an image shape's `src` into something to paint; absent, the document fetches and
+   *  decodes it. An app whose pictures live behind its own store or protocol answers here. */
+  decode?: PictureDecoder;
   /** What a mosaic or a lens shows: the page's backdrop (`drawzee/backdrop` has ready ones),
    *  `MOSAIC_PUNCH`, or a neutral block (absent). A backdrop that subscribes repaints the
    *  drawing when its picture changes; {@link Surface.setBackdrop} swaps it. */
@@ -62,6 +69,13 @@ export interface SurfaceOptions {
   frame?: (viewport: Viewport) => boolean | void;
   /** The page's say over the pointer before the drawing's. */
   pointer?: PointerHooks;
+  /** How a picture or words pasted or dropped from outside land; `false` leaves pastes and
+   *  drops to the page. */
+  arrivals?: ArrivalOptions | false;
+  /** Puts a picture down, for a paste, a drop and the Image tool's file picker; absent, it is
+   *  embedded in the drawing at `EMBEDDED_PX` (`placePicture`). An app that keeps the full
+   *  picture elsewhere (`pictures`) places it here. */
+  placeImage?: PlaceImage;
 }
 
 /** A drawing shown in a container: two canvases (the scene, and the live layer over it that
@@ -141,7 +155,7 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
   let backdrop = options.backdrop;
   let unsubscribe: (() => void) | null = null;
 
-  const images = new ImageCache(() => repaint(), options.pictures);
+  const images = new ImageCache(() => repaint(), options.pictures, options.decode);
   const text = new TextBox(container, controller, viewport, options.text);
   const toPoint = (e: PointerSample) => {
     const r = live.getBoundingClientRect();
@@ -215,6 +229,11 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
   observer.observe(container);
   resize();
   void loadTextFont().then(repaint);
+  // A new accent or new faces: what the scene canvas kept was painted in the old ones.
+  const unlook = subscribeLook(() => {
+    backdropChanged();
+    void loadTextFont().then(backdropChanged);
+  });
 
   const hooks = options.pointer ?? {};
   const onDown = (e: PointerEvent) => {
@@ -251,7 +270,59 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
   live.addEventListener('pointerleave', onLeave);
   live.addEventListener('contextmenu', onMenu);
 
-  const keys = options.keys === false ? null : new DrawingKeys({ ...options.keys, controller, isEditing: () => text.open });
+  const placeImage: PlaceImage = options.placeImage ?? ((file, at, box) => placePicture(controller, file, at, box));
+  const arrivals = options.arrivals === false ? null : (options.arrivals ?? {});
+  // Where a paste lands: the middle of what the container shows.
+  const middle = () => toLogical(viewport(), size.width / 2, size.height / 2);
+  const arrive = (found: Parameters<typeof land>[1], at: Point) => {
+    void land(controller, found, at, placeImage).catch(() => {});
+  };
+  const readClipboard = arrivals?.readClipboard;
+  const pasteOutside = readClipboard
+    ? () => {
+        void readClipboard().then(
+          (found) => found && arrive(found, middle()),
+          () => {},
+        );
+        return true;
+      }
+    : undefined;
+  const onPaste = (e: ClipboardEvent) => {
+    if (!interactive || text.open || e.defaultPrevented || !e.clipboardData || editable(e.target)) return;
+    const found = arrivalOf(e.clipboardData);
+    if (found.images.length === 0 && found.text.trim() === '') return;
+    e.preventDefault();
+    arrive(found, middle());
+  };
+  const dropping = (on: boolean) => {
+    if (on) container.setAttribute(DROP_ATTR, '');
+    else container.removeAttribute(DROP_ATTR);
+  };
+  const onDragOver = (e: DragEvent) => {
+    if (!interactive || !droppable(e.dataTransfer)) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    dropping(true);
+  };
+  const onDragLeave = () => dropping(false);
+  const onDrop = (e: DragEvent) => {
+    dropping(false);
+    if (!interactive || !e.dataTransfer) return;
+    e.preventDefault();
+    const r = live.getBoundingClientRect();
+    arrive(arrivalOf(e.dataTransfer), toLogical(viewport(), e.clientX - r.left, e.clientY - r.top));
+  };
+  if (arrivals) {
+    // Not with the app's own clipboard: it is read on the key, and a paste event too would land twice.
+    if (!readClipboard) document.addEventListener('paste', onPaste);
+    if (arrivals.drop ?? true) {
+      live.addEventListener('dragover', onDragOver);
+      live.addEventListener('dragleave', onDragLeave);
+      live.addEventListener('drop', onDrop);
+    }
+  }
+
+  const keys = options.keys === false ? null : new DrawingKeys({ pasteOutside, ...options.keys, controller, isEditing: () => text.open });
   const onKeyDown = (e: KeyboardEvent) => {
     if (interactive && keys?.keydown(e)) e.preventDefault();
   };
@@ -305,12 +376,15 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
       if (gone) return;
       gone = true;
       unsubscribe?.();
+      unlook();
       if (frame !== 0) cancelAnimationFrame(frame);
       observer.disconnect();
       text.close();
       keys?.dispose();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      document.removeEventListener('paste', onPaste);
+      dropping(false);
       base.remove();
       live.remove();
     },

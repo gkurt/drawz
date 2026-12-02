@@ -1,4 +1,4 @@
-import { type SelectionAction, TEXT_FONT_FAMILIES, type ToolId } from 'drawzee';
+import { look, type SelectionAction, type ToolId } from 'drawzee';
 import { type HistoryAction, optionLabel } from 'drawzee/toolbar';
 import {
   AlignCenterHorizontal,
@@ -179,8 +179,6 @@ const OPTION_ICONS: Readonly<Record<string, Readonly<Record<string, LucideIcon>>
   sizing: { flexible: Maximize2, fixed: SquareDashed },
 };
 
-const FONT_FAMILIES: Readonly<Record<string, string>> = TEXT_FONT_FAMILIES;
-
 /** A small drawing of an option, in the stroke weight of the icons beside it. */
 function Sketch({ children, className = 'h-3 w-6', viewBox = '0 0 24 12' }: { children: ReactNode; className?: string; viewBox?: string }) {
   return (
@@ -251,7 +249,7 @@ export function OptionGlyph({ paramKey, option }: { paramKey: string; option: st
       );
     case 'font':
       return (
-        <span className="text-[13px] leading-none" style={{ fontFamily: FONT_FAMILIES[option] }}>
+        <span className="text-[13px] leading-none" style={{ fontFamily: (look().fonts as Readonly<Record<string, string>>)[option] }}>
           Aa
         </span>
       );

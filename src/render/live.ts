@@ -6,14 +6,7 @@
 import type { Point, SegmentCurve, Shape } from '#src/model/shapes.ts';
 import type { PointerHistory } from '#src/pointer/history.ts';
 import type { StrokeProvisional } from '#src/sync/ops.ts';
-import { GRID_ACCENT } from './grid.ts';
 import type { SourcePixels } from './ruler.ts';
-
-/** What a drawing surface outlines a selection with: frame, handles, caret, drop footprint.
- *  The same Heather as {@link GRID_ACCENT}, so the screen carries one accent; a selection
- *  says itself with a solid line and handles. Not a theme token here: drawn over someone else's window by a canvas that loads no
- *  stylesheet. */
-export const SELECT_ACCENT = GRID_ACCENT;
 
 /**
  * One live pointer to paint. What it looks like is not described here: a painter the surface

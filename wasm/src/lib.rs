@@ -14,6 +14,7 @@ use std::collections::HashMap;
 
 use drawzee::model::shapes::{Geometry, Shape};
 use drawzee::render::handoff::{HandedLive, HandedScene, Handoff, LiveFrame};
+use drawzee::render::look::{set_look as use_look, Look};
 use drawzee::render::mosaic::{Backdrop, MosaicScratch, MosaicSource};
 use drawzee::render::renderer::{draw_live, draw_scene, PointerFrame, ShapeClip};
 use drawzee::render::viewport::Viewport;
@@ -53,6 +54,20 @@ thread_local! {
 /// For an app's own module over this crate, from its start function.
 pub fn paint_pointers_with(paint: NativePointers) {
     NATIVE_POINTERS.with(|native| native.set(Some(paint)));
+}
+
+/// The page's look (`src/render/look.ts`), for every paint from now on.
+#[wasm_bindgen]
+pub fn set_look(accent: &str, handle: &str, hover: &str, dot: &str, hand: &str, sans: &str, mono: &str) {
+    use_look(Look {
+        accent: accent.into(),
+        handle: handle.into(),
+        hover: hover.into(),
+        dot: dot.into(),
+        hand: hand.into(),
+        sans: sans.into(),
+        mono: mono.into(),
+    });
 }
 
 /// What a mosaic shows, as the page says it (`src/index.ts` `MOSAIC_*`).

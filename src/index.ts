@@ -100,7 +100,7 @@ export {
 } from './model/snap.ts';
 export { apply, fromTRS, invert, multiply, scaleTranslate, translation } from './model/matrix.ts';
 export { applyTransform, bounds, hitTest, toLocal } from './render/geometry.ts';
-export { ImageCache, type BlobPictures } from './render/images.ts';
+export { ImageCache, type BlobPictures, type PictureDecoder } from './render/images.ts';
 export { PointerHistory, type MouseActor, type MouseButton, type PointerEvent, type Press } from './pointer/history.ts';
 export { REMOTE_BEHIND_SECS, plainPointer, type PointerStyle } from './pointer/style.ts';
 export { setCanvasFactory, type CanvasFactory, type ScratchCanvas } from './render/canvas.ts';
@@ -113,10 +113,21 @@ export {
   type MosaicSource,
   type PageBox,
 } from './render/mosaic.ts';
-export { GridReveal, GRID_ACCENT, GRID_ACCENT_INK, type GridScope } from './render/grid.ts';
-export { SELECT_ACCENT } from './render/live.ts';
+export { GridReveal, type GridScope } from './render/grid.ts';
 export { LiveHandoff, SceneHandoff, type Handoff, type LiveFrame, type PointerPatch, type ShapePatch } from './render/handoff.ts';
-export { BACKGROUNDS, BONE, COLORS, hexToRgb, markerPresets, shade, ToneCycler, tonesOf } from './model/palette.ts';
+export {
+  BACKGROUNDS,
+  BONE,
+  COLORS,
+  DEFAULT_PALETTE,
+  hexToRgb,
+  markerPresets,
+  type Palette,
+  paletteOf,
+  shade,
+  ToneCycler,
+  tonesOf,
+} from './model/palette.ts';
 export { DrawingKeys, NUDGE_BY_ACTION, ORDER_BY_ACTION, type DrawingKeysOptions } from './input/keyboard.ts';
 export { DEFAULT_BINDINGS, defaultAction, type DrawingAction } from './input/bindings.ts';
 export { cmdOrCtrlHeld, detectPlatform, matchChord, type Platform } from './input/chord.ts';
@@ -124,7 +135,8 @@ export { gestureMods } from './input/mods.ts';
 export { mergedBefore, type PointerSample } from './input/coalesced.ts';
 export { TapCounter } from './input/taps.ts';
 export { typeTab } from './input/tab.ts';
-export { loadTextFont, TEXT_FONT_FAMILIES } from './render/fonts.ts';
+export { loadTextFont } from './render/fonts.ts';
+export { DEFAULT_LOOK, type Look, look, type LookChange, resetLook, setLook, subscribeLook } from './render/look.ts';
 export { TEXT_DEFAULT_SIZE, TEXT_LINE_HEIGHT, textEditorBox, textEntryStyle } from './render/measure.ts';
 export {
   toLogical,

@@ -10,20 +10,14 @@
  * confined to the target's box ({@link GridReveal.setScope}), fine and faint where small.
  */
 import { asImageSource, type ScratchCanvas, scratchCanvas } from './canvas.ts';
+import { look } from './look.ts';
 import { toScreen, type Viewport, viewportScale } from './viewport.ts';
 
-/** The one accent everything drawn over the screen wears, Heather: the grid, the edge
- *  frame, the attachment outline, any outline the app draws round a region it is working on,
- *  and (as `SELECT_ACCENT`) the selection frame and caret. One colour, since a second accent
- *  reads as a second thing happening; armed and selected are told apart by stroke (dashed or
- *  faint against solid with handles), not hue. Its own hue, not the destructive colour: "the
- *  surface is armed" is not "this will delete something". Deep enough to hold 3:1 over a
- *  white window and a dark one alike, since it cannot know which it is drawn over. */
-export const GRID_ACCENT = '#8369B8';
-/** Ink on a fill of {@link GRID_ACCENT}: the lit rung, the armed chip, the scroll arrow. */
-export const GRID_ACCENT_INK = '#FFFFFF';
-/** The same as `r,g,b`, for rgba() strings. */
-const GRID_ACCENT_RGB = '131,105,184';
+/** A six-digit hex colour as `r,g,b`, for rgba() strings. */
+function rgbOf(hex: string): string {
+  const n = Number.parseInt(hex.slice(1, 7), 16);
+  return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`;
+}
 
 /** Screen-px radius of the reveal blob, before per-stamp size jitter. */
 const REVEAL_RADIUS = 120;
@@ -341,9 +335,10 @@ export class GridReveal {
     ctx.stroke(minor);
     ctx.stroke(major);
     ctx.lineWidth = 1;
-    ctx.strokeStyle = `rgba(${GRID_ACCENT_RGB},${ink.minor})`;
+    const accent = rgbOf(look().accent);
+    ctx.strokeStyle = `rgba(${accent},${ink.minor})`;
     ctx.stroke(minor);
-    ctx.strokeStyle = `rgba(${GRID_ACCENT_RGB},${ink.major})`;
+    ctx.strokeStyle = `rgba(${accent},${ink.major})`;
     ctx.stroke(major);
 
     // destination-in multiplies alpha by mask x fade in one pass.

@@ -1,6 +1,7 @@
 import { describe, it } from 'bun:test';
 import assert from 'node:assert/strict';
 import type { Controller } from '#src/controller.ts';
+import { DEFAULT_PALETTE } from '#src/model/palette.ts';
 import type { ToolId } from '#src/tools/tools.ts';
 import { DrawingKeys } from './keyboard.ts';
 
@@ -49,6 +50,7 @@ function stubController(
       return (init.selected ?? []).length;
     },
     canPaste: () => init.copied ?? false,
+    palette: () => DEFAULT_PALETTE,
     paste: () => {
       calls.push('paste');
       return ['p'];
@@ -262,6 +264,24 @@ describe('DrawingKeys', () => {
     const full = stubController({ copied: true });
     const dk2 = new DrawingKeys({ controller: full.ctl, platform: 'mac' });
     assert.equal(dk2.keydown(key('v', { meta: true })), true);
+    assert.deepEqual(full.calls, ['paste']);
+  });
+
+  it("a paste with nothing of the drawing's own is offered to the surface, and its own wins", () => {
+    let offered = 0;
+    const pasteOutside = () => {
+      offered += 1;
+      return true;
+    };
+    const empty = stubController({ copied: false });
+    const dk = new DrawingKeys({ controller: empty.ctl, platform: 'mac', pasteOutside });
+    assert.equal(dk.keydown(key('v', { meta: true })), true);
+    assert.equal(offered, 1);
+
+    const full = stubController({ copied: true });
+    const dk2 = new DrawingKeys({ controller: full.ctl, platform: 'mac', pasteOutside });
+    assert.equal(dk2.keydown(key('v', { meta: true })), true);
+    assert.equal(offered, 1);
     assert.deepEqual(full.calls, ['paste']);
   });
 

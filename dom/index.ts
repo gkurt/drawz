@@ -8,6 +8,7 @@
  * its own still takes the press handling ({@link PointerInput}) and the text box
  * ({@link TextBox}).
  */
+export { type Arrival, arrivalOf, type ArrivalOptions, DROP_ATTR, land, type PlaceImage } from './arrive.ts';
 export { DRAWZEE_ATTR } from './attr.ts';
 export { defaultCursor } from './cursor.ts';
 export { createDrawing, type Drawing, type DrawingHooks, type MountOptions } from './drawing.ts';

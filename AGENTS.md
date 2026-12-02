@@ -35,7 +35,9 @@ never npm or pnpm. `cargo fmt` formats the Rust.
 - **Nothing here names Drasyn**, the app it was extracted from, or leans on its vocabulary:
   say "the user", "the app", "an export". Drasyn is one consumer among others. What only an
   embedding app can do goes through `ControllerHooks` (or a `drawzee/dom` option) with a
-  sensible web default, never an import of the app's code.
+  sensible web default, never an import of the app's code. That includes taste: colours,
+  faces and the palette come from `setLook` and `ControllerHooks.palette`, never a constant
+  a renderer or chrome reads directly.
 - **Backwards compatibility is not a constraint** yet: rename APIs and formats freely. The
   saved format is `drawzee/scene@1`.
 - **Pointers paint natively.** drawzee keeps every pointer's history and draws unknown kinds

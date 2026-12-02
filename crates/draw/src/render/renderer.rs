@@ -31,7 +31,7 @@ use crate::render::geometry::{
     page_segment, picture_layout, scale_free, segment_is_degenerate, segment_mid_heading,
     segment_midpoint, segment_outward, End, PageSegment,
 };
-use crate::render::grid::GRID_ACCENT;
+use crate::render::look::look;
 use crate::render::measure::{
     align_indent, baseline_offset, font_size_of, line_runs, line_width, text_font, text_layout,
     text_layout_scale, TEXT_LINE_HEIGHT,
@@ -849,7 +849,7 @@ fn paint_shape(
                 ctx.fill(None);
             }
             ctx.set_fill_color(if badge.outline { ink } else { contrast });
-            ctx.set_font(&format!("bold {}px {COUNTER_FONT}", counter_digit_size(r)));
+            ctx.set_font(&format!("bold {}px {}", counter_digit_size(r), look().sans));
             ctx.set_text_align("center");
             // Centred on the glyph box via its actual bounds, whatever the font's padding.
             ctx.set_text_baseline("alphabetic");
@@ -907,8 +907,6 @@ fn trace_path(ctx: &mut Canvas2d, v: &Viewport, pts: &[Point], close: bool) {
     }
 }
 
-/// Legible bold sans for counter badge digits.
-const COUNTER_FONT: &str = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
 
 /// Lay a dash on what is stroked next, `w` the line's width in pixels: dashes two widths
 /// long, or dots two widths apart, each capped round.
@@ -1814,7 +1812,6 @@ fn draw_live_pointer(
 /// The plain dot's radius and ring, in canvas pixels, and its colour when it was sent none.
 const DOT_RADIUS: f64 = 5.0;
 const DOT_RING: f64 = 1.5;
-const DOT_COLOR: &str = "#E5484D";
 
 /// A pointer nobody paints: a dot in its colour, ringed so it reads over any ink.
 fn draw_plain_pointer(ctx: &mut Canvas2d, frame: &PointerFrame) {
@@ -1822,8 +1819,9 @@ fn draw_plain_pointer(ctx: &mut Canvas2d, frame: &PointerFrame) {
     ctx.save();
     ctx.begin_path();
     ctx.arc(x, y, DOT_RADIUS, 0.0, PI * 2.0);
+    let look = look();
     ctx.set_fill_color(if frame.color.is_empty() {
-        DOT_COLOR
+        &look.dot
     } else {
         frame.color
     });
@@ -1907,7 +1905,7 @@ fn draw_ruler(ctx: &mut Canvas2d, v: &Viewport, shape: &Shape, source: Option<So
     // The numbers, laid out against the writing about to be painted: measured under the very
     // font they are painted in, so what `ruler_labels` kept is what fits.
     let turned = ruler_flipped(&f);
-    ctx.set_font(&format!("{}px {COUNTER_FONT}", m.label_size));
+    ctx.set_font(&format!("{}px {}", m.label_size, look().sans));
     ctx.set_text_align("center");
     ctx.set_text_baseline("middle");
     ctx.set_fill_color(ink);
@@ -1985,13 +1983,8 @@ fn draw_eraser(ctx: &mut Canvas2d, v: &Viewport, e: EraserMark) {
     ctx.restore();
 }
 
-/// What a drawing surface outlines a selection with: frame, handles, caret, drop footprint.
-pub const SELECT_ACCENT: &str = GRID_ACCENT;
 /// The frame's line (px).
 pub const SELECT_LINE_PX: f64 = 1.5;
-/// A handle's face: white, tinting pale Heather under the pointer, solid accent dragged.
-const CONTROL_FACE: &str = "#ffffff";
-const CONTROL_HOVER_FILL: &str = "#e4dcf9";
 const CONTROL_LINE_PX: f64 = 1.5;
 /// The white laid under a hollow control's rim (the pivot) so it reads over any content.
 const CONTROL_HALO_PX: f64 = 3.0;
@@ -2096,7 +2089,7 @@ fn draw_crop(ctx: &mut Canvas2d, v: &Viewport, crop: &CropGhost, images: &mut Op
     ctx.restore();
     ctx.save();
     ctx.set_line_width(1.0);
-    ctx.set_stroke_color(SELECT_ACCENT);
+    ctx.set_stroke_color(&look().accent);
     ctx.set_global_alpha(0.7);
     ctx.set_line_dash(&[4.0, 4.0]);
     closed_path(ctx, v, &full);
@@ -2122,7 +2115,7 @@ fn closed_path(ctx: &mut Canvas2d, v: &Viewport, line: &[Point]) {
 fn draw_hover(ctx: &mut Canvas2d, v: &Viewport, outlines: &[Quad]) {
     ctx.save();
     ctx.set_line_width(1.0);
-    ctx.set_stroke_color(SELECT_ACCENT);
+    ctx.set_stroke_color(&look().accent);
     ctx.set_global_alpha(0.35);
     for outline in outlines {
         closed_path(ctx, v, outline);
@@ -2134,7 +2127,7 @@ fn draw_hover(ctx: &mut Canvas2d, v: &Viewport, outlines: &[Quad]) {
 /// The line a hovering Highlighter would band.
 fn draw_band_aim(ctx: &mut Canvas2d, v: &Viewport, quad: &Quad) {
     ctx.save();
-    ctx.set_stroke_color(GRID_ACCENT);
+    ctx.set_stroke_color(&look().accent);
     ctx.set_global_alpha(0.7);
     ctx.set_line_width(2.0);
     ctx.set_line_dash(&[6.0, 4.0]);
@@ -2162,7 +2155,7 @@ fn draw_selection(ctx: &mut Canvas2d, v: &Viewport, sel: &Selection) {
     // Per-shape outlines for a multi-selection, thin so the combined frame reads as primary.
     if !sel.outlines.is_empty() {
         ctx.set_line_width(1.0);
-        ctx.set_stroke_color(SELECT_ACCENT);
+        ctx.set_stroke_color(&look().accent);
         ctx.set_global_alpha(0.55);
         for outline in &sel.outlines {
             closed_path(ctx, v, outline);
@@ -2173,7 +2166,7 @@ fn draw_selection(ctx: &mut Canvas2d, v: &Viewport, sel: &Selection) {
 
     let pts = sel.corners.map(|c| to_screen(v, c.x, c.y));
     ctx.set_line_width(SELECT_LINE_PX);
-    ctx.set_stroke_color(SELECT_ACCENT);
+    ctx.set_stroke_color(&look().accent);
     closed_path(ctx, v, sel.line.as_deref().unwrap_or(&sel.corners));
     ctx.stroke();
 
@@ -2249,7 +2242,7 @@ fn draw_selection(ctx: &mut Canvas2d, v: &Viewport, sel: &Selection) {
                 ctx.line_to(x, y);
             }
         }
-        ctx.set_stroke_color(SELECT_ACCENT);
+        ctx.set_stroke_color(&look().accent);
         ctx.set_line_width(SELECT_LINE_PX + 1.5);
         ctx.stroke();
         let back: Vec<(f64, f64)> = path.iter().rev().copied().collect();
@@ -2314,7 +2307,7 @@ fn draw_selection(ctx: &mut Canvas2d, v: &Viewport, sel: &Selection) {
         ctx.set_stroke_color("#ffffff");
         ctx.set_line_width(CONTROL_HALO_PX);
         ctx.stroke();
-        ctx.set_stroke_color(SELECT_ACCENT);
+        ctx.set_stroke_color(&look().accent);
         ctx.set_line_width(CONTROL_LINE_PX);
         ctx.stroke();
     }
@@ -2334,8 +2327,8 @@ fn draw_spin_ring(ctx: &mut Canvas2d, v: &Viewport, pivot: Point, spin: SpinRing
     if !r.is_finite() || r <= 0.0 {
         return;
     }
-    ctx.set_stroke_color(SELECT_ACCENT);
-    ctx.set_fill_color(SELECT_ACCENT);
+    ctx.set_stroke_color(&look().accent);
+    ctx.set_fill_color(&look().accent);
     if spin.reveal > 0.0 {
         ctx.save();
         ctx.set_global_alpha(spin.reveal);
@@ -2387,11 +2380,12 @@ fn pill_path(ctx: &mut Canvas2d, long: f64, short: f64) {
 /// once while dragged.
 fn control_fill(sel: &Selection, control: &str) -> String {
     if sel.held && sel.hot.as_deref() == Some(control) {
-        return SELECT_ACCENT.to_string();
+        return look().accent.clone();
     }
+    let look = look();
     mix_hex(
-        CONTROL_FACE,
-        CONTROL_HOVER_FILL,
+        &look.handle,
+        &look.hover,
         sel.grown.get(control).copied().unwrap_or(0.0),
     )
 }
@@ -2400,7 +2394,7 @@ fn control_fill(sel: &Selection, control: &str) -> String {
 fn paint_control(ctx: &mut Canvas2d, sel: &Selection, control: &str) {
     ctx.set_fill_color(&control_fill(sel, control));
     ctx.fill(None);
-    ctx.set_stroke_color(SELECT_ACCENT);
+    ctx.set_stroke_color(&look().accent);
     ctx.set_line_width(CONTROL_LINE_PX);
     ctx.stroke();
 }
@@ -2416,7 +2410,7 @@ fn paint_hollow(ctx: &mut Canvas2d, sel: &Selection, control: &str, rim: f64) {
     ctx.set_stroke_color("#ffffff");
     ctx.set_line_width(CONTROL_HALO_PX);
     ctx.stroke();
-    ctx.set_stroke_color(SELECT_ACCENT);
+    ctx.set_stroke_color(&look().accent);
     ctx.set_line_width(rim);
     ctx.stroke();
 }
@@ -2451,7 +2445,7 @@ fn draw_segment_ends(ctx: &mut Canvas2d, v: &Viewport, ends: &SegmentEnds, sel: 
     let a = to_screen(v, ends.span[0].x, ends.span[0].y);
     let b = to_screen(v, ends.span[1].x, ends.span[1].y);
     ctx.set_line_width(1.0);
-    ctx.set_stroke_color(SELECT_ACCENT);
+    ctx.set_stroke_color(&look().accent);
     ctx.begin_path();
     ctx.move_to(a.0, a.1);
     match (&ends.bends, &ends.curve, ends.bend) {
@@ -2540,7 +2534,7 @@ fn draw_guides(ctx: &mut Canvas2d, v: &Viewport, guides: Guides) {
     let (ex, ey, ew, eh) = ctx.extent();
     ctx.save();
     ctx.set_line_width(1.0);
-    ctx.set_stroke_color(SELECT_ACCENT);
+    ctx.set_stroke_color(&look().accent);
     ctx.begin_path();
     if let Some(x) = guides.x {
         let sx = to_screen(v, x, 0.0).0;
@@ -2562,10 +2556,10 @@ fn draw_marquee(ctx: &mut Canvas2d, v: &Viewport, rect: Area) {
     let (w, h) = (rect.w * viewport_scale(v), rect.h * viewport_scale(v));
     ctx.save();
     // `1a` is 10% alpha on the accent's hex.
-    ctx.set_fill_color(&format!("{SELECT_ACCENT}1a"));
+    ctx.set_fill_color(&format!("{}1a", look().accent));
     ctx.fill_rect(x, y, w, h);
     ctx.set_line_width(1.0);
-    ctx.set_stroke_color(SELECT_ACCENT);
+    ctx.set_stroke_color(&look().accent);
     ctx.stroke_rect(x, y, w, h);
     ctx.restore();
 }

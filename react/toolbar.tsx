@@ -25,7 +25,16 @@ import {
 import { createPortal } from 'react-dom';
 import { DRAWZEE_ATTR } from '#dom/attr.ts';
 import type { Surface } from '#dom/index.ts';
-import { alphaOf, opaqueOf, type ParamState, type ParamValue, type SelectionAction, type ToolId, withOpacity } from '#src/index.ts';
+import {
+  alphaOf,
+  opaqueOf,
+  type Palette,
+  type ParamState,
+  type ParamValue,
+  type SelectionAction,
+  type ToolId,
+  withOpacity,
+} from '#src/index.ts';
 import {
   ACTION_LABELS,
   type ActionLayout,
@@ -194,6 +203,11 @@ export function ToolbarProvider({ drawing, labels, sampleColor, keptColors, clip
 }
 
 /** The chrome's own words, the app's where it gave them. */
+/** The colours the drawing offers: every swatch row, key and bar reads this one. */
+export function usePalette(): Palette {
+  return useToolbar().controller.palette();
+}
+
 export function useChromeWords(): ChromeWords {
   return useChrome().words;
 }

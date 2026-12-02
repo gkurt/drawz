@@ -1,6 +1,7 @@
 import { describe, test } from 'bun:test';
 import assert from 'node:assert/strict';
-import { COLORS, markerPresets, shade, tonesOf } from './palette.ts';
+import { Controller } from '#src/controller.ts';
+import { BACKGROUNDS, COLORS, markerPresets, paletteOf, shade, tonesOf } from './palette.ts';
 import { HIGHLIGHT_ALPHA } from './shapes.ts';
 
 describe('shade', () => {
@@ -24,5 +25,18 @@ describe('markerPresets', () => {
     assert.equal(presets.length, COLORS.length);
     // Picking one must arm a highlighter, never a redaction.
     assert(presets.every((c) => c.length === 9));
+  });
+});
+
+describe("a drawing's palette", () => {
+  test('is the defaults where the app names none, an empty list included', () => {
+    assert.deepEqual(paletteOf({ colors: [] }), { colors: COLORS, backgrounds: BACKGROUNDS });
+  });
+
+  test('starts the drawing in its first ink', () => {
+    const c = new Controller({ author: 'a', emitOps: () => {}, onChange: () => {}, palette: { colors: ['#00ff00', '#0000ff'] } });
+    assert.deepEqual(c.palette().colors, ['#00ff00', '#0000ff']);
+    assert.equal(c.palette().backgrounds, BACKGROUNDS);
+    assert.equal(c.getStyle().color, '#00ff00');
   });
 });

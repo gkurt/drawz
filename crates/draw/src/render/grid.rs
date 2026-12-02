@@ -14,15 +14,6 @@ use drawzee_canvas::canvas2d::Canvas2d;
 
 use crate::render::viewport::{to_screen, viewport_scale, Viewport};
 
-/// The one accent everything drawn over the screen wears, Heather: the grid, the edge
-/// frame, the attachment outline and any outline the app draws round a region it is working
-/// on. See `grid.ts`.
-pub const GRID_ACCENT: &str = "#8369B8";
-/// The same as `(r, g, b)`, for rgba fills.
-pub const GRID_ACCENT_RGB: (f64, f64, f64) = (131.0, 105.0, 184.0);
-/// Ink on a fill of [`GRID_ACCENT`]: the lit rung and the scroll arrow.
-pub const GRID_ACCENT_INK: (f64, f64, f64) = (255.0, 255.0, 255.0);
-
 /// Screen-px radius of the reveal blob, before per-stamp size jitter.
 const REVEAL_RADIUS: f64 = 120.0;
 /// Minor grid spacing in logical units; scales with zoom.
@@ -488,7 +479,7 @@ impl GridReveal {
                 n += 1;
             }
         };
-        let (r, g, b) = GRID_ACCENT_RGB;
+        let (r, g, b) = crate::render::look::look().accent_rgb();
         // A dark under-stroke so the grid reads over bright content. An extra stroke, not
         // shadowBlur: this restrokes every frame across most of the screen.
         ctx.set_line_width(2.0);

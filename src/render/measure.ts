@@ -16,7 +16,8 @@ import {
   type Transform,
 } from '#src/model/shapes.ts';
 import { scratchCanvas } from './canvas.ts';
-import { loadTextFont, TEXT_FONT_FAMILIES } from './fonts.ts';
+import { loadTextFont } from './fonts.ts';
+import { look } from './look.ts';
 
 /** Line advance as a multiple of the font size, shared with every editor's `line-height`. */
 export const TEXT_LINE_HEIGHT = 1.2;
@@ -49,7 +50,7 @@ function estimatedAdvance(face: TextFace): number {
 /** The canvas font shorthand for a size and face, the one string both the renderer and an
  *  editor set. */
 export function textFont(fontSize: number, face: TextFace = HAND_FACE): string {
-  return `${face.bold ? 'bold ' : ''}${fontSize}px ${TEXT_FONT_FAMILIES[face.font]}`;
+  return `${face.bold ? 'bold ' : ''}${fontSize}px ${look().fonts[face.font]}`;
 }
 
 let measurer: CanvasRenderingContext2D | null | undefined;
@@ -335,9 +336,10 @@ export function textEditorBox(shape: Shape): {
 }
 
 /** First baselines already measured, by the CSS pixel size they were measured at. Dropped
- *  once the bundled face lands, since what was measured before it was the fallback's. */
+ *  once the look's faces land, since what was measured before them was the fallback's. */
 const baselines = new Map<string, number | null>();
-let awaitingFont = false;
+/** The faces whose landing is awaited. */
+let awaitingFont = '';
 
 /**
  * Where the DOM actually puts the first baseline of a line box set at `cssSize`, or `null`
@@ -346,8 +348,9 @@ let awaitingFont = false;
  * fallback face's metrics cached before the webfont lands would never be corrected.
  */
 function domBaseline(cssSize: number, face: TextFace): number | null {
-  if (!awaitingFont) {
-    awaitingFont = true;
+  const faces = Object.values(look().fonts).join('|');
+  if (awaitingFont !== faces) {
+    awaitingFont = faces;
     void loadTextFont().then(() => baselines.clear());
   }
   const size = Math.round(cssSize * 100) / 100;

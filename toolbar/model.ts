@@ -1,8 +1,6 @@
 import {
   alphaOf,
   backgroundOf,
-  BACKGROUNDS,
-  COLORS,
   type Controller,
   highlightOf,
   opaqueOf,
@@ -78,7 +76,7 @@ function read(c: Controller): ToolbarState {
     colorRole,
     color,
     colorMixed: field?.mixed ?? false,
-    swatches: colorRole === 'background' ? BACKGROUNDS : COLORS,
+    swatches: colorRole === 'background' ? c.palette().backgrounds : c.palette().colors,
     size: sel ? sel.size.value : style.size,
     sizeMixed: sel?.size.mixed ?? false,
     sizeRange: { min: SIZE_MIN, max: SIZE_MAX },

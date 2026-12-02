@@ -1,7 +1,7 @@
 import type { Controller } from '#src/controller.ts';
 import type { OrderMove } from '#src/controller/order.ts';
 import { NUDGE_STEP, NUDGE_STRIDE } from '#src/controller/transform.ts';
-import { COLORS, ToneCycler } from '#src/model/palette.ts';
+import { ToneCycler } from '#src/model/palette.ts';
 import type { ToolId } from '#src/tools/tools.ts';
 import { defaultAction, type DrawingAction } from './bindings.ts';
 import type { Platform } from './chord.ts';
@@ -79,7 +79,7 @@ export interface DrawingKeysOptions {
   platform?: Platform;
   /** Suppress handling while a text node is being edited (the field owns keys). */
   isEditing?: () => boolean;
-  /** The color palette slots (`color.1`…). Defaults to the shared {@link COLORS}. */
+  /** The color palette slots (`color.1`…). Defaults to the drawing's ({@link Controller.palette}). */
   colorSlots?: readonly string[];
   /** Called after any tool/style change so the surface can sync its UI. */
   onChange?: () => void;
@@ -89,6 +89,9 @@ export interface DrawingKeysOptions {
   resolve?: (e: KeyboardEvent) => string | null;
   /** An action the surface resolved that is not one of these keys' own: whether it took it. */
   onAction?: (action: string) => boolean;
+  /** A paste with nothing of the drawing's own to put down: whether the surface took it
+   *  from outside. Not taken, the key goes on to the page, which sends its `paste` event. */
+  pasteOutside?: () => boolean;
 }
 
 /**
@@ -105,7 +108,7 @@ export class DrawingKeys {
 
   constructor(opts: DrawingKeysOptions) {
     this.opts = opts;
-    this.slots = opts.colorSlots ?? COLORS;
+    this.slots = opts.colorSlots ?? opts.controller.palette().colors;
     this.cycler = new ToneCycler(
       (color) => {
         opts.controller.setStyle({ color });
@@ -196,7 +199,7 @@ export class DrawingKeys {
         if (textIsSelected()) return false;
         return controller.copySelection() > 0;
       case 'edit.paste':
-        if (!controller.canPaste()) return false;
+        if (!controller.canPaste()) return this.opts.pasteOutside?.() ?? false;
         controller.paste();
         this.opts.onChange?.();
         return true;

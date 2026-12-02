@@ -1,8 +1,9 @@
 import {
   applyTransform,
+  cmdOrCtrlHeld,
   type Controller,
+  look,
   type Point,
-  SELECT_ACCENT,
   textEditorBox,
   textEntryStyle,
   type TextGeometry,
@@ -88,7 +89,7 @@ export class TextBox {
         e.stopPropagation();
         return;
       }
-      const enter = e.key === 'Enter' && (e.ctrlKey || e.metaKey || (this.options.submitOnEnter && !e.shiftKey));
+      const enter = e.key === 'Enter' && (cmdOrCtrlHeld(e) || (this.options.submitOnEnter && !e.shiftKey));
       if (e.key === 'Escape' || enter) {
         e.preventDefault();
         e.stopPropagation();
@@ -142,8 +143,8 @@ export class TextBox {
         ? {}
         : {
             background: 'transparent',
-            caretColor: SELECT_ACCENT,
-            outline: `1px dashed ${SELECT_ACCENT}`,
+            caretColor: look().accent,
+            outline: `1px dashed ${look().accent}`,
             outlineOffset: '4px',
           },
       this.options.style ?? {},

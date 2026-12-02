@@ -1,4 +1,13 @@
-import { type Controller, gestureMods, instrumentFor, mergedBefore, type Point, type PointerSample, TapCounter } from '#src/index.ts';
+import {
+  cmdOrCtrlHeld,
+  type Controller,
+  gestureMods,
+  instrumentFor,
+  mergedBefore,
+  type Point,
+  type PointerSample,
+  TapCounter,
+} from '#src/index.ts';
 
 /** What a press needs of the text box: whether one is open, and to open or close one. */
 export interface TextEntry {
@@ -60,10 +69,10 @@ export class PointerInput {
     }
     if (options.capture?.(e) ?? e.pointerType !== 'touch') (on ?? (e.currentTarget as Element | null))?.setPointerCapture?.(e.pointerId);
 
-    // Shift, ctrl or ⌘ adds to a selection; the right button opens a selected arrow's
+    // Shift or the platform's ⌘/Ctrl adds to a selection (Ctrl on a Mac is a right click); the right button opens a selected arrow's
     // marker picker; Alt drags copies.
     controller.pointerDown(pt, {
-      additive: e.shiftKey || e.ctrlKey || e.metaKey,
+      additive: e.shiftKey || cmdOrCtrlHeld(e),
       secondary: e.button === 2,
       by: instrumentFor(e.pointerType),
       taps,

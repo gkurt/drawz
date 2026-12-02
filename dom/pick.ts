@@ -5,13 +5,19 @@ import { type Controller, EMBEDDED_PX, placedImageSize, type Point } from '#src/
  * itself, at most {@link EMBEDDED_PX} on its longest edge, since nothing here keeps the full
  * one. A box the user drew is its place; a tap takes the picture's own proportions.
  */
-export function pickPicture(controller: Controller, at: Point, box: { w: number; h: number } | null): void {
+export function pickPicture(
+  controller: Controller,
+  at: Point,
+  box: { w: number; h: number } | null,
+  place: (file: Blob, at: Point, box: { w: number; h: number } | null) => Promise<unknown> = (file, a, b) =>
+    placePicture(controller, file, a, b),
+): void {
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = 'image/*';
   input.addEventListener('change', () => {
     const file = input.files?.[0];
-    if (file) void placePicture(controller, file, at, box);
+    if (file) void place(file, at, box);
   });
   input.click();
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { alphaOf, hexDigits, withOpacity } from 'drawzee';
+import { alphaOf, cmdOrCtrlHeld, hexDigits, withOpacity } from 'drawzee';
 import {
   HoldPopover,
   nearestData,
@@ -693,7 +693,7 @@ function ColorFields({ value, onChange, alpha }: { value: string | null; onChang
     function takePasteChord() {
       if (!readClipboard) return undefined;
       const onKey = (e: KeyboardEvent) => {
-        if (e.defaultPrevented || e.key.toLowerCase() !== 'v' || e.altKey || e.shiftKey || !(e.metaKey || e.ctrlKey)) return;
+        if (e.defaultPrevented || e.key.toLowerCase() !== 'v' || e.altKey || e.shiftKey || !cmdOrCtrlHeld(e)) return;
         if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable]')) return;
         e.preventDefault();
         void readClipboard().then(

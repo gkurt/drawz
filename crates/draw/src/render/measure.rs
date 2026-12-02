@@ -10,7 +10,7 @@ use crate::model::matrix::scale_of;
 use crate::model::shapes::{
     is_constrained_text, text_face_of, Shape, TextAlign, TextFace, TextFont, Transform,
 };
-use crate::render::fonts::{MONO_FONT_FAMILY, SANS_FONT_FAMILY, TEXT_FONT_FAMILY};
+use crate::render::look::look;
 
 /// Line advance as a multiple of the font size, shared with every editor's `line-height`.
 pub const TEXT_LINE_HEIGHT: f64 = 1.2;
@@ -23,10 +23,11 @@ const MIN_FIT_SIZE: f64 = 2.0;
 
 /// The canvas font shorthand for a size and face.
 pub fn text_font(font_size: f64, face: TextFace) -> String {
+    let look = look();
     let family = match face.font {
-        TextFont::Hand => TEXT_FONT_FAMILY,
-        TextFont::Sans => SANS_FONT_FAMILY,
-        TextFont::Mono => MONO_FONT_FAMILY,
+        TextFont::Hand => &look.hand,
+        TextFont::Sans => &look.sans,
+        TextFont::Mono => &look.mono,
     };
     let weight = if face.bold { "bold " } else { "" };
     format!("{weight}{font_size}px {family}")

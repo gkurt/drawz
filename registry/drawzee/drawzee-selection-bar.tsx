@@ -3,7 +3,7 @@
 import { Menu } from '@base-ui/react/menu';
 import { Popover } from '@base-ui/react/popover';
 import { Tooltip } from '@base-ui/react/tooltip';
-import { alphaOf, COLORS, type ParamState, type SelectionAction, tonesOf } from 'drawzee';
+import { alphaOf, type ParamState, type SelectionAction, tonesOf } from 'drawzee';
 import type { Surface } from 'drawzee/dom';
 import {
   hitData,
@@ -17,6 +17,7 @@ import {
   useGroupLabel,
   useLayerProps,
   useOptionLabels,
+  usePalette,
   useParam,
   useParamLayout,
   useSelectionBarSide,
@@ -370,7 +371,7 @@ function MoreMenu({ align, menu }: { align: readonly SelectionAction[]; menu: re
 
 export interface DrawzeeSelectionBarProps extends Omit<SelectionBarRootProps, 'surface'> {
   surface: Surface | null;
-  /** The colours a colour button offers as presets. */
+  /** The colours a colour button offers as presets; absent, the drawing's palette. */
   presets?: readonly string[];
   /** A preset's shades, darkest to lightest, which the wheel over it steps through. */
   presetTones?: (base: string) => readonly string[];
@@ -386,7 +387,7 @@ export interface DrawzeeSelectionBarProps extends Omit<SelectionBarRootProps, 's
  */
 export function DrawzeeSelectionBar({
   className,
-  presets = COLORS,
+  presets,
   presetTones = tonesOf,
   size = 'sm',
   gap = 14,
@@ -394,6 +395,7 @@ export function DrawzeeSelectionBar({
   ...props
 }: DrawzeeSelectionBarProps) {
   const words = useChromeWords();
+  const palette = usePalette();
   const { primary, groups } = useParamLayout();
   const { bar, align, menu } = useActionLayout();
   return (
@@ -411,7 +413,12 @@ export function DrawzeeSelectionBar({
           {...props}
         >
           {primary.map((p) => (
-            <ColorKey key={p.decl.key} param={p} presets={presets} presetTones={presetTones} />
+            <ColorKey
+              key={p.decl.key}
+              param={p}
+              presets={p.decl.key === 'background' ? palette.backgrounds : (presets ?? palette.colors)}
+              presetTones={presetTones}
+            />
           ))}
           {groups.map((g) => {
             const only = soleChoice(g);

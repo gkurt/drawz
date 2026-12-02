@@ -1,6 +1,7 @@
 import { Clock, type Stamp } from '#src/model/clock.ts';
 import type { FrameRect, ReferenceFrameFields } from '#src/model/frames.ts';
 import type { SweepEnd, TextRun } from '#src/model/highlight.ts';
+import { type Palette, paletteOf } from '#src/model/palette.ts';
 import type { Recognized } from '#src/model/recognize.ts';
 import { Scene } from '#src/model/scene.ts';
 import {
@@ -438,6 +439,8 @@ export interface ControllerState {
    *  untrue of the same frame reloaded (see {@link correctAnchor}). */
   readonly provisionalFrames: Set<string>;
   /** See {@link MARK_FITS}. */
+  /** The colours this drawing offers ({@link ControllerHooks.palette}). */
+  readonly offered: Palette;
   readonly markFits: boolean;
   draft: Shape | null;
   strokePoints: Point[] | null;
@@ -670,6 +673,7 @@ export function controlGrowth(ctl: ControllerState): number {
 }
 
 export function createState(hooks: ControllerHooks): ControllerState {
+  const offered = paletteOf(hooks.palette);
   const ctl: ControllerState = {
     scene: new Scene(),
     // Every notice remembers what it told about the stacks: an undo entry is recorded after
@@ -683,7 +687,8 @@ export function createState(hooks: ControllerHooks): ControllerState {
     },
     clock: new Clock(hooks.author),
     tool: 'brush',
-    palette: { ...DEFAULT_STYLE },
+    palette: { ...DEFAULT_STYLE, color: offered.colors[0] ?? DEFAULT_STYLE.color },
+    offered,
     seq: 0,
     frameSeq: 0,
     provisionalFrames: new Set<string>(),
@@ -745,7 +750,7 @@ export function createState(hooks: ControllerHooks): ControllerState {
     snapGuides: null,
     pointer: null,
     pointerPressed: false,
-    localPointerColor: DEFAULT_STYLE.color,
+    localPointerColor: offered.colors[0] ?? DEFAULT_STYLE.color,
     remoteProvisional: new Map<string, StrokeProvisional>(),
     remoteDrafts: new Map<string, Shape>(),
     remoteCursors: new Map<string, RemotePointer>(),

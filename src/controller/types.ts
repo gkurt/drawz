@@ -1,5 +1,6 @@
 import type { FrameRect, FrameTarget } from '#src/model/frames.ts';
 import type { TextRun } from '#src/model/highlight.ts';
+import type { Palette } from '#src/model/palette.ts';
 import type { Bounds, MosaicEffect, Point, Shape } from '#src/model/shapes.ts';
 // The controller's public types, re-exported by controller.ts.
 import type { SnapTargets } from '#src/model/snap.ts';
@@ -12,6 +13,9 @@ import type { OpBatch, Provisional, TransformPreview } from '#src/sync/ops.ts';
 export interface ControllerHooks {
   /** This peer's author id (also the id namespace). */
   author: string;
+  /** The colours this drawing offers, over the defaults; the first ink is the one it starts
+   *  with. Read by every chrome through {@link Controller.palette}. */
+  palette?: Partial<Palette>;
   /** The surface puts the selection's actions in a bar of its own beside the frame, so the
    *  frame carries no delete handle. */
   selectionBar?: boolean;

@@ -32,6 +32,7 @@ export interface Drawing {
 export function createDrawing(hooks: DrawingHooks): Drawing {
   let mounted: Surface | null = null;
   let pick: MountOptions['pickImage'] = undefined;
+  let place: MountOptions['placeImage'] = undefined;
   const listeners = new Set<() => void>();
   const notify = () => {
     for (const listener of listeners) listener();
@@ -48,7 +49,7 @@ export function createDrawing(hooks: DrawingHooks): Drawing {
     pickImage: (at, box) => {
       if (pick === false) return;
       if (pick) pick(at, box);
-      else pickPicture(controller, at, box);
+      else pickPicture(controller, at, box, place);
     },
     pictures: { images: () => mounted?.images ?? null, keep: () => null },
   });
@@ -57,6 +58,7 @@ export function createDrawing(hooks: DrawingHooks): Drawing {
     mount(container, options = {}) {
       mounted?.unmount();
       pick = options.pickImage;
+      place = options.placeImage;
       const keys = options.keys;
       const surface = mountSurface(container, controller, {
         ...options,
