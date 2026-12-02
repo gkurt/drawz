@@ -1,7 +1,7 @@
 import { describe, it } from 'bun:test';
 import assert from 'node:assert/strict';
 import { scaleTranslate } from '#src/index.ts';
-import { ladderCorner, ladderMarks, ladderWindow, PEEK_DEPTH, rungIcon, rungsSwiped, SWIPE_STEP_PX } from './ladder.ts';
+import { ladderCorner, ladderMarks, ladderWindow, PEEK_DEPTH, peekStrength, rungIcon, rungsSwiped, SWIPE_STEP_PX } from './ladder.ts';
 
 describe('the ladder panel', () => {
   it('keeps the current rung in the middle row, innermost first, blank past the ends', () => {
@@ -17,6 +17,21 @@ describe('the ladder panel', () => {
     assert.equal(rungsSwiped(100, 100 + SWIPE_STEP_PX), 1);
     assert.equal(rungsSwiped(100, 100 - SWIPE_STEP_PX * 2), -2);
     assert.ok(Object.is(rungsSwiped(100, 99), 0));
+    // A swipe out and back is a total: the same y always means the same rung.
+    const out = SWIPE_STEP_PX * 3 + 5;
+    assert.equal(rungsSwiped(100, 100 + out), 3);
+    assert.equal(rungsSwiped(100, 100 + out - SWIPE_STEP_PX), 2);
+  });
+
+  it('fades the neighbours with distance, never as strong as the rung in effect, and nothing past the peek', () => {
+    assert.equal(peekStrength(0), 1);
+    assert.ok(peekStrength(1) <= 0.5);
+    assert.ok(peekStrength(2) < peekStrength(1));
+    assert.equal(peekStrength(-2), peekStrength(2));
+    assert.equal(peekStrength(PEEK_DEPTH + 1), 0);
+    assert.equal(peekStrength(-(PEEK_DEPTH + 1)), 0);
+    // Whichever end the ladder is read from, the middle row is the full one.
+    for (const index of [0, 2]) assert.equal(peekStrength(ladderWindow(['a', 'b', 'c'], index)[PEEK_DEPTH]!.offset), 1);
   });
 
   it('moves out of the pointer’s way and waits until it is well clear to come back', () => {
@@ -25,6 +40,10 @@ describe('the ladder panel', () => {
     assert.equal(ladderCorner({ x: 300, y: 380 }, stage, 'top'), 'top');
     assert.equal(ladderCorner({ x: 600, y: 100 }, stage, 'top'), 'bottom');
     assert.equal(ladderCorner(null, stage, 'top'), 'bottom');
+    // A pointer at the top moves nothing: only the panel's own box is measured.
+    assert.equal(ladderCorner({ x: 40, y: 40 }, stage, 'bottom'), 'bottom');
+    // The first frame, before layout: nothing is in the way of a panel that isn't anywhere.
+    assert.equal(ladderCorner({ x: 0, y: 0 }, { w: 0, h: 0 }, 'bottom'), 'bottom');
   });
 
   it('pictures a control by its role on any platform', () => {
