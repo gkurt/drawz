@@ -10,25 +10,12 @@
  * its middle. A graze that only clips the edge of the ribbon leaves it whole, since a
  * polyline cannot say "nicked".
  */
-import { type OutlineCut, cutsOf, mergeCuts } from "#src/model/cuts.ts";
-import { multiply, translation } from "#src/model/matrix.ts";
-import type {
-  BoxGeometry,
-  Point,
-  SegmentGeometry,
-  Shape,
-  StrokeGeometry,
-  TextGeometry,
-} from "#src/model/shapes.ts";
-import { cornerRadius, textFaceOf } from "#src/model/shapes.ts";
-import { applyTransform, bounds, pageSegment, scaleFree, segmentPolyline, toLocal } from "./geometry.ts";
-import {
-  TEXT_LINE_HEIGHT,
-  lineGlyphs,
-  textBox,
-  textLayout,
-  textLayoutScale,
-} from "./measure.ts";
+import { cutsOf, mergeCuts, type OutlineCut } from '#src/model/cuts.ts';
+import { multiply, translation } from '#src/model/matrix.ts';
+import type { BoxGeometry, Point, SegmentGeometry, Shape, StrokeGeometry, TextGeometry } from '#src/model/shapes.ts';
+import { cornerRadius, textFaceOf } from '#src/model/shapes.ts';
+import { applyTransform, bounds, pageSegment, scaleFree, segmentPolyline, toLocal } from './geometry.ts';
+import { lineGlyphs, TEXT_LINE_HEIGHT, textBox, textLayout, textLayoutScale } from './measure.ts';
 
 /** The eraser's radius (logical) for a brush size: wider than the pen at the same setting,
  *  since a hand erases in sweeps and draws in lines. */
@@ -54,10 +41,7 @@ export function sweep(from: Point, to: Point, r: number): Point[] {
 export function nearShape(shape: Shape, discs: readonly Point[], r: number): boolean {
   const b = bounds(shape);
   const reach = r + shape.style.size / 2 + 1;
-  return discs.some(
-    (d) =>
-      d.x >= b.minX - reach && d.x <= b.maxX + reach && d.y >= b.minY - reach && d.y <= b.maxY + reach,
-  );
+  return discs.some((d) => d.x >= b.minX - reach && d.x <= b.maxX + reach && d.y >= b.minY - reach && d.y <= b.maxY + reach);
 }
 
 /** The span of `a→b` (as fractions of the way) inside the disc at `c`, or null. */
@@ -99,12 +83,7 @@ function coveredPerSegment(pts: readonly Point[], discs: readonly Point[], r: nu
  * The spans of a parameterised outline the discs cover, in the outline's parameter: `u[i]`
  * is the parameter at `pts[i]`. The eraser's cuts for a rule-drawn shape.
  */
-export function coveredSpans(
-  pts: readonly Point[],
-  u: readonly number[],
-  discs: readonly Point[],
-  r: number,
-): OutlineCut[] {
+export function coveredSpans(pts: readonly Point[], u: readonly number[], discs: readonly Point[], r: number): OutlineCut[] {
   const per = coveredPerSegment(pts, discs, r);
   const out: OutlineCut[] = [];
   per.forEach((spans, i) => {
@@ -154,12 +133,7 @@ const DUST = 0.5;
  * eraser's edge, and two translucent caps meeting at a cut would darken. Original ends are
  * left where they were. A lone point is a dot, gone if a disc reaches it.
  */
-export function carvePolyline(
-  pts: readonly Point[],
-  discs: readonly Point[],
-  r: number,
-  trim: number,
-): Point[][] | null {
+export function carvePolyline(pts: readonly Point[], discs: readonly Point[], r: number, trim: number): Point[][] | null {
   if (pts.length === 0) return null;
   if (pts.length === 1) {
     const p = pts[0]!;
@@ -236,14 +210,30 @@ export function rectOutline(w: number, h: number, radius = 0): ParamOutline {
 }
 
 function roundedOutline(w: number, h: number, r: number): ParamOutline {
-  const dx = r * (Math.sign(w) || 1);
-  const dy = r * (Math.sign(h) || 1);
+  const dx = r * (w < 0 ? -1 : 1);
+  const dy = r * (h < 0 ? -1 : 1);
   // Each side's straight run and the centre of the corner that follows it, clockwise.
   const sides: [Point, Point, Point][] = [
-    [{ x: dx, y: 0 }, { x: w - dx, y: 0 }, { x: w - dx, y: dy }],
-    [{ x: w, y: dy }, { x: w, y: h - dy }, { x: w - dx, y: h - dy }],
-    [{ x: w - dx, y: h }, { x: dx, y: h }, { x: dx, y: h - dy }],
-    [{ x: 0, y: h - dy }, { x: 0, y: dy }, { x: dx, y: dy }],
+    [
+      { x: dx, y: 0 },
+      { x: w - dx, y: 0 },
+      { x: w - dx, y: dy },
+    ],
+    [
+      { x: w, y: dy },
+      { x: w, y: h - dy },
+      { x: w - dx, y: h - dy },
+    ],
+    [
+      { x: w - dx, y: h },
+      { x: dx, y: h },
+      { x: dx, y: h - dy },
+    ],
+    [
+      { x: 0, y: h - dy },
+      { x: 0, y: dy },
+      { x: dx, y: dy },
+    ],
   ];
   const arc = (Math.PI / 2) * r;
   const pts: Point[] = [sides[0]![0]];
@@ -270,12 +260,7 @@ function roundedOutline(w: number, h: number, r: number): ParamOutline {
 }
 
 /** A segment's flattened path with the fraction of its length at each vertex. */
-export function segmentOutline(
-  a: Point,
-  b: Point,
-  curve?: SegmentGeometry["curve"],
-  bends?: readonly Point[] | null,
-): ParamOutline {
+export function segmentOutline(a: Point, b: Point, curve?: SegmentGeometry['curve'], bends?: readonly Point[] | null): ParamOutline {
   const pts = segmentPolyline(a, b, curve, bends);
   const total = length(pts);
   const u: number[] = [0];
@@ -296,14 +281,14 @@ export function segmentOutline(
  */
 export function paramOutline(shape: Shape): ParamOutline | null {
   switch (shape.type) {
-    case "rect": {
+    case 'rect': {
       // Walked at its page size, so its corners are round however it was stretched.
       const g = shape.geometry as BoxGeometry;
       const { pose, sx, sy } = scaleFree(shape.transform);
       const local = rectOutline(g.w * sx, g.h * sy, cornerRadius(shape.style));
       return { pts: local.pts.map((p) => applyTransform(pose, p.x, p.y)), u: local.u };
     }
-    case "ellipse": {
+    case 'ellipse': {
       const g = shape.geometry as BoxGeometry;
       const cx = g.w / 2;
       const cy = g.h / 2;
@@ -319,10 +304,21 @@ export function paramOutline(shape: Shape): ParamOutline | null {
       }
       return { pts, u };
     }
-    case "arrow": {
+    case 'arrow': {
       const seg = pageSegment(shape);
       return seg ? segmentOutline(seg.a, seg.b, seg.curve, seg.bends) : null;
     }
+    case 'stroke':
+    case 'text':
+    case 'highlight':
+    case 'image':
+    case 'counter':
+    case 'mosaic':
+    case 'ruler':
+    case 'spotlight':
+    case 'magnifier':
+    case 'note':
+    case 'stamp':
     default:
       return null;
   }
@@ -374,7 +370,7 @@ export function hitGlyphs(shape: Shape, discs: readonly Point[], r: number): str
   const lh = fontSize * TEXT_LINE_HEIGHT;
   const local = discs.map((d) => toLocal(pose, d.x, d.y));
   const hits: string[] = [];
-  g.text.split("\n").forEach((_, li) => {
+  g.text.split('\n').forEach((_, li) => {
     const y0 = li * lh;
     const y1 = y0 + lh;
     // A line the discs stay clear of is skipped before its glyphs are measured.
@@ -402,13 +398,13 @@ export function textPieces(shape: Shape, hits: ReadonlySet<string>): Shape[] {
   const g = shape.geometry as TextGeometry;
   const { pose, fontSize, w } = textLayout(shape);
   const lh = fontSize * TEXT_LINE_HEIGHT;
-  const lines = g.text.split("\n");
+  const lines = g.text.split('\n');
   const glyphs = lineGlyphs(shape, fontSize, w);
   const face = textFaceOf(shape.style);
   const pieces: Shape[] = [];
   const piece = (text: string, x: number, y: number): Shape => ({
-    id: "",
-    type: "text",
+    id: '',
+    type: 'text',
     transform: multiply(pose, translation(x, y)),
     geometry: { text, ...textBox(text, fontSize, undefined, face) },
     style: { ...shape.style, fontSize },
@@ -422,9 +418,8 @@ export function textPieces(shape: Shape, hits: ReadonlySet<string>): Shape[] {
   let block: string[] = [];
   let blockAt = 0;
   const flushBlock = () => {
-    if (block.length > 0 && block.some((line) => line.trim().length > 0)) {
-      pieces.push(piece(block.join("\n"), 0, blockAt * lh));
-    }
+    if (block.some((line) => line.trim().length > 0)) pieces.push(piece(block.join('\n'), 0, blockAt * lh));
+
     block = [];
   };
   lines.forEach((line, li) => {
@@ -445,14 +440,14 @@ export function textPieces(shape: Shape, hits: ReadonlySet<string>): Shape[] {
       while (to > from && run[to - 1]!.text.trim().length === 0) to--;
       if (to > from) {
         const kept = run.slice(from, to);
-        pieces.push(piece(kept.map((s) => s.text).join(""), kept[0]!.x0, li * lh));
+        pieces.push(piece(kept.map((s) => s.text).join(''), kept[0]!.x0, li * lh));
       }
       run = [];
     };
     spans.forEach((span, gi) => {
       // A tab ends a piece too: its stop is measured from the line's start, which a piece
       // placed further along would move.
-      if (hits.has(glyphKey(li, gi)) || span.text === "\t") flushRun();
+      if (hits.has(glyphKey(li, gi)) || span.text === '\t') flushRun();
       else run.push(span);
     });
     flushRun();
@@ -477,10 +472,7 @@ export function bandPieces(shape: Shape, discs: readonly Point[], r: number): Sh
   const length = longX ? g.w : g.h;
   const thick = longX ? g.h : g.w;
   if (length === 0 || thick === 0) return null;
-  const at = (t: number): Point =>
-    longX
-      ? applyTransform(shape.transform, t, g.h / 2)
-      : applyTransform(shape.transform, g.w / 2, t);
+  const at = (t: number): Point => (longX ? applyTransform(shape.transform, t, g.h / 2) : applyTransform(shape.transform, g.w / 2, t));
   const runs = carvePolyline([at(0), at(length)], discs, r, Math.abs(thick) / 2);
   if (runs === null) return null;
   const pieces: Shape[] = [];

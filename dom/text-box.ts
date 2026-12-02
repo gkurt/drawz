@@ -1,16 +1,16 @@
 import {
-  SELECT_ACCENT,
   applyTransform,
-  textEditorBox,
-  textEntryStyle,
-  toScreen,
-  typeTab,
-  viewportScale,
   type Controller,
   type Point,
+  SELECT_ACCENT,
+  textEditorBox,
+  textEntryStyle,
   type TextGeometry,
+  toScreen,
+  typeTab,
   type Viewport,
-} from "#src/index.ts";
+  viewportScale,
+} from '#src/index.ts';
 
 export interface TextBoxOptions {
   /** The box's accessible name. */
@@ -48,12 +48,7 @@ export class TextBox {
   private readonly viewport: () => Viewport;
   private readonly options: TextBoxOptions;
 
-  constructor(
-    container: HTMLElement,
-    controller: Controller,
-    viewport: () => Viewport,
-    options: TextBoxOptions = {},
-  ) {
+  constructor(container: HTMLElement, controller: Controller, viewport: () => Viewport, options: TextBoxOptions = {}) {
     this.container = container;
     this.controller = controller;
     this.viewport = viewport;
@@ -72,33 +67,33 @@ export class TextBox {
   /** Put the box over a text node and give it the caret, after what is already written. */
   openOn(id: string): void {
     const shape = this.controller.scene.resolvedShape(id);
-    if (!shape || shape.type !== "text") return;
+    if (!shape || shape.type !== 'text') return;
     const was = this.open;
     this.close(false);
     this.controller.setTextEditing(id);
     this.id = id;
-    const area = document.createElement("textarea");
+    const area = document.createElement('textarea');
     area.value = (shape.geometry as TextGeometry).text;
-    area.wrap = "off";
+    area.wrap = 'off';
     area.spellcheck = false;
-    area.autocapitalize = "off";
-    area.setAttribute("autocorrect", "off");
-    area.setAttribute("aria-label", this.options.label ?? "Text");
+    area.autocapitalize = 'off';
+    area.setAttribute('autocorrect', 'off');
+    area.setAttribute('aria-label', this.options.label ?? 'Text');
     if (this.options.className) area.className = this.options.className;
     for (const [name, value] of Object.entries(this.options.attributes ?? {})) area.setAttribute(name, value);
-    area.addEventListener("keydown", (e) => {
+    area.addEventListener('keydown', (e) => {
       if (typeTab(e, area)) {
         e.stopPropagation();
         return;
       }
-      const enter = e.key === "Enter" && (e.ctrlKey || e.metaKey || (this.options.submitOnEnter && !e.shiftKey));
-      if (e.key === "Escape" || enter) {
+      const enter = e.key === 'Enter' && (e.ctrlKey || e.metaKey || (this.options.submitOnEnter && !e.shiftKey));
+      if (e.key === 'Escape' || enter) {
         e.preventDefault();
         e.stopPropagation();
         this.close();
       }
     });
-    area.addEventListener("input", () => {
+    area.addEventListener('input', () => {
       // The box holds all that is written; a browser scrolling to the caret anyway would
       // take every glyph off the painted ones.
       area.scrollTop = 0;
@@ -119,7 +114,7 @@ export class TextBox {
   follow(): void {
     const area = this.area;
     const shape = this.id ? this.controller.scene.resolvedShape(this.id) : null;
-    if (!area || !shape || shape.type !== "text") return;
+    if (!area || !shape || shape.type !== 'text') return;
     const v = this.viewport();
     const scale = viewportScale(v);
     const box = textEditorBox(shape);
@@ -130,24 +125,24 @@ export class TextBox {
       area.style,
       textEntryStyle(box.fontSize * scale, box.face, box.align, box.spare * scale),
       {
-        position: "absolute",
+        position: 'absolute',
         left: `${shift.x + at.x}px`,
         top: `${shift.y + at.y}px`,
         width: `${box.w * scale}px`,
         height: `${box.h * scale}px`,
         transform: `rotate(${box.angle}rad)`,
-        transformOrigin: "0 0",
-        color: "transparent",
-        touchAction: "auto",
-        userSelect: "text",
+        transformOrigin: '0 0',
+        color: 'transparent',
+        touchAction: 'auto',
+        userSelect: 'text',
       },
       this.options.className
         ? {}
         : {
-            background: "transparent",
+            background: 'transparent',
             caretColor: SELECT_ACCENT,
             outline: `1px dashed ${SELECT_ACCENT}`,
-            outlineOffset: "4px",
+            outlineOffset: '4px',
           },
       this.options.style ?? {},
     );
@@ -163,7 +158,7 @@ export class TextBox {
     this.area = null;
     this.controller.setTextEditing(null);
     const shape = this.controller.scene.resolvedShape(id);
-    const text = shape?.type === "text" ? (shape.geometry as TextGeometry).text : "";
+    const text = shape?.type === 'text' ? (shape.geometry as TextGeometry).text : '';
     if (text.trim().length === 0) this.controller.erase([id]);
     else this.controller.selectPlaced(id);
     if (tell) this.options.onOpen?.(false);

@@ -1,32 +1,24 @@
-import { type BoxGeometry, type Point, type Shape, isTransient } from "../model/shapes.ts";
-import { applyTransform } from "../render/geometry.ts";
-import {
-  type ToolId,
-  erases,
-  isDragShape,
-  isFreehand,
-  isBoxPlace,
-  isTapPlace,
-  isTextTool,
-  picksUp,
-} from "../tools/tools.ts";
+import { type BoxGeometry, isTransient, type Point, type Shape } from '#src/model/shapes.ts';
+import { applyTransform } from '#src/render/geometry.ts';
+import { erases, isBoxPlace, isDragShape, isFreehand, isTapPlace, isTextTool, picksUp, type ToolId } from '#src/tools/tools.ts';
 import {
   beginAttachSession,
   continuesRun,
   endAttachSession,
-  frameOver,
   finishSelectionSession,
   fitAttachToMark,
+  frameOver,
   openHoverSession,
   openSelectionSession,
   unaimReadEnd,
-} from "./attach.ts";
-import { askBandAt, bandTo, bandUp, clearBand } from "./band.ts";
-import { beginCarve, cancelCarve, carveTo, finishCarve } from "./carve.ts";
-import { cancelCropDrag, cropDown, endCrop, finishCropDrag, updateCropDrag } from "./crop.ts";
-import { commit, commitAdd, commitRead, deletePut, nextId } from "./commit.ts";
-import { eraseAt, finishEraseGesture } from "./history.ts";
-import { placesShape } from "./ladder.ts";
+} from './attach.ts';
+import { askBandAt, bandTo, bandUp, clearBand } from './band.ts';
+import { beginCarve, cancelCarve, carveTo, finishCarve } from './carve.ts';
+import { commit, commitAdd, commitRead, deletePut, nextId } from './commit.ts';
+import { cancelCropDrag, cropDown, endCrop, finishCropDrag, updateCropDrag } from './crop.ts';
+import { eraseAt, finishEraseGesture } from './history.ts';
+import { placesShape } from './ladder.ts';
+import { cancelPivotDrag, updatePivotDrag } from './pivot.ts';
 import {
   addCounter,
   addMagnifier,
@@ -37,51 +29,45 @@ import {
   dragShapeIsDegenerateFor,
   placeSlop,
   strokeShape,
-} from "./place.ts";
+} from './place.ts';
+import { cycleRulerUnit, rulerUnitTagAt } from './ruler.ts';
 import {
   deselect,
   finishMarquee,
   grabbableAt,
-  pinAt,
   hoverAt,
   hoverControl,
   marqueeHover,
   notePoses,
+  pinAt,
   selectDown,
-  selectPlaced,
-  selectUp,
   selectedShapes,
   selectionDown,
+  selectPlaced,
+  selectUp,
   setSelection,
-} from "./select.ts";
-import { emitSpanPreview, spanPut, updateSpanDrag, writesStyle } from "./span.ts";
-import { cancelPivotDrag, updatePivotDrag } from "./pivot.ts";
-import { cycleRulerUnit, rulerUnitTagAt } from "./ruler.ts";
-import { markedOut } from "./threads.ts";
-import { type ControllerState, noteHistory, pointerStyleOf } from "./state.ts";
-import {
-  LIFT_MS,
-  SNAP_HOLD_MS,
-  heldPressure,
-  heldTail,
-  jitterTolerance,
-  readRun,
-  snap,
-  snapShape,
-  landText,
-} from "./stroke.ts";
-import { beginMove, emitTransformPreview, updateXform } from "./transform.ts";
-import type { Instrument } from "./types.ts";
+} from './select.ts';
+import { emitSpanPreview, spanPut, updateSpanDrag, writesStyle } from './span.ts';
+import { type ControllerState, noteHistory, pointerStyleOf } from './state.ts';
+import { heldPressure, heldTail, jitterTolerance, landText, LIFT_MS, readRun, snap, SNAP_HOLD_MS, snapShape } from './stroke.ts';
+import { markedOut } from './threads.ts';
+import { beginMove, emitTransformPreview, updateXform } from './transform.ts';
+import type { Instrument } from './types.ts';
 
 /** Take away the copies a cancelled Alt-drag minted, with the undo entry that bore them:
  *  they were never an action of the user's, only the gesture that was called off. */
 function dropCopies(ctl: ControllerState, born: string[]): void {
   const top = ctl.undoStack[ctl.undoStack.length - 1];
-  if (top && top.length === born.length && top.every((p) => born.includes(p.id))) {
-    ctl.undoStack.pop();
-  }
-  setSelection(ctl, ctl.selectedIds.filter((id) => !born.includes(id)));
-  commit(ctl, born.map((id) => deletePut(ctl, id, true)));
+  if (top && top.length === born.length && top.every((p) => born.includes(p.id))) ctl.undoStack.pop();
+
+  setSelection(
+    ctl,
+    ctl.selectedIds.filter((id) => !born.includes(id)),
+  );
+  commit(
+    ctl,
+    born.map((id) => deletePut(ctl, id, true)),
+  );
 }
 
 /** The trails' clock: `performance.now()` in seconds, a time base a pointer's painter and a
@@ -100,8 +86,7 @@ export function setTool(ctl: ControllerState, tool: ToolId): void {
   // gesture in flight does not outlive it — the hand that held it is on the palette.
   // Nothing can act on a selection with no tool in hand, and on a surface that lets clicks
   // through, the frame would be painted over one nobody can press.
-  if (tool === "none" || ctl.xform || ctl.spanDrag || ctl.pivotDrag || ctl.marquee)
-    deselect(ctl);
+  if (tool === 'none' || ctl.xform || ctl.spanDrag || ctl.pivotDrag || ctl.marquee) deselect(ctl);
   // Crop mode is a way of holding the picture, and the hand is now on the palette.
   if (tool !== ctl.tool) endCrop(ctl);
   // Reaching for a tool ends the mark, even the same one: a trip to the palette and back.
@@ -117,7 +102,7 @@ export function setTool(ctl: ControllerState, tool: ToolId): void {
     ctl.hooks.onChange();
   }
   // The hand that was erasing is on the palette: nothing it had taken away is written.
-  if (tool !== "eraser" && ctl.carve) cancelCarve(ctl);
+  if (tool !== 'eraser' && ctl.carve) cancelCarve(ctl);
   // Putting the tool down is the one thing that forgets the chosen rung.
   if (!placesShape(tool)) ctl.attachChoice = null;
   // Picking an erasing tool takes the offer away; picking a shape tool makes it on the ladder
@@ -127,7 +112,7 @@ export function setTool(ctl: ControllerState, tool: ToolId): void {
     ctl.attach = null;
     openHoverSession(ctl);
     // Taking the panel down is a change the surface must hear about.
-    if (had && !ctl.attach) ctl.hooks.onChange();
+    if (had && ctl.attach === null) ctl.hooks.onChange();
   }
 }
 
@@ -142,7 +127,7 @@ export function setPointer(ctl: ControllerState, kind: string | null): void {
   // Swapping pointers or putting one away mid-drag is a hand letting go.
   releasePointerPress(ctl);
   ctl.pointer = kind;
-  if (kind) setTool(ctl, "none");
+  if (kind) setTool(ctl, 'none');
   ctl.hooks.onChange();
 }
 
@@ -151,7 +136,7 @@ export function setPointer(ctl: ControllerState, kind: string | null): void {
  * hand a press is ink, and the pointer just goes where the hand goes.
  */
 export function pointing(ctl: ControllerState): boolean {
-  return ctl.pointer !== null && ctl.tool === "none";
+  return ctl.pointer !== null && ctl.tool === 'none';
 }
 
 /** End a press the pointer is holding. Both ways out of a gesture land here so neither
@@ -159,7 +144,7 @@ export function pointing(ctl: ControllerState): boolean {
 export function releasePointerPress(ctl: ControllerState): void {
   if (!ctl.pointerPressed) return;
   ctl.pointerPressed = false;
-  trace(ctl, "up", ctl.lastPoint ?? { x: 0, y: 0 });
+  trace(ctl, 'up', ctl.lastPoint ?? { x: 0, y: 0 });
 }
 
 /** `by` says what pressed ({@link instrumentFor} maps a DOM `pointerType`). It decides
@@ -177,8 +162,8 @@ export function pointerDown(
   },
 ): void {
   // The hand alone does nothing, but a hand being a pointer is doing something.
-  if (ctl.tool === "none" && !ctl.pointer) return;
-  ctl.instrument = opts?.by ?? "mouse";
+  if (ctl.tool === 'none' && !ctl.pointer) return;
+  ctl.instrument = opts?.by ?? 'mouse';
   // Read by {@link beginMove} for the length of this press and no longer: Alt on a handle
   // is the resize's own modifier, and a later move is a different gesture.
   ctl.duplicating = opts?.duplicate ?? false;
@@ -215,7 +200,7 @@ function downFrom(
   // where it landed ({@link ControllerState.pinPress}).
   const pin = opts?.additive ? null : pinAt(ctl, pt);
   ctl.pinPress = pin ? { id: pin.id, at: pt } : null;
-  if (ctl.tool === "select" || opts?.selecting) {
+  if (ctl.tool === 'select' || opts?.selecting) {
     selectDown(ctl, pt, opts?.additive ?? false, opts?.taps ?? 1);
     // Holding ink puts its attachment on the wheel ({@link openSelectionSession}). Only a
     // press that took hold of the selection counts.
@@ -253,7 +238,7 @@ function downFrom(
   // A comment is no mark: the gesture says where its pin goes, a point or an area, and the
   // surface asks what it says once it is let go ({@link placeComment}).
   // A tap that put a note away only closes it; a drag still marks out an area.
-  if (ctl.tool === "comment") {
+  if (ctl.tool === 'comment') {
     beginAttachSession(ctl);
     ctl.commentDrag = { start: pt, cur: pt, putAway };
     ctl.hooks.onChange();
@@ -270,10 +255,10 @@ function downFrom(
       ctl.dragRatio = null;
       return;
     }
-    selectPlaced(ctl, ctl.tool === "stamp" ? addStamp(ctl, pt.x, pt.y) : addCounter(ctl, pt.x, pt.y));
+    selectPlaced(ctl, ctl.tool === 'stamp' ? addStamp(ctl, pt.x, pt.y) : addCounter(ctl, pt.x, pt.y));
     return;
   }
-  if (ctl.tool === "deleter") {
+  if (ctl.tool === 'deleter') {
     ctl.eraseGesture = new Set();
     ctl.erasedCounterNs = [];
     ctl.eraserAt = pt;
@@ -281,7 +266,7 @@ function downFrom(
     ctl.hooks.onChange();
     return;
   }
-  if (ctl.tool === "eraser") {
+  if (ctl.tool === 'eraser') {
     ctl.eraserAt = pt;
     beginCarve(ctl, pt);
     ctl.hooks.onChange();
@@ -290,7 +275,7 @@ function downFrom(
   if (pointing(ctl)) {
     ctl.pointerPressed = true;
     ctl.localPointerColor = ctl.palette.color;
-    trace(ctl, "down", pt);
+    trace(ctl, 'down', pt);
     emitPointer(ctl, pt);
     ctl.hooks.onChange();
     return;
@@ -327,18 +312,13 @@ function downFrom(
   }
 }
 
-export function pointerMove(
-  ctl: ControllerState,
-  pt: Point,
-  opts?: DragMods & { fromPivot?: boolean },
-  before?: readonly Point[],
-): void {
+export function pointerMove(ctl: ControllerState, pt: Point, opts?: DragMods & { fromPivot?: boolean }, before?: readonly Point[]): void {
   // The hand alone does nothing, but a hand being a pointer is doing something.
-  if (ctl.tool === "none" && !ctl.pointer) return;
+  if (ctl.tool === 'none' && !ctl.pointer) return;
   // A pin carried is moved, not clicked.
   const press = ctl.pinPress;
   if (press && Math.hypot(pt.x - press.at.x, pt.y - press.at.y) > placeSlop(ctl)) ctl.pinPress = null;
-  trace(ctl, "move", pt);
+  trace(ctl, 'move', pt);
   emitPointer(ctl, pt);
   // A gesture on the selection frame runs to its end whatever tool started it.
   if (ctl.marquee) {
@@ -378,14 +358,14 @@ export function pointerMove(
   // And the ink a press would take hold of outlines itself, for the tools that take one
   // ({@link grabbableAt}): any ink for the Select tool, a box for the Text tool.
   if (!ctl.strokePoints && !ctl.dragStart && hoverAt(ctl, pt)) ctl.hooks.onChange();
-  if (ctl.tool === "select") return;
-  if (ctl.tool === "deleter") {
+  if (ctl.tool === 'select') return;
+  if (ctl.tool === 'deleter') {
     ctl.eraserAt = pt;
     if (ctl.eraseGesture) eraseAt(ctl, pt);
     ctl.hooks.onChange();
     return;
   }
-  if (ctl.tool === "eraser") {
+  if (ctl.tool === 'eraser') {
     ctl.eraserAt = pt;
     if (ctl.carve) carveTo(ctl, pt);
     ctl.hooks.onChange();
@@ -435,7 +415,7 @@ export function pointerMove(
     // The tidy shape, or the word, stays under the pen while the reading stands; rebuilding
     // the trail would take it off screen a frame after it arrived.
     const shown = ctl.snapped
-      ? ctl.draft ?? snapShape(ctl, ctl.strokeId, ctl.snapped)
+      ? (ctl.draft ?? snapShape(ctl, ctl.strokeId, ctl.snapped))
       : ctl.heldWord && ctl.draft
         ? ctl.draft
         : strokeShape(ctl, ctl.strokeId, ctl.strokePoints);
@@ -467,16 +447,15 @@ export function pointerMove(
     fitAttachToMark(ctl);
     // Stream the whole draft so peers preview it live; the committed put supersedes it. An
     // aid is not streamed at all, so no peer previews something it will never be sent.
-    if (!isTransient(shape)) {
-      ctl.hooks.emitProvisional?.({ kind: "shape", author: ctl.hooks.author, shape: ctl.draft });
-    }
+    if (!isTransient(shape)) ctl.hooks.emitProvisional?.({ kind: 'shape', author: ctl.hooks.author, shape: ctl.draft });
+
     ctl.hooks.onChange();
   }
 }
 
 export function pointerUp(ctl: ControllerState, pt: Point, opts?: DragMods): void {
   // The hand alone does nothing, but a hand being a pointer is doing something.
-  if (ctl.tool === "none" && !ctl.pointer) return;
+  if (ctl.tool === 'none' && !ctl.pointer) return;
   const clicked = ctl.pinPress;
   ctl.pinPress = null;
   pointerUpFrom(ctl, pt, opts);
@@ -496,20 +475,20 @@ function pointerUpFrom(ctl: ControllerState, pt: Point, opts?: DragMods): void {
     placeComment(ctl, pt);
     return;
   }
-  if (ctl.tool === "select" || ctl.marquee || ctl.xform || ctl.spanDrag || ctl.pivotDrag) {
+  if (ctl.tool === 'select' || ctl.marquee || ctl.xform || ctl.spanDrag || ctl.pivotDrag) {
     if (ctl.marquee) finishMarquee(ctl);
     else selectUp(ctl);
     // After the move commits, so the re-attachment preserves where the ink ended up.
     finishSelectionSession(ctl);
     return;
   }
-  if (ctl.tool === "deleter") {
+  if (ctl.tool === 'deleter') {
     finishEraseGesture(ctl);
     ctl.eraserAt = null;
     ctl.hooks.onChange();
     return;
   }
-  if (ctl.tool === "eraser") {
+  if (ctl.tool === 'eraser') {
     finishCarve(ctl);
     ctl.eraserAt = null;
     ctl.hooks.onChange();
@@ -519,7 +498,7 @@ function pointerUpFrom(ctl: ControllerState, pt: Point, opts?: DragMods): void {
     // Nothing is cleared: the frame loop drains what the pointer draws through
     // `advanceTransient`, and every peer runs the same fade off its own clock.
     ctl.pointerPressed = false;
-    trace(ctl, "up", pt);
+    trace(ctl, 'up', pt);
     emitPointer(ctl, pt);
     ctl.hooks.onChange();
     return;
@@ -545,14 +524,10 @@ function pointerUpFrom(ctl: ControllerState, pt: Point, opts?: DragMods): void {
     // stroke: a lifting pen drags its contact point ({@link LIFT_REACH}), which used to
     // withdraw the very reading the user was lifting to keep.
     if (!ctl.snapped && ctl.strokeTimes) {
-      const tol = jitterTolerance(
-        heldPressure(ctl.strokePoints, ctl.strokeTimes, SNAP_HOLD_MS + LIFT_MS),
-      );
+      const tol = jitterTolerance(heldPressure(ctl.strokePoints, ctl.strokeTimes, SNAP_HOLD_MS + LIFT_MS));
       const paused = heldTail(ctl.strokePoints, ctl.strokeTimes, tol);
       const at = paused === null ? null : ctl.strokeTimes[paused]!;
-      if (at !== null && performance.now() - ctl.strokeStart - at >= SNAP_HOLD_MS) {
-        snap(ctl, paused ?? undefined);
-      }
+      if (at !== null && performance.now() - ctl.strokeStart - at >= SNAP_HOLD_MS) snap(ctl, paused ?? undefined);
     }
     // Extend to the release point only if the pointer moved there (a duplicate point
     // reads as a blot), carrying the previous point's pressure: some devices report a
@@ -592,9 +567,8 @@ function pointerUpFrom(ctl: ControllerState, pt: Point, opts?: DragMods): void {
     ctl.draft = null;
     // Tell peers the live draft is over; `done` also covers the no-commit case. A gesture
     // that never grew past a tap streamed nothing, so there is nothing to retract.
-    if (streamed && !isTransient(shape)) {
-      ctl.hooks.emitProvisional?.({ kind: "shape", author: ctl.hooks.author, shape, done: true });
-    }
+    if (streamed && !isTransient(shape)) ctl.hooks.emitProvisional?.({ kind: 'shape', author: ctl.hooks.author, shape, done: true });
+
     // Ignore a zero-size accidental tap for drag shapes.
     if (dragShapeIsDegenerateFor(shape, placeSlop(ctl))) {
       // Except the tools whose tap is their other way of placing: at the point the hand
@@ -603,11 +577,11 @@ function pointerUpFrom(ctl: ControllerState, pt: Point, opts?: DragMods): void {
         openTextNode(ctl, addText(ctl, start.x, start.y));
         return;
       }
-      if (ctl.tool === "magnifier") {
+      if (ctl.tool === 'magnifier') {
         selectPlaced(ctl, addMagnifier(ctl, start.x, start.y));
         return;
       }
-      if (ctl.tool === "image") {
+      if (ctl.tool === 'image') {
         askForPicture(ctl, start, null);
         return;
       }
@@ -617,7 +591,7 @@ function pointerUpFrom(ctl: ControllerState, pt: Point, opts?: DragMods): void {
     }
     // A picture is chosen after its place is marked out, and the choosing is the surface's.
     // Nothing is committed here: a picker the user closed must leave the drawing alone.
-    if (ctl.tool === "image") {
+    if (ctl.tool === 'image') {
       const g = shape.geometry as BoxGeometry;
       // The box's middle, off the shape itself: a constrained drag's far corner is not
       // where the pointer is ({@link dragShape}).
@@ -661,11 +635,7 @@ function placeComment(ctl: ControllerState, pt: Point): void {
   ctl.hooks.onChange();
 }
 
-function askForPicture(
-  ctl: ControllerState,
-  at: Point,
-  box: { w: number; h: number } | null,
-): void {
+function askForPicture(ctl: ControllerState, at: Point, box: { w: number; h: number } | null): void {
   endAttachSession(ctl);
   ctl.hooks.pickImage?.(at, box);
   ctl.hooks.onChange();
@@ -712,7 +682,7 @@ function strokeDone(ctl: ControllerState, shape: Shape): void {
  */
 export function readHeld(ctl: ControllerState): void {
   const id = ctl.strokeId;
-  if (!id || !ctl.draft || ctl.draft.type !== "stroke" || ctl.heldRead === id) return;
+  if (!id || !ctl.draft || ctl.draft.type !== 'stroke' || ctl.heldRead === id) return;
   ctl.heldRead = id;
   readRun(ctl, ctl.draft);
 }
@@ -784,18 +754,18 @@ export function cancelStroke(ctl: ControllerState): void {
     ctl.hooks.onChange();
     return;
   }
-  if (ctl.tool === "select") {
+  if (ctl.tool === 'select') {
     ctl.hooks.onChange();
     return;
   }
-  if (ctl.tool === "deleter") {
+  if (ctl.tool === 'deleter') {
     finishEraseGesture(ctl);
     ctl.eraserAt = null;
     ctl.hooks.onChange();
     return;
   }
   // The Eraser wrote nothing yet, so a cancel leaves the ink as it was.
-  if (ctl.tool === "eraser") {
+  if (ctl.tool === 'eraser') {
     cancelCarve(ctl);
     ctl.eraserAt = null;
     ctl.hooks.onChange();
@@ -804,7 +774,7 @@ export function cancelStroke(ctl: ControllerState): void {
   if (pointing(ctl)) {
     // A cancel arrives with no point, so the press ends where the pointer already was.
     ctl.pointerPressed = false;
-    trace(ctl, "up", ctl.lastPoint ?? { x: 0, y: 0 });
+    trace(ctl, 'up', ctl.lastPoint ?? { x: 0, y: 0 });
     ctl.hooks.onChange();
     return;
   }
@@ -833,9 +803,8 @@ export function cancelStroke(ctl: ControllerState): void {
     ctl.dragRatio = null;
     ctl.draft = null;
     // Retract any streamed preview; no committed op will come.
-    if (shape && !isTransient(shape)) {
-      ctl.hooks.emitProvisional?.({ kind: "shape", author: ctl.hooks.author, shape, done: true });
-    }
+    if (shape && !isTransient(shape)) ctl.hooks.emitProvisional?.({ kind: 'shape', author: ctl.hooks.author, shape, done: true });
+
     ctl.hooks.onChange();
   }
 }
@@ -845,17 +814,17 @@ export function cancelStroke(ctl: ControllerState): void {
  * one input every pointer draws from, and a pointer picked up mid-gesture would otherwise
  * start blind. Sent on the press edges as well as moves, or a trail would start late.
  */
-export function trace(ctl: ControllerState, kind: "move" | "down" | "up", pt: Point): void {
+export function trace(ctl: ControllerState, kind: 'move' | 'down' | 'up', pt: Point): void {
   ctl.lastPoint = pt;
   ctl.localHistory.push({
     at: nowSecs(),
     kind,
     x: pt.x,
     y: pt.y,
-    button: kind === "move" ? undefined : "primary",
+    button: kind === 'move' ? undefined : 'primary',
     pressure: pt.p,
     mods: [],
-    by: "operator",
+    by: 'operator',
   });
 }
 

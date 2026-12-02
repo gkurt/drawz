@@ -7,11 +7,11 @@
  * The glyphs are the ones the renderer paints ({@link glyphSpans}): tabs reach to their
  * stops, and a grapheme is never split.
  */
-import type { FrameRect } from "../model/frames.ts";
-import type { Scene } from "../model/scene.ts";
-import type { Point, Shape, Transform } from "../model/shapes.ts";
-import { obbCorners, toLocal } from "./geometry.ts";
-import { type GlyphSpan, TEXT_LINE_HEIGHT, lineGlyphs, textLayout, textLayoutScale } from "./measure.ts";
+import type { FrameRect } from '#src/model/frames.ts';
+import type { Scene } from '#src/model/scene.ts';
+import type { Point, Shape, Transform } from '#src/model/shapes.ts';
+import { obbCorners, toLocal } from './geometry.ts';
+import { type GlyphSpan, lineGlyphs, TEXT_LINE_HEIGHT, textLayout, textLayoutScale } from './measure.ts';
 
 /** A text node's writing as laid out, line by line. */
 export interface TextRows {
@@ -86,7 +86,7 @@ export function textIn(text: TextRows, line: number, box: FrameRect): string {
       return mid >= box.x && mid <= box.x + box.w;
     })
     .map((span) => span.text)
-    .join("");
+    .join('');
 }
 
 /** How far a band's corners may sit off a node's rows and still be upright on them, in the
@@ -95,12 +95,7 @@ const UPRIGHT_SLACK = 0.5;
 
 /** `shape`'s box in the layout frame `pose`, or `null` where it does not sit upright there. */
 export function boxOn(pose: Transform, shape: Shape): FrameRect | null {
-  const [a, b, c, d] = obbCorners(shape).map((p) => toLocal(pose, p.x, p.y)) as [
-    Point,
-    Point,
-    Point,
-    Point,
-  ];
+  const [a, b, c, d] = obbCorners(shape).map((p) => toLocal(pose, p.x, p.y)) as [Point, Point, Point, Point];
   const upright =
     Math.abs(a.y - b.y) <= UPRIGHT_SLACK &&
     Math.abs(b.x - c.x) <= UPRIGHT_SLACK &&
@@ -119,7 +114,7 @@ export function boxOn(pose: Transform, shape: Shape): FrameRect | null {
  */
 export function bandsOnText(scene: Scene, id: string): string[] {
   const node = scene.resolvedShape(id);
-  if (!node || node.deleted || node.type !== "text") return [];
+  if (!node || node.deleted || node.type !== 'text') return [];
   const text = textRows(node);
   const widest = Math.max(0, ...text.rows.map((row) => row.w));
   const last = text.rows.at(-1);
@@ -127,7 +122,7 @@ export function bandsOnText(scene: Scene, id: string): string[] {
   const bottom = last.y + last.h;
   return scene
     .resolvedShapes()
-    .filter((shape) => shape.type === "highlight" && shape.parentId === node.parentId)
+    .filter((shape) => shape.type === 'highlight' && shape.parentId === node.parentId)
     .filter((shape) => {
       const box = boxOn(text.pose, shape);
       if (!box) return false;

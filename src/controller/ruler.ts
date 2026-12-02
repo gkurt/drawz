@@ -1,10 +1,10 @@
 // The one control a ruler carries: the unit written at its zero, which says and changes it.
-import { nextRulerUnit, type RulerGeometry, type RulerUnit, type Shape, rulerUnit } from "../model/shapes.ts";
-import { pointInQuad } from "../render/geometry.ts";
-import { offeredUnits, rulerFrame, rulerUnitTag } from "../render/ruler.ts";
-import { commit } from "./commit.ts";
-import { record } from "./history.ts";
-import type { ControllerState } from "./state.ts";
+import { nextRulerUnit, type RulerGeometry, type RulerUnit, rulerUnit, type Shape } from '#src/model/shapes.ts';
+import { pointInQuad } from '#src/render/geometry.ts';
+import { offeredUnits, rulerFrame, rulerUnitTag } from '#src/render/ruler.ts';
+import { commit } from './commit.ts';
+import { record } from './history.ts';
+import type { ControllerState } from './state.ts';
 
 /** The ruler whose unit tag is under `pt`, topmost first, or `null`. A tag is a quad in the
  *  numbers' lane at the zero end, so this competes with nothing but the selection frame's
@@ -13,7 +13,7 @@ export function rulerUnitTagAt(ctl: ControllerState, pt: { x: number; y: number 
   const rulers = ctl.scene.resolvedTransients();
   for (let i = rulers.length - 1; i >= 0; i--) {
     const shape = rulers[i]!;
-    if (shape.type !== "ruler") continue;
+    if (shape.type !== 'ruler') continue;
     const frame = rulerFrame(shape);
     if (!frame) continue;
     const tag = rulerUnitTag(frame);

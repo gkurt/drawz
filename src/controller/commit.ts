@@ -1,30 +1,19 @@
 // Where every op lands, and the document round trip.
-import { generateKeyBetween } from "fractional-indexing";
-import { type Stamp, compareStamp } from "../model/clock.ts";
-import type { SceneDocument } from "../model/document.ts";
-import { GROUP_INHERITANCE } from "../model/frames.ts";
-import type { ShapeRecordSnapshot } from "../model/scene.ts";
-import {
-  DEFAULT_STYLE,
-  IDENTITY_TRANSFORM,
-  type Shape,
-  type ShapeFields,
-} from "../model/shapes.ts";
-import { isShapePut, type OpBatch, type PutOp } from "../sync/ops.ts";
-import { writes } from "../tools/tools.ts";
-import {
-  attachDraft,
-  beginAttachSession,
-  endAttachSession,
-  noteRun,
-  runHomeOps,
-} from "./attach.ts";
-import { normalizeAnchors } from "./frames.ts";
-import { record } from "./history.ts";
-import { cancelStroke } from "./pointer.ts";
-import { loadThreadOps } from "./threads.ts";
-import { setSelection } from "./select.ts";
-import type { ControllerState } from "./state.ts";
+import { generateKeyBetween } from 'fractional-indexing';
+import { compareStamp, type Stamp } from '#src/model/clock.ts';
+import type { SceneDocument } from '#src/model/document.ts';
+import { GROUP_INHERITANCE } from '#src/model/frames.ts';
+import type { ShapeRecordSnapshot } from '#src/model/scene.ts';
+import { DEFAULT_STYLE, IDENTITY_TRANSFORM, type Shape, type ShapeFields } from '#src/model/shapes.ts';
+import { isShapePut, type OpBatch, type PutOp } from '#src/sync/ops.ts';
+import { writes } from '#src/tools/tools.ts';
+import { attachDraft, beginAttachSession, endAttachSession, noteRun, runHomeOps } from './attach.ts';
+import { normalizeAnchors } from './frames.ts';
+import { record } from './history.ts';
+import { cancelStroke } from './pointer.ts';
+import { setSelection } from './select.ts';
+import type { ControllerState } from './state.ts';
+import { loadThreadOps } from './threads.ts';
 
 /**
  * Replace the drawing with `doc`, as a fresh authored write. Not a merge: the
@@ -47,7 +36,7 @@ export function loadDocument(ctl: ControllerState, doc: SceneDocument): void {
     const f = record.fields;
     if (f.pose === undefined || f.size === undefined || f.pivot === undefined) continue;
     batch.push({
-      kind: "frame",
+      kind: 'frame',
       id: record.id,
       stamp: ctl.clock.tick(),
       fields: {
@@ -87,9 +76,8 @@ export function loadDocument(ctl: ControllerState, doc: SceneDocument): void {
     });
   }
   // Whatever is on screen and not in the document goes away.
-  for (const shape of [...ctl.scene.shapes(), ...ctl.scene.notes()]) {
-    if (!kept.has(shape.id)) batch.push(deletePut(ctl, shape.id, true));
-  }
+  for (const shape of [...ctl.scene.shapes(), ...ctl.scene.notes()]) if (!kept.has(shape.id)) batch.push(deletePut(ctl, shape.id, true));
+
   batch.push(...loadThreadOps(ctl, doc));
 
   ctl.undoStack = [];
@@ -180,17 +168,14 @@ export function commitAdd(ctl: ControllerState, shape: Shape): void {
   // Nothing survives the commit to re-home what was just drawn ({@link AttachPhase}).
   if (ctl.attach && !ctl.attach.hovering && !ctl.attach.selection) endAttachSession(ctl);
   // Only strokes run together: everything else is one whole mark placed at once.
-  const running = writes(ctl.tool) && shape.type === "stroke";
+  const running = writes(ctl.tool) && shape.type === 'stroke';
   const home = running ? runHomeOps(ctl, placed.parentId ?? null) : { ops: [], undo: [] };
   if (!running) ctl.run = null;
   const op = putOf(ctl, placed, false);
   commit(ctl, [...home.ops, op]);
   // Undo hides it; redo shows it again. The re-home rides in the same entry: it happened
   // because of this stroke.
-  record(ctl, [
-    ...home.undo,
-    { id: placed.id, prev: { deleted: true }, next: { deleted: false } },
-  ]);
+  record(ctl, [...home.undo, { id: placed.id, prev: { deleted: true }, next: { deleted: false } }]);
   if (running) noteRun(ctl, shape, placed.parentId ?? null);
 }
 
@@ -241,5 +226,5 @@ export function deletePut(ctl: ControllerState, id: string, deleted: boolean): P
 /** When a saved record was created, from whichever create-time field group carries a
  *  stamp: the order a load re-stamps in, so exported annotation ids survive the round trip. */
 function createdAt(record: ShapeRecordSnapshot): Stamp {
-  return record.stamps.type ?? record.stamps.geometry ?? record.stamps.z ?? { c: 0, a: "" };
+  return record.stamps.type ?? record.stamps.geometry ?? record.stamps.z ?? { c: 0, a: '' };
 }

@@ -1,15 +1,7 @@
 /** The shared annotation palette and its tone helpers, so every surface's palette and the
  *  keyboard shortcuts agree on the slots. */
-import { alphaOf, opaqueOf, withOpacity } from "./color.ts";
-export const COLORS = [
-  "#C8102E",
-  "#F6F2EC",
-  "#111111",
-  "#FFD400",
-  "#2E7DEE",
-  "#22B573",
-  "#EC008C",
-] as const;
+import { alphaOf, opaqueOf, withOpacity } from './color.ts';
+export const COLORS = ['#C8102E', '#F6F2EC', '#111111', '#FFD400', '#2E7DEE', '#22B573', '#EC008C'] as const;
 
 /** The palette as marker ink: the same slots, see-through, so picking one arms a
  *  highlighter rather than an opaque bar. Opacity is still the user's — the wheel's
@@ -20,7 +12,7 @@ export function markerPresets(alpha: number): string[] {
 
 /** Bone, the brand's off-white (DESIGN.md) and the default background. Also {@link COLORS}'
  *  second ink slot: a light mark over a screenshot, paper under one. */
-export const BONE = "#F6F2EC";
+export const BONE = '#F6F2EC';
 
 /**
  * The background palette: a page you put something on. Every {@link COLORS} slot is
@@ -28,13 +20,13 @@ export const BONE = "#F6F2EC";
  * ends of the range. Holding a swatch opens its shades, so each is a family.
  */
 export const BACKGROUNDS = [
-  "#ffffff", // paper
+  '#ffffff', // paper
   BONE, // bone
-  "#e5e7eb", // light grey
-  "#1f2937", // slate
-  "#0b1220", // near-black
-  "#fef3c7", // legal pad
-  "#e0f2fe", // graph-paper blue
+  '#e5e7eb', // light grey
+  '#1f2937', // slate
+  '#0b1220', // near-black
+  '#fef3c7', // legal pad
+  '#e0f2fe', // graph-paper blue
 ] as const;
 
 /** Five shades of a base color (darkest to lightest). */
@@ -50,9 +42,7 @@ export function shade(hex: string, amt: number): string {
   const target = amt < 0 ? 0 : 255;
   const k = Math.abs(amt);
   const mix = (c: number) => Math.round(c + (target - c) * k);
-  const mixed = `#${[mix(rgb[0]), mix(rgb[1]), mix(rgb[2])]
-    .map((c) => c.toString(16).padStart(2, "0"))
-    .join("")}`;
+  const mixed = `#${[mix(rgb[0]), mix(rgb[1]), mix(rgb[2])].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
   return withOpacity(mixed, alphaOf(hex));
 }
 

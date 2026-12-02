@@ -3,7 +3,7 @@
  * `DOMMatrix` order, mapping local `(x, y)` to page `(a·x + c·y + e, b·x + d·y + f)`.
  * Every operation returns a fresh array; transforms are immutable values, safe to share and store in undo patches.
  */
-import type { Point, Transform } from "./shapes.ts";
+import type { Point, Transform } from './shapes.ts';
 
 /** Map a point through the transform: `(a·x + c·y + e, b·x + d·y + f)`. */
 export function apply(m: Transform, x: number, y: number): Point {
@@ -62,13 +62,7 @@ export function translated(m: Transform, dx: number, dy: number): Transform {
 }
 
 /** A transform from the translate ∘ rotate ∘ scale decomposition, for construction sites and tests. */
-export function fromTRS(
-  x: number,
-  y: number,
-  scaleX: number,
-  scaleY: number,
-  rotation: number,
-): Transform {
+export function fromTRS(x: number, y: number, scaleX: number, scaleY: number, rotation: number): Transform {
   const cos = Math.cos(rotation);
   const sin = Math.sin(rotation);
   return [scaleX * cos, scaleX * sin, -scaleY * sin, scaleY * cos, x, y];
@@ -124,7 +118,5 @@ export function scaleOf(m: Transform): { sx: number; sy: number } {
 
 /** Whether two transforms are componentwise equal (skip a no-op commit). */
 export function equals(a: Transform, b: Transform): boolean {
-  return (
-    a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3] && a[4] === b[4] && a[5] === b[5]
-  );
+  return a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3] && a[4] === b[4] && a[5] === b[5];
 }

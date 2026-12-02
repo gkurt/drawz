@@ -8,15 +8,9 @@
  * its own still takes the press handling ({@link PointerInput}) and the text box
  * ({@link TextBox}).
  */
-export { defaultCursor } from "./cursor.ts";
-export { createDrawing, type Drawing, type DrawingHooks, type MountOptions } from "./drawing.ts";
-export { pickPicture, placePicture } from "./pick.ts";
-export { PointerInput, type PointerInputOptions, type TextEntry } from "./pointer.ts";
-export {
-  mountSurface,
-  paintClipped,
-  type PointerHooks,
-  type Surface,
-  type SurfaceOptions,
-} from "./surface.ts";
-export { TextBox, type TextBoxOptions } from "./text-box.ts";
+export { defaultCursor } from './cursor.ts';
+export { createDrawing, type Drawing, type DrawingHooks, type MountOptions } from './drawing.ts';
+export { pickPicture, placePicture } from './pick.ts';
+export { PointerInput, type PointerInputOptions, type TextEntry } from './pointer.ts';
+export { mountSurface, paintClipped, type PointerHooks, type Surface, type SurfaceOptions } from './surface.ts';
+export { TextBox, type TextBoxOptions } from './text-box.ts';

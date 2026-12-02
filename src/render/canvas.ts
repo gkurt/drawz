@@ -9,15 +9,15 @@
 export interface ScratchCanvas {
   width: number;
   height: number;
-  getContext(id: "2d"): CanvasRenderingContext2D | null;
+  getContext(id: '2d'): CanvasRenderingContext2D | null;
   toDataURL(type?: string): string;
 }
 
 export type CanvasFactory = (width: number, height: number) => ScratchCanvas | null;
 
 function inDocument(width: number, height: number): ScratchCanvas | null {
-  if (typeof document === "undefined") return null;
-  const canvas = document.createElement("canvas");
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   return canvas;

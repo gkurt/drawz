@@ -5,6 +5,26 @@ drawzee is a collaborative drawing engine (TypeScript, `src/`) and its ink rende
 a page's canvas. `dom/` and `react/` are an optional ready surface with no toolbar. README.md
 has the layout and the extension points.
 
+## Commands
+
+```bash
+bun run test       # Run all TypeScript tests
+bun check          # Type check (Bun's built-in checker, same errors as TypeScript 7 tsc)
+bun fmt            # Format (Bun's built-in formatter)
+bun run lint       # Lint + format check
+bun run fix        # Lint autofix + format
+bun run checks     # Everything: lint + type check + test
+bun run build      # The wasm renderer into dist/
+cargo test --manifest-path crates/Cargo.toml      # The Rust half
+bun run --cwd examples/basic dev                  # The example, on port 36591
+```
+
+Prefer these commands over ad-hoc ones. `bun check` and `bun fmt` are Bun built-ins,
+not scripts — never add a `check` or `fmt` script, it would shadow them. Before
+finishing, run `bun run fix` then `bun run checks` — the linter, formatter and type
+checker own all mechanical style rules. Fix the code; don't disable rules. **Bun**,
+never npm or pnpm. `cargo fmt` formats the Rust.
+
 ## Standing decisions (the owner's)
 
 - **Never publish** to npm or crates.io until the owner says so. `private: true` stays.
@@ -23,17 +43,14 @@ has the layout and the extension points.
 
 ## Working here
 
-- **Bun**, never npm or pnpm. `bun install`, `bun run typecheck`, `bun test`,
-  `bun run build` (the wasm into `dist/`), `cargo test --manifest-path crates/Cargo.toml`.
-  The example runs with `bun run --cwd examples/basic dev` (port 36591).
-- **Never run a TypeScript formatter** (prettier, biome, dprint): the code is laid out by
-  hand. `cargo fmt` is fine for Rust.
 - **The TypeScript and Rust twins are held together by fixtures.** `src/render/parity.*`
   and `src/model/scene.*` are written by their `*.gen.ts` (`bun run src/render/parity.fixtures.gen.ts`)
   and asserted on both sides. A failing side means they drifted: port the change, never
   regenerate to make a test pass. `src/render/golden/` holds reference pictures the same way.
+  The formatter skips the generated JSON so a regeneration diffs only what changed.
 - **`drawzee/vite` must run `enforce: "pre"`**: without it Vite's resolver wins and an app
-  silently bundles this package's plain module instead of its own crate's.
+  silently bundles this package's plain module instead of its own crate's. For the same
+  reason `web/index.ts` keeps its `../dist/` imports rather than the `#` alias.
 
 ## Code style
 
@@ -43,3 +60,22 @@ has the layout and the extension points.
   clippy-clean.
 - A test verifies a rule, never a value: what the code derives from its input, an invariant,
   or a format something else depends on.
+- Prefer colocation. Prefer early returns and guard clauses over nested conditionals.
+- Check for existing utilities before creating new ones. Avoid duplication.
+- Remove dead and commented-out code; don't preserve old APIs unless asked.
+- When moving code, don't leave a re-export behind. Update every importer and delete the old
+  definition, so there is a single source of truth.
+- Line endings are LF, on every OS. Scripts that write files must write LF too.
+
+## Commits
+
+Commit after each milestone: once a coherent step works and `bun run checks`
+passes, commit it before starting the next one. Don't save everything for a single
+commit at the end.
+
+Prefer committing on the currently checked out branch, unless specified otherwise.
+
+## Documentation
+
+When changing user-facing APIs, update all relevant docs in the same change:
+README.md and AGENTS.md. Documentation must not go stale.

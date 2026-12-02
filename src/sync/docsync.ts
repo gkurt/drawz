@@ -1,4 +1,4 @@
-import type { OpBatch } from "./ops.ts";
+import type { OpBatch } from './ops.ts';
 
 /**
  * One committed-op delivery from the per-source draw log the document's owner keeps, stamped
@@ -50,9 +50,8 @@ export class DocSync {
       }
       return { reset: false, apply: null, request: true };
     }
-    if (env.base > this.count) {
-      return { reset: false, apply: null, request: true };
-    }
+    if (env.base > this.count) return { reset: false, apply: null, request: true };
+
     // Contiguous or overlapping: apply everything (idempotent) and advance.
     this.count = Math.max(this.count, env.base + env.ops.length);
     return { reset: false, apply: env.ops, request: false };

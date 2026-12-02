@@ -9,11 +9,11 @@
  * All coordinates are in the shared logical space ({@link LOGICAL_WIDTH}), mapped to each
  * render target by a {@link Viewport}, so no source dimensions cross the wire.
  */
-import { alphaOf, hexDigits, isLight, withOpacity } from "./color.ts";
-import type { EndpointAnchors, TransformInheritance } from "./frames.ts";
-import type { OutlineCut } from "./cuts.ts";
-import type { ErasedTrail } from "./erased.ts";
-import { BONE } from "./palette.ts";
+import { alphaOf, hexDigits, isLight, withOpacity } from './color.ts';
+import type { OutlineCut } from './cuts.ts';
+import type { ErasedTrail } from './erased.ts';
+import type { EndpointAnchors, TransformInheritance } from './frames.ts';
+import { BONE } from './palette.ts';
 
 /** Logical canvas width both ends map to the full width of the viewed source; height
  *  follows the aspect. Arbitrary; 1000 keeps stroke widths sensible. */
@@ -41,10 +41,10 @@ export const IDENTITY_TRANSFORM: Transform = [1, 0, 0, 1, 0, 0];
 
 /** What is drawn at a segment's end or middle: `none` for bare ink, `arrow` for the open V,
  *  then a small alphabet of terminators, each aimed along the ink's own direction. */
-export type Marker = "none" | "arrow" | "triangle" | "dot" | "circle" | "bar";
+export type Marker = 'none' | 'arrow' | 'triangle' | 'dot' | 'circle' | 'bar';
 
 /** All markers, in the order the on-canvas picker offers them. */
-export const MARKERS = ["none", "arrow", "triangle", "dot", "circle", "bar"] as const satisfies readonly Marker[];
+export const MARKERS = ['none', 'arrow', 'triangle', 'dot', 'circle', 'bar'] as const satisfies readonly Marker[];
 
 /** A segment's three marker slots. `a` is the tail (where the drag started), `b` the head. */
 export interface SegmentMarkers {
@@ -55,21 +55,17 @@ export interface SegmentMarkers {
 
 /** What a segment with no `markers` means: the classic arrow, so every arrow drawn before
  *  markers existed still renders as one. */
-export const DEFAULT_MARKERS: SegmentMarkers = { a: "none", b: "arrow", mid: "none" };
+export const DEFAULT_MARKERS: SegmentMarkers = { a: 'none', b: 'arrow', mid: 'none' };
 
 /** Nothing on either end: what a line is. The Line tool seeds this. */
-export const BARE_MARKERS: SegmentMarkers = { a: "none", b: "none", mid: "none" };
+export const BARE_MARKERS: SegmentMarkers = { a: 'none', b: 'none', mid: 'none' };
 
 /** How a `mosaic` withholds its pixels: averaged blocks, a blur, or averaged hexagons. All
  *  destroy the region; this is only which way. */
-export type MosaicEffect = "mosaic" | "blur" | "honeycomb";
+export type MosaicEffect = 'mosaic' | 'blur' | 'honeycomb';
 
 /** Every effect, in the order the tool's popover offers them. */
-export const MOSAIC_EFFECTS = [
-  "mosaic",
-  "blur",
-  "honeycomb",
-] as const satisfies readonly MosaicEffect[];
+export const MOSAIC_EFFECTS = ['mosaic', 'blur', 'honeycomb'] as const satisfies readonly MosaicEffect[];
 
 /** What a `mosaic` shape does to its region. Its own fields rather than `style.size`, since
  *  sharing meant coarsening a mosaic widened the pen. The scrim is here rather than in the
@@ -96,13 +92,13 @@ export const MOSAIC_SCRIM_MAX = 1;
 /** How much of {@link Style.background} a mosaic washes over its region, clamped. */
 export function mosaicScrim(style: Style): number {
   const { scrim } = mosaicOf(style);
-  if (!(typeof scrim === "number") || !Number.isFinite(scrim)) return 0;
+  if (!(typeof scrim === 'number') || !Number.isFinite(scrim)) return 0;
   return Math.min(MOSAIC_SCRIM_MAX, Math.max(MOSAIC_SCRIM_MIN, scrim));
 }
 
 /** What a mosaic with no options means: blocks at the old default, so older documents
  *  render unchanged. */
-export const DEFAULT_MOSAIC: MosaicStyle = { effect: "mosaic", strength: 4 };
+export const DEFAULT_MOSAIC: MosaicStyle = { effect: 'mosaic', strength: 4 };
 
 /** Visual style shared across shape types (unused fields are ignored per type). */
 export interface Style {
@@ -184,21 +180,21 @@ export interface Style {
 }
 
 /** How an outline or a segment is drawn. */
-export type LineDash = "solid" | "dashed" | "dotted";
-export const LINE_DASHES = ["solid", "dashed", "dotted"] as const satisfies readonly LineDash[];
+export type LineDash = 'solid' | 'dashed' | 'dotted';
+export const LINE_DASHES = ['solid', 'dashed', 'dotted'] as const satisfies readonly LineDash[];
 
 /** A shape's dash, with the no-field case (and anything unknown) resolved to unbroken. */
 export function dashOf(style: Style): LineDash {
-  return (LINE_DASHES as readonly string[]).includes(style.dash ?? "") ? style.dash! : "solid";
+  return (LINE_DASHES as readonly string[]).includes(style.dash ?? '') ? style.dash! : 'solid';
 }
 
 /** A segment's path: as its geometry says (straight, or bowed by its curve), or in right
  *  angles. */
-export type SegmentRoute = "straight" | "elbow";
+export type SegmentRoute = 'straight' | 'elbow';
 
 /** Whether a segment runs in right angles ({@link elbowBends}). */
 export function isElbow(style: Style): boolean {
-  return style.route === "elbow";
+  return style.route === 'elbow';
 }
 
 /** A rectangle's or a picture's corner radius, never negative. */
@@ -208,13 +204,13 @@ export function isElbow(style: Style): boolean {
  * set (`fill`, which is a box's fill too); else near-black (`dark`) behind light ink and
  * white behind dark.
  */
-export function secondaryOf(style: Style, dark = "#111111"): string {
-  return style.fill ? style.fill : isLight(style.color) ? dark : "#FFFFFF";
+export function secondaryOf(style: Style, dark = '#111111'): string {
+  return style.fill ? style.fill : isLight(style.color) ? dark : '#FFFFFF';
 }
 
 export function cornerRadius(style: Style): number {
   const r = style.radius;
-  return typeof r === "number" && Number.isFinite(r) && r > 0 ? r : 0;
+  return typeof r === 'number' && Number.isFinite(r) && r > 0 ? r : 0;
 }
 
 /** How far a corner can be rounded ({@link Style.radius}): the slider's end. Round enough
@@ -223,46 +219,46 @@ export const RADIUS_MAX = 160;
 
 /** How a highlight marks the words it covers: a band of ink over them, a line under or
  *  through them, or a box round them. */
-export type BandStyle = "marker" | "underline" | "strike" | "box";
-export const BAND_STYLES = ["marker", "underline", "strike", "box"] as const satisfies readonly BandStyle[];
+export type BandStyle = 'marker' | 'underline' | 'strike' | 'box';
+export const BAND_STYLES = ['marker', 'underline', 'strike', 'box'] as const satisfies readonly BandStyle[];
 
 /** A highlight's style, with the no-field case resolved to the band it always was. */
 export function bandOf(style: Style): BandStyle {
-  return (BAND_STYLES as readonly string[]).includes(style.band ?? "") ? style.band! : "marker";
+  return (BAND_STYLES as readonly string[]).includes(style.band ?? '') ? style.band! : 'marker';
 }
 
 /** How a counter's badge looks and what it counts in. */
 export interface BadgeStyle {
   /** Filled with the ink and the label cut out of it, or a ring of ink round the label. */
-  look: "filled" | "outline";
-  shape: "circle" | "square";
+  look: 'filled' | 'outline';
+  shape: 'circle' | 'square';
   /** `1, 2, 3` or `A, B, C`. */
-  count: "numbers" | "letters";
+  count: 'numbers' | 'letters';
 }
 
-export const BADGE_LOOKS = ["filled", "outline"] as const;
-export const BADGE_SHAPES = ["circle", "square"] as const;
-export const BADGE_COUNTS = ["numbers", "letters"] as const;
+export const BADGE_LOOKS = ['filled', 'outline'] as const;
+export const BADGE_SHAPES = ['circle', 'square'] as const;
+export const BADGE_COUNTS = ['numbers', 'letters'] as const;
 
 /** What a counter with no options is: the filled round numbered badge it always was. */
-export const DEFAULT_BADGE: BadgeStyle = { look: "filled", shape: "circle", count: "numbers" };
+export const DEFAULT_BADGE: BadgeStyle = { look: 'filled', shape: 'circle', count: 'numbers' };
 
 /** A counter's options, each unknown or missing one resolved to {@link DEFAULT_BADGE}'s. */
 export function badgeOf(style: Style): BadgeStyle {
   const b = style.badge;
   return {
-    look: b?.look === "outline" ? "outline" : "filled",
-    shape: b?.shape === "square" ? "square" : "circle",
-    count: b?.count === "letters" ? "letters" : "numbers",
+    look: b?.look === 'outline' ? 'outline' : 'filled',
+    shape: b?.shape === 'square' ? 'square' : 'circle',
+    count: b?.count === 'letters' ? 'letters' : 'numbers',
   };
 }
 
 /** What a badge numbered `n` reads, in its count: `n` itself, or spreadsheet letters
  *  (`1` is `A`, `26` is `Z`, `27` is `AA`). A letter count has no zero or below, so those
  *  stay digits. */
-export function counterLabel(n: number, count: BadgeStyle["count"]): string {
-  if (count === "numbers" || !Number.isInteger(n) || n < 1) return String(n);
-  let out = "";
+export function counterLabel(n: number, count: BadgeStyle['count']): string {
+  if (count === 'numbers' || !Number.isInteger(n) || n < 1) return String(n);
+  let out = '';
   for (let k = n; k > 0; k = Math.floor((k - 1) / 26)) out = String.fromCharCode(65 + ((k - 1) % 26)) + out;
   return out;
 }
@@ -288,8 +284,7 @@ export const BRUSH_INK: InkStyle = { smoothing: 0.6, taper: 0.35, pressure: 0.95
 /** A stroke's ink options, each missing or unusable one resolved to {@link DEFAULT_INK}'s. */
 export function inkOf(style: Style): InkStyle {
   const k = style.ink;
-  const unit = (v: unknown, d: number) =>
-    typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d;
+  const unit = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
   return {
     smoothing: unit(k?.smoothing, DEFAULT_INK.smoothing),
     taper: unit(k?.taper, DEFAULT_INK.taper),
@@ -298,17 +293,17 @@ export function inkOf(style: Style): InkStyle {
 }
 
 /** Which face text is set in: the bundled handwriting, the platform's sans, or a mono. */
-export type TextFont = "hand" | "sans" | "mono";
-export const TEXT_FONTS = ["hand", "sans", "mono"] as const satisfies readonly TextFont[];
+export type TextFont = 'hand' | 'sans' | 'mono';
+export const TEXT_FONTS = ['hand', 'sans', 'mono'] as const satisfies readonly TextFont[];
 
 /** How a text node's lines sit in its box. */
-export type TextAlign = "left" | "center" | "right";
-export const TEXT_ALIGNS = ["left", "center", "right"] as const satisfies readonly TextAlign[];
+export type TextAlign = 'left' | 'center' | 'right';
+export const TEXT_ALIGNS = ['left', 'center', 'right'] as const satisfies readonly TextAlign[];
 
 /** What text sits on: nothing (a halo round each glyph), a filled pill, an outline, or a
  *  speech bubble whose tail points at {@link TextGeometry.tail} — a callout. */
-export type TextPlate = "none" | "pill" | "outline" | "bubble";
-export const TEXT_PLATES = ["none", "pill", "outline", "bubble"] as const satisfies readonly TextPlate[];
+export type TextPlate = 'none' | 'pill' | 'outline' | 'bubble';
+export const TEXT_PLATES = ['none', 'pill', 'outline', 'bubble'] as const satisfies readonly TextPlate[];
 
 /** Where a callout's tail points when nobody has aimed it: below and to the left of the
  *  box's corner, in the units its font size is given in. */
@@ -317,11 +312,11 @@ export function defaultTail(fontSize: number, h: number): Point {
 }
 
 /** A stamp's glyph: a tick, a cross, a warning, a question. */
-export type StampGlyph = "check" | "cross" | "warning" | "question";
-export const STAMP_GLYPHS = ["check", "cross", "warning", "question"] as const satisfies readonly StampGlyph[];
+export type StampGlyph = 'check' | 'cross' | 'warning' | 'question';
+export const STAMP_GLYPHS = ['check', 'cross', 'warning', 'question'] as const satisfies readonly StampGlyph[];
 
 export function stampOf(style: Style): StampGlyph {
-  return (STAMP_GLYPHS as readonly string[]).includes(style.stamp ?? "") ? style.stamp! : "check";
+  return (STAMP_GLYPHS as readonly string[]).includes(style.stamp ?? '') ? style.stamp! : 'check';
 }
 
 /** A stamp's radius for a brush size: bigger than a counter's badge, since a glyph has no
@@ -331,16 +326,16 @@ export function stampRadius(size: number): number {
 }
 
 /** A spotlight's opening. */
-export type SpotShape = "rect" | "ellipse";
-export const SPOT_SHAPES = ["rect", "ellipse"] as const satisfies readonly SpotShape[];
+export type SpotShape = 'rect' | 'ellipse';
+export const SPOT_SHAPES = ['rect', 'ellipse'] as const satisfies readonly SpotShape[];
 
 export function spotOf(style: Style): SpotShape {
-  return style.spot === "ellipse" ? "ellipse" : "rect";
+  return style.spot === 'ellipse' ? 'ellipse' : 'rect';
 }
 
 /** What a spotlight dims the rest of the picture with when nobody has said: black, a little
  *  over half the way. */
-export const SPOTLIGHT_DIM = "#0000008c";
+export const SPOTLIGHT_DIM = '#0000008c';
 
 /** How far a magnifier enlarges, its ends and what it opens at. */
 export const ZOOM_MIN = 1.5;
@@ -349,7 +344,7 @@ export const DEFAULT_ZOOM = 2.5;
 
 export function zoomOf(style: Style): number {
   const z = style.zoom;
-  return typeof z === "number" && Number.isFinite(z) ? Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z)) : DEFAULT_ZOOM;
+  return typeof z === 'number' && Number.isFinite(z) ? Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z)) : DEFAULT_ZOOM;
 }
 
 /** A magnifier's lens radius for a brush size, and the range it can be set to. */
@@ -360,24 +355,24 @@ export const LENS_MIN = 16;
 export const LENS_MAX = 240;
 
 /** A magnifier's lens: an ellipse or a rectangle, of any proportion. */
-export type LensShape = "ellipse" | "rect";
-export const LENS_SHAPES = ["ellipse", "rect"] as const satisfies readonly LensShape[];
+export type LensShape = 'ellipse' | 'rect';
+export const LENS_SHAPES = ['ellipse', 'rect'] as const satisfies readonly LensShape[];
 
 export function lensShapeOf(style: Style): LensShape {
-  return style.lensShape === "rect" ? "rect" : "ellipse";
+  return style.lensShape === 'rect' ? 'rect' : 'ellipse';
 }
 
 /** A magnifier's lens half-extents in its own units: half its width and half its height,
  *  the same both ways until it is stretched. The detail it shows is these over the zoom. */
 export function lensHalf(shape: Shape): { rx: number; ry: number } {
   const g = shape.geometry as MagnifierGeometry;
-  return { rx: g.r, ry: typeof g.ry === "number" && g.ry > 0 ? g.ry : g.r };
+  return { rx: g.r, ry: typeof g.ry === 'number' && g.ry > 0 ? g.ry : g.r };
 }
 
 /** A rectangular lens's corner radius in its own units, held to half its shorter side; an
  *  elliptical one has none. The detail's corners are this over the zoom. */
 export function lensCorner(shape: Shape): number {
-  if (lensShapeOf(shape.style) !== "rect") return 0;
+  if (lensShapeOf(shape.style) !== 'rect') return 0;
   const { rx, ry } = lensHalf(shape);
   return Math.min(cornerRadius(shape.style), rx, ry);
 }
@@ -389,28 +384,28 @@ export interface TextFace {
 }
 
 /** What text with no options is set in: the handwriting, at its own weight. */
-export const HAND_FACE: TextFace = { font: "hand", bold: false };
+export const HAND_FACE: TextFace = { font: 'hand', bold: false };
 
 /** A text node's face, each missing or unknown part resolved to {@link HAND_FACE}'s. */
 export function textFaceOf(style: Style): TextFace {
   return {
-    font: (TEXT_FONTS as readonly string[]).includes(style.font ?? "") ? style.font! : "hand",
+    font: (TEXT_FONTS as readonly string[]).includes(style.font ?? '') ? style.font! : 'hand',
     bold: style.bold === true,
   };
 }
 
 export function textAlignOf(style: Style): TextAlign {
-  return (TEXT_ALIGNS as readonly string[]).includes(style.align ?? "") ? style.align! : "left";
+  return (TEXT_ALIGNS as readonly string[]).includes(style.align ?? '') ? style.align! : 'left';
 }
 
 export function plateOf(style: Style): TextPlate {
-  return (TEXT_PLATES as readonly string[]).includes(style.plate ?? "") ? style.plate! : "none";
+  return (TEXT_PLATES as readonly string[]).includes(style.plate ?? '') ? style.plate! : 'none';
 }
 
 /** A picture's frame width, never negative. */
 export function borderOf(style: Style): number {
   const w = style.border;
-  return typeof w === "number" && Number.isFinite(w) && w > 0 ? w : 0;
+  return typeof w === 'number' && Number.isFinite(w) && w > 0 ? w : 0;
 }
 
 /** The widest a picture's frame is set. */
@@ -421,11 +416,11 @@ export const BORDER_MAX = 24;
  * shadow, or a soft one. The mark's own pixels, whatever shape they make, are what is
  * edged or shadowed, so a plugin's shape wears one as well as a built-in's.
  */
-export type Finish = "none" | "sticker" | "shadow" | "soft";
-export const FINISHES = ["none", "sticker", "shadow", "soft"] as const satisfies readonly Finish[];
+export type Finish = 'none' | 'sticker' | 'shadow' | 'soft';
+export const FINISHES = ['none', 'sticker', 'shadow', 'soft'] as const satisfies readonly Finish[];
 
 export function finishOf(style: Style): Finish {
-  return (FINISHES as readonly string[]).includes(style.finish ?? "") ? style.finish! : "none";
+  return (FINISHES as readonly string[]).includes(style.finish ?? '') ? style.finish! : 'none';
 }
 
 /** The least and most a finish's size is set, in logical units. */
@@ -435,23 +430,23 @@ export const FINISH_SIZE_MAX = 24;
 /** Each finish as it is with nothing chosen, which is how every finish from before these
  *  could be chosen still paints. No finish reads as a hard shadow, so its rows show one. */
 export const DEFAULT_FINISH: Record<Finish, { color: string; size: number }> = {
-  none: { color: "#00000073", size: 4 },
-  sticker: { color: "#FFFFFF", size: 4 },
-  shadow: { color: "#00000073", size: 4 },
-  soft: { color: "#00000059", size: 10 },
+  none: { color: '#00000073', size: 4 },
+  sticker: { color: '#FFFFFF', size: 4 },
+  shadow: { color: '#00000073', size: 4 },
+  soft: { color: '#00000059', size: 10 },
 };
 
 /** A finish's colour: the user's where it is a hex colour, else its kind's own. */
 export function finishColorOf(style: Style): string {
   const c = style.finishColor;
-  return typeof c === "string" && hexDigits(c) ? c : DEFAULT_FINISH[finishOf(style)].color;
+  return typeof c === 'string' && hexDigits(c) ? c : DEFAULT_FINISH[finishOf(style)].color;
 }
 
 /** A finish's size, clamped to {@link FINISH_SIZE_MIN}..{@link FINISH_SIZE_MAX}, else its
  *  kind's own. */
 export function finishSizeOf(style: Style): number {
   const n = style.finishSize;
-  if (typeof n !== "number" || !Number.isFinite(n)) return DEFAULT_FINISH[finishOf(style)].size;
+  if (typeof n !== 'number' || !Number.isFinite(n)) return DEFAULT_FINISH[finishOf(style)].size;
   return Math.min(FINISH_SIZE_MAX, Math.max(FINISH_SIZE_MIN, n));
 }
 
@@ -461,7 +456,7 @@ export function finishSizeOf(style: Style): number {
  * own, since a shadow's ink makes no sticker's edge.
  */
 export function withFinish(style: Style, finish: Finish): Style {
-  const shadow = (f: Finish) => f === "shadow" || f === "soft";
+  const shadow = (f: Finish) => f === 'shadow' || f === 'soft';
   if (shadow(finishOf(style)) && shadow(finish)) return { ...style, finish };
   const { finishColor: _color, finishSize: _size, ...rest } = style;
   return { ...rest, finish };
@@ -470,7 +465,7 @@ export function withFinish(style: Style, finish: Finish): Style {
 /** Whether a shape of this type wears a finish: a redaction is never dressed up, a spotlight
  *  is a dim, a lens shows what is under it where it sits, and a ruler is chrome. */
 export function takesFinish(type: ShapeType): boolean {
-  return type !== "mosaic" && type !== "spotlight" && type !== "magnifier" && type !== "ruler";
+  return type !== 'mosaic' && type !== 'spotlight' && type !== 'magnifier' && type !== 'ruler';
 }
 
 /** A shape's background colour, with the no-field case resolved to {@link BONE}. */
@@ -494,41 +489,41 @@ export const SIZE_MIN = 1;
 export const SIZE_MAX = 32;
 
 export const DEFAULT_STYLE: Style = {
-  color: "#C8102E",
+  color: '#C8102E',
   size: 4,
   fill: null,
   background: BONE,
 };
 
 export type ShapeType =
-  | "stroke"
+  | 'stroke'
   // No `line`: a line is an arrow with bare markers ({@link BARE_MARKERS}). Older documents
   // carry `type: "line"`; the scene rewrites those on the way in.
-  | "arrow"
-  | "rect"
-  | "ellipse"
-  | "text"
+  | 'arrow'
+  | 'rect'
+  | 'ellipse'
+  | 'text'
   // A highlighter's band, laid along a line of writing and carrying what it covers
   // ({@link HighlightGeometry}). A highlighter off text is an ordinary `stroke`.
-  | "highlight"
-  | "image"
-  | "counter"
-  | "mosaic"
+  | 'highlight'
+  | 'image'
+  | 'counter'
+  | 'mosaic'
   // A straightedge marked in the unit its owner chose. Transient
   // ({@link isTransientType}): it measures the page rather than joining it.
-  | "ruler"
+  | 'ruler'
   // A box the rest of the picture is dimmed round. Every spotlight opens the one dim, so two
   // light two places rather than darkening each other ({@link SpotShape}).
-  | "spotlight"
+  | 'spotlight'
   // A round lens showing the picture round one point enlarged, with a line back to it
   // ({@link MagnifierGeometry}).
-  | "magnifier"
+  | 'magnifier'
   // A fixed glyph: a tick, a cross, a warning, a question ({@link StampGlyph}).
-  | "stamp"
+  | 'stamp'
   // Where a comment thread stands: its pin, or the area it is about ({@link NoteGeometry}).
   // A node like any other — held, moved, sized, attached and deleted the same way — but
   // chrome rather than ink ({@link isNoteType}).
-  | "note";
+  | 'note';
 
 /**
  * Whether a shape of this type is an aid to the hand holding it rather than part of the
@@ -539,7 +534,7 @@ export type ShapeType =
  * reader is to not see it.
  */
 export function isTransientType(type: ShapeType): boolean {
-  return type === "ruler";
+  return type === 'ruler';
 }
 
 /**
@@ -549,7 +544,7 @@ export function isTransientType(type: ShapeType): boolean {
  * leaves it out, and what wants notes asks {@link Scene.notes} by name.
  */
 export function isNoteType(type: ShapeType): boolean {
-  return type === "note";
+  return type === 'note';
 }
 
 /**
@@ -565,14 +560,14 @@ export function isNoteType(type: ShapeType): boolean {
  * No length units — nothing tells a drawing surface the physical size of the screen it is
  * on ({@link ControllerHooks.sourcePixels}).
  */
-export type RulerUnit = "px" | "pt" | "pct";
+export type RulerUnit = 'px' | 'pt' | 'pct';
 
 /** Every unit, in the order pressing the ruler's chip walks them. Pixels first: it is what
  *  a ruler opens marked in, and what most measuring on a screen is about. */
-export const RULER_UNITS = ["px", "pt", "pct"] as const satisfies readonly RulerUnit[];
+export const RULER_UNITS = ['px', 'pt', 'pct'] as const satisfies readonly RulerUnit[];
 
 /** How the chip and the tick labels write a unit. */
-export const RULER_UNIT_LABEL: Record<RulerUnit, string> = { px: "px", pt: "pt", pct: "%" };
+export const RULER_UNIT_LABEL: Record<RulerUnit, string> = { px: 'px', pt: 'pt', pct: '%' };
 
 /** A ruler's full depth (logical units): enough for the ticks, their numbers and the unit
  *  chip with room around them. What the markings are sized against and what the depth step
@@ -591,7 +586,7 @@ export interface RulerGeometry extends BoxGeometry {
 /** A ruler's unit, with the no-field case resolved to pixels: what a ruler opens marked in. */
 export function rulerUnit(geometry: Geometry): RulerUnit {
   const unit = (geometry as RulerGeometry).unit;
-  return unit && (RULER_UNITS as readonly string[]).includes(unit) ? unit : "px";
+  return unit && (RULER_UNITS as readonly string[]).includes(unit) ? unit : 'px';
 }
 
 /**
@@ -601,7 +596,7 @@ export function rulerUnit(geometry: Geometry): RulerUnit {
  */
 export function nextRulerUnit(unit: RulerUnit, offered: readonly RulerUnit[] = RULER_UNITS): RulerUnit {
   const ring = RULER_UNITS.filter((u) => offered.includes(u));
-  if (ring.length === 0) return "pct";
+  if (ring.length === 0) return 'pct';
   const from = ring.indexOf(unit);
   return ring[(from + 1) % ring.length]!;
 }
@@ -702,7 +697,7 @@ export function notePin(g: NoteGeometry): number {
 /** Whether a text node wears a box the user drew rather than one measured from its
  *  writing: the box is then resized to any shape, and the writing is fitted to it. */
 export function isConstrainedText(shape: Shape): boolean {
-  return shape.type === "text" && (shape.geometry as TextGeometry).constrained === true;
+  return shape.type === 'text' && (shape.geometry as TextGeometry).constrained === true;
 }
 
 /**
@@ -724,7 +719,7 @@ export interface HighlightGeometry extends BoxGeometry {
  * predicate, because it decides both how it reads and whether it may carry text.
  */
 export function isRedaction(shape: Shape): boolean {
-  return shape.type === "highlight" && bandOf(shape.style) === "marker" && alphaOf(shape.style.color) >= 1;
+  return shape.type === 'highlight' && bandOf(shape.style) === 'marker' && alphaOf(shape.style.color) >= 1;
 }
 
 /**
@@ -736,7 +731,7 @@ export function isRedaction(shape: Shape): boolean {
  * what a redaction was drawn to cover.
  */
 export function markedText(shape: Shape): string | null {
-  if (shape.type !== "highlight" || isRedaction(shape)) return null;
+  if (shape.type !== 'highlight' || isRedaction(shape)) return null;
   const marked = (shape.geometry as HighlightGeometry).marked;
   return marked && marked.length > 0 ? marked : null;
 }
@@ -802,7 +797,7 @@ export function isWholePicture(c: ImageCrop): boolean {
  *  the box is then resized to any shape, and the picture is fitted into it. The Text tool's
  *  two nodes, for pictures ({@link isConstrainedText}). */
 export function isConstrainedImage(shape: Shape): boolean {
-  return shape.type === "image" && (shape.geometry as ImageGeometry).constrained === true;
+  return shape.type === 'image' && (shape.geometry as ImageGeometry).constrained === true;
 }
 /** Where an image shape's full pixels are. The op and the offer name the same hash. */
 export interface ImageBlob {
@@ -858,7 +853,7 @@ export type Geometry =
  * size), so an older mosaic keeps its grid. A shape with options ignores `size`.
  */
 export function mosaicOf(style: Style): MosaicStyle {
-  return style.mosaic ?? { effect: "mosaic", strength: style.size };
+  return style.mosaic ?? { effect: 'mosaic', strength: style.size };
 }
 
 /**
@@ -868,7 +863,7 @@ export function mosaicOf(style: Style): MosaicStyle {
  */
 export function mosaicAmount(style: Style): number {
   const { effect, strength } = mosaicOf(style);
-  const min = effect === "blur" ? MOSAIC_MIN_BLUR : MOSAIC_MIN_CELL;
+  const min = effect === 'blur' ? MOSAIC_MIN_BLUR : MOSAIC_MIN_CELL;
   return Math.max(min, strength * MOSAIC_AMOUNT_FACTOR);
 }
 
@@ -895,7 +890,7 @@ export function markersOf(style: Style): SegmentMarkers {
  *  the picture and whatever ink is under it, so its `z` decides which. `z` orders within a
  *  band. */
 export function paintBand(shape: Shape): 1 | 2 {
-  return shape.type === "spotlight" ? 1 : 2;
+  return shape.type === 'spotlight' ? 1 : 2;
 }
 
 /** Whether this shape is a note rather than ink ({@link isNoteType}). */
@@ -951,20 +946,12 @@ export interface Shape {
 
 /** The mutable field groups of a shape, each with its own merge stamp. The create op sets
  *  `type` and all groups; later edits set only what they change. */
-export type ShapeFields = Partial<Pick<
-  Shape,
-  | "type"
-  | "transform"
-  | "geometry"
-  | "style"
-  | "z"
-  | "parentId"
-  | "transformInheritance"
-  | "anchors"
-  | "pivot"
-  | "locked"
-  | "deleted"
->>;
+export type ShapeFields = Partial<
+  Pick<
+    Shape,
+    'type' | 'transform' | 'geometry' | 'style' | 'z' | 'parentId' | 'transformInheritance' | 'anchors' | 'pivot' | 'locked' | 'deleted'
+  >
+>;
 
 /** Axis-aligned bounding box in logical space. */
 export interface Bounds {

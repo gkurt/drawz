@@ -1,8 +1,12 @@
 // The points of a selected shape that take a drag: an arrow's ends and bend, a magnifier's
 // detail and lens, a callout's tail, a corner's rounding knobs.
 import {
+  LENS_MAX,
+  LENS_MIN,
+  lensHalf,
   type MagnifierGeometry,
   type Point,
+  RADIUS_MAX,
   type SegmentCurve,
   type SegmentGeometry,
   type Shape,
@@ -10,22 +14,18 @@ import {
   type ShapeType,
   type Style,
   type TextGeometry,
-  LENS_MAX,
-  LENS_MIN,
-  RADIUS_MAX,
   ZOOM_MAX,
   ZOOM_MIN,
-  lensHalf,
   zoomOf,
-} from "../model/shapes.ts";
-import { curveOf, pagePoints, toLocal } from "../render/geometry.ts";
-import type { SelectionControl } from "../render/live.ts";
-import type { PutOp } from "../sync/ops.ts";
-import { commit } from "./commit.ts";
-import { type Rounding, cornerInward, lensScale, roundBox, roundUnit, roundingOf, roundsToOval } from "./corners.ts";
-import { record } from "./history.ts";
-import { near } from "./select.ts";
-import type { ControllerState, SpanDrag, SpanPart } from "./state.ts";
+} from '#src/model/shapes.ts';
+import { curveOf, pagePoints, toLocal } from '#src/render/geometry.ts';
+import type { SelectionControl } from '#src/render/live.ts';
+import type { PutOp } from '#src/sync/ops.ts';
+import { commit } from './commit.ts';
+import { cornerInward, lensScale, roundBox, type Rounding, roundingOf, roundsToOval, roundUnit } from './corners.ts';
+import { record } from './history.ts';
+import { near } from './select.ts';
+import type { ControllerState, SpanDrag, SpanPart } from './state.ts';
 
 /** How far a grab on a handle may travel and still count as a tap (logical). */
 const TAP_SLOP = 3;
@@ -36,8 +36,10 @@ const TAP_SLOP = 3;
 export function copySpan(g: SegmentGeometry): SegmentGeometry {
   const { curve, ...rest } = g;
   const span: SegmentGeometry = { ...rest };
-  if (g.a) span.a = { ...g.a };
-  if (g.b) span.b = { ...g.b };
+  // A callout's box comes through here for its tail, and has no ends.
+  const { a, b } = g as Partial<SegmentGeometry>;
+  if (a) span.a = { ...a };
+  if (b) span.b = { ...b };
   if (curve) span.curve = { ...curve };
   const tail = (g as unknown as TextGeometry).tail;
   if (tail) (span as unknown as TextGeometry).tail = { ...tail };
@@ -54,8 +56,8 @@ function sameSpan(x: SegmentGeometry, y: SegmentGeometry): boolean {
 }
 
 /** The parts whose drag changes the style: a magnifier's zoom, a corner's radius. */
-export function writesStyle(part: SpanDrag["part"]): boolean {
-  return part === "detail" || part === "round-a" || part === "round-b";
+export function writesStyle(part: SpanDrag['part']): boolean {
+  return part === 'detail' || part === 'round-a' || part === 'round-b';
 }
 
 /** How far past a pill the pointer goes before a box is an ellipse (logical). An ellipse
@@ -127,19 +129,19 @@ export function updateSpanDrag(
   let type = drag.base.type;
   const local = toLocal(drag.world, pt.x, pt.y);
   const d = { x: pt.x - drag.grab.x, y: pt.y - drag.grab.y };
-  const magnifier = drag.base.type === "magnifier";
-  if (drag.part === "lens") {
+  const magnifier = drag.base.type === 'magnifier';
+  if (drag.part === 'lens') {
     sizeLens(drag.base, drag.grip, d, mods, next as unknown as MagnifierGeometry);
-  } else if (drag.part === "detail") {
+  } else if (drag.part === 'detail') {
     style.zoom = sizeDetail(drag.base, drag.grip, d, mods.fromPivot, next as unknown as MagnifierGeometry);
-  } else if (drag.part === "round-a" || drag.part === "round-b") {
+  } else if (drag.part === 'round-a' || drag.part === 'round-b') {
     type = applyRounding(drag.base, roundTo(drag, pt), style);
-  } else if (drag.part === "bend") {
+  } else if (drag.part === 'bend') {
     // Solved against the ends as drawn: the curve is relative to them.
     const curve = curveFor(drag.page.a, drag.page.b, pt);
     if (curve) next.curve = curve;
     else delete next.curve;
-  } else if (drag.part === "tail") {
+  } else if (drag.part === 'tail') {
     (next as unknown as TextGeometry).tail = { x: local.x, y: local.y };
   } else if (magnifier) {
     // A lens or its detail moves by what the pointer does, wherever on it it was taken.
@@ -175,7 +177,7 @@ const SIDE_OUT = [
 /** The way a frame grip pulls a box out from its middle. */
 function gripOut(grip: SelectionControl): { x: number; y: number } {
   const i = Number(grip.slice(-1));
-  return (grip.startsWith("side") ? SIDE_OUT[i] : CORNER_OUT[i]) ?? { x: 0, y: 0 };
+  return (grip.startsWith('side') ? SIDE_OUT[i] : CORNER_OUT[i]) ?? { x: 0, y: 0 };
 }
 
 /** Size a lens from the corner or side taken hold of, the one across from it holding still,
@@ -197,12 +199,15 @@ function sizeLens(
   let hx = x.half;
   let hy = y.half;
   if (mods.aspect) {
-    if (out.x && out.y) {
+    if (out.x !== 0 && out.y !== 0) {
       const f = Math.max(hx / (rx * k), hy / (ry * k));
       hx = rx * k * f;
       hy = ry * k * f;
-    } else if (out.x) hy = (ry * hx) / rx;
-    else hx = (rx * hy) / ry;
+    } else if (out.x !== 0) {
+      hy = (ry * hx) / rx;
+    } else {
+      hx = (rx * hy) / ry;
+    }
   }
   hx = Math.min(LENS_MAX * k, Math.max(LENS_MIN * k, hx));
   hy = Math.min(LENS_MAX * k, Math.max(LENS_MIN * k, hy));
@@ -223,11 +228,12 @@ function pull(
   by: number,
   aboutMiddle: boolean,
 ): { half: number; held: number | null; way: number } {
-  if (!out) return { half, held: null, way: 0 };
+  if (out === 0) return { half, held: null, way: 0 };
   const moved = mid + out * half + by;
   if (aboutMiddle) return { half: Math.abs(moved - mid), held: null, way: 0 };
   const held = mid - out * half;
-  return { half: Math.abs(moved - held) / 2, held, way: Math.sign(moved - held) || out };
+  const way = Math.sign(moved - held);
+  return { half: Math.abs(moved - held) / 2, held, way: way === 0 || Number.isNaN(way) ? out : way };
 }
 
 /** Size a magnifier's detail from the corner taken hold of: it keeps the lens's proportions,
@@ -243,7 +249,8 @@ function sizeDetail(base: Shape, grip: SelectionControl, d: Point, aboutMiddle: 
   const half = { x: (out.x * rx * k) / z, y: (out.y * ry * k) / z };
   const held = aboutMiddle ? a : { x: a.x - half.x, y: a.y - half.y };
   const reach = { x: a.x + half.x - held.x, y: a.y + half.y - held.y };
-  const along = ((reach.x + d.x) * reach.x + (reach.y + d.y) * reach.y) / (reach.x ** 2 + reach.y ** 2 || 1);
+  const reach2 = reach.x ** 2 + reach.y ** 2;
+  const along = ((reach.x + d.x) * reach.x + (reach.y + d.y) * reach.y) / (reach2 > 0 ? reach2 : 1);
   const zoom = Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z / Math.max(1e-3, along))) * 10) / 10;
   if (!aboutMiddle) {
     const t = z / zoom;
@@ -281,16 +288,26 @@ function applyRounding(base: Shape, to: Rounding, style: Style): ShapeType {
     else delete style.radius;
   }
   switch (base.type) {
-    case "rect":
-    case "ellipse":
+    case 'rect':
+    case 'ellipse':
       if (to.oval) delete style.radius;
-      return to.oval ? "ellipse" : "rect";
-    case "spotlight":
-      if (turned) style.spot = to.oval ? "ellipse" : "rect";
+      return to.oval ? 'ellipse' : 'rect';
+    case 'spotlight':
+      if (turned) style.spot = to.oval ? 'ellipse' : 'rect';
       return base.type;
-    case "magnifier":
-      if (turned) style.lensShape = to.oval ? "ellipse" : "rect";
+    case 'magnifier':
+      if (turned) style.lensShape = to.oval ? 'ellipse' : 'rect';
       return base.type;
+    case 'stroke':
+    case 'highlight':
+    case 'arrow':
+    case 'text':
+    case 'counter':
+    case 'stamp':
+    case 'image':
+    case 'mosaic':
+    case 'note':
+    case 'ruler':
     default:
       return base.type;
   }
@@ -331,12 +348,7 @@ export function finishSpanDrag(ctl: ControllerState): void {
 
 /** A span drag's write: the geometry, and the style where the part changes that too, with
  *  the kind of shape a rounding makes. */
-export function spanPut(
-  ctl: ControllerState,
-  id: string,
-  span: SegmentGeometry,
-  look?: { style: Style; type: ShapeType },
-): PutOp {
+export function spanPut(ctl: ControllerState, id: string, span: SegmentGeometry, look?: { style: Style; type: ShapeType }): PutOp {
   return { id, stamp: ctl.clock.tick(), fields: look ? { geometry: span, ...look } : { geometry: span } };
 }
 

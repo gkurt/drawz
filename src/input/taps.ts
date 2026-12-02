@@ -23,8 +23,7 @@ export class TapCounter {
   /** Record a press and answer how many it is: 1 for a fresh one, 2 for a double, and on. */
   press(x: number, y: number): number {
     const now = performance.now();
-    const repeat =
-      this.count > 0 && now - this.at <= REPEAT_MS && Math.hypot(x - this.x, y - this.y) <= REPEAT_SLOP;
+    const repeat = this.count > 0 && now - this.at <= REPEAT_MS && Math.hypot(x - this.x, y - this.y) <= REPEAT_SLOP;
     this.count = repeat ? this.count + 1 : 1;
     this.at = now;
     this.x = x;

@@ -1,3 +1,5 @@
+import { fontSizeOf } from '#src/render/measure.ts';
+import { resizedTo, sizingOf, SIZINGS } from '#src/render/sizing.ts';
 /**
  * What a shape lets the user change about it, declared rather than coded into a panel:
  * each shape type lists its parameters, each a key, the style field it lives in, and the
@@ -9,69 +11,67 @@
  * one control, and a parameter only one of them has is not offered for both.
  */
 import {
+  backgroundOf,
   BADGE_COUNTS,
   BADGE_LOOKS,
   BADGE_SHAPES,
+  badgeOf,
   BAND_STYLES,
   BORDER_MAX,
-  FINISHES,
+  type CounterGeometry,
+  DEFAULT_ZOOM,
+  defaultTail,
+  type Finish,
   FINISH_SIZE_MAX,
   FINISH_SIZE_MIN,
-  type Finish,
   finishColorOf,
+  FINISHES,
   finishOf,
   finishSizeOf,
-  withFinish,
+  type Geometry,
+  inkOf,
+  LENS_MAX,
+  LENS_MIN,
+  LENS_SHAPES,
   LINE_DASHES,
+  type MagnifierGeometry,
   MARKERS,
+  markersOf,
   MOSAIC_EFFECTS,
   MOSAIC_SCRIM_MAX,
   MOSAIC_SCRIM_MIN,
   MOSAIC_STRENGTH_MAX,
   MOSAIC_STRENGTH_MIN,
+  mosaicOf,
+  plateOf,
   RADIUS_MAX,
+  secondaryOf,
+  type SegmentGeometry,
+  type Shape,
   SIZE_MAX,
   SIZE_MIN,
+  SPOT_SHAPES,
+  STAMP_GLYPHS,
+  type Style,
   TEXT_ALIGNS,
   TEXT_FONTS,
   TEXT_PLATES,
-  type CounterGeometry,
-  type MagnifierGeometry,
   type TextGeometry,
   type TextPlate,
-  DEFAULT_ZOOM,
-  LENS_MAX,
-  LENS_SHAPES,
-  LENS_MIN,
-  SPOT_SHAPES,
-  STAMP_GLYPHS,
+  type Transform,
+  withFinish,
   ZOOM_MAX,
   ZOOM_MIN,
-  defaultTail,
-  plateOf,
-  type Geometry,
-  type SegmentGeometry,
-  type Shape,
-  type Style,
-  type Transform,
-  backgroundOf,
-  badgeOf,
-  inkOf,
-  markersOf,
-  mosaicOf,
-  secondaryOf,
-} from "./shapes.ts";
-import { fontSizeOf } from "../render/measure.ts";
-import { SIZINGS, resizedTo, sizingOf } from "../render/sizing.ts";
+} from './shapes.ts';
 
 export type ParamControl =
   /** A colour; `alpha` offers its opacity too, `none` lets it be taken away (a fill).
    *  `keepsClear` stores a clear pick as that colour: there, none reads back as a contrast. */
-  | { kind: "color"; alpha: boolean; none?: boolean; keepsClear?: boolean }
-  | { kind: "number"; min: number; max: number; step: number }
+  | { kind: 'color'; alpha: boolean; none?: boolean; keepsClear?: boolean }
+  | { kind: 'number'; min: number; max: number; step: number }
   /** One of a few named options; a surface draws each by its key and option id. */
-  | { kind: "choice"; options: readonly string[] }
-  | { kind: "toggle" };
+  | { kind: 'choice'; options: readonly string[] }
+  | { kind: 'toggle' };
 
 export type ParamValue = string | number | boolean | null;
 
@@ -115,84 +115,84 @@ export interface ParamAccess {
 }
 
 const color = (group: string): ParamDecl => ({
-  key: "color",
+  key: 'color',
   group,
-  path: "color",
-  control: { kind: "color", alpha: true },
+  path: 'color',
+  control: { kind: 'color', alpha: true },
   primary: true,
 });
 const width = (group: string): ParamDecl => ({
-  key: "width",
+  key: 'width',
   group,
-  path: "size",
-  control: { kind: "number", min: SIZE_MIN, max: SIZE_MAX, step: 1 },
+  path: 'size',
+  control: { kind: 'number', min: SIZE_MIN, max: SIZE_MAX, step: 1 },
 });
-const marker = (key: string, slot: "a" | "b" | "mid"): ParamDecl => ({
+const marker = (key: string, slot: 'a' | 'b' | 'mid'): ParamDecl => ({
   key,
-  group: "ends",
+  group: 'ends',
   path: `markers.${slot}`,
-  control: { kind: "choice", options: MARKERS },
+  control: { kind: 'choice', options: MARKERS },
 });
 const dash = (group: string): ParamDecl => ({
-  key: "dash",
+  key: 'dash',
   group,
-  path: "dash",
-  control: { kind: "choice", options: LINE_DASHES },
-  fallback: "solid",
+  path: 'dash',
+  control: { kind: 'choice', options: LINE_DASHES },
+  fallback: 'solid',
 });
 const radius = (group: string): ParamDecl => ({
-  key: "radius",
+  key: 'radius',
   group,
-  path: "radius",
-  control: { kind: "number", min: 0, max: RADIUS_MAX, step: 1 },
+  path: 'radius',
+  control: { kind: 'number', min: 0, max: RADIUS_MAX, step: 1 },
   fallback: 0,
 });
 /** Whether a box is its content's or the user's ({@link resizedTo}). */
 const sizing: ParamDecl = {
-  key: "sizing",
-  group: "sizing",
-  path: "constrained",
-  control: { kind: "choice", options: SIZINGS },
+  key: 'sizing',
+  group: 'sizing',
+  path: 'constrained',
+  control: { kind: 'choice', options: SIZINGS },
   look: false,
   access: {
     read: sizingOf,
-    write: (shape, value) => resizedTo(shape, value === "fixed" ? "fixed" : "flexible") ?? {},
+    write: (shape, value) => resizedTo(shape, value === 'fixed' ? 'fixed' : 'flexible') ?? {},
   },
 };
 /** What lifts any mark off the picture under it, and the colour and size it does it in. */
-const finishWorn = (shape: Shape) => finishOf(shape.style) !== "none";
+const finishWorn = (shape: Shape) => finishOf(shape.style) !== 'none';
 const finish: ParamDecl[] = [
   {
-    key: "finish",
-    group: "finish",
-    path: "finish",
-    control: { kind: "choice", options: FINISHES },
-    fallback: "none",
+    key: 'finish',
+    group: 'finish',
+    path: 'finish',
+    control: { kind: 'choice', options: FINISHES },
+    fallback: 'none',
     access: {
       read: (shape) => finishOf(shape.style),
       write: (shape, value) => ({ style: withFinish(shape.style, value as Finish) }),
     },
   },
   {
-    key: "finish-color",
-    group: "finish",
-    path: "finishColor",
-    control: { kind: "color", alpha: true },
+    key: 'finish-color',
+    group: 'finish',
+    path: 'finishColor',
+    control: { kind: 'color', alpha: true },
     applies: finishWorn,
     access: {
       read: (shape) => finishColorOf(shape.style),
-      write: (shape, value) => ({ style: writeParam(shape.style, "finishColor", value) }),
+      write: (shape, value) => ({ style: writeParam(shape.style, 'finishColor', value) }),
     },
   },
   {
-    key: "finish-size",
-    group: "finish",
-    path: "finishSize",
-    control: { kind: "number", min: FINISH_SIZE_MIN, max: FINISH_SIZE_MAX, step: 1 },
+    key: 'finish-size',
+    group: 'finish',
+    path: 'finishSize',
+    control: { kind: 'number', min: FINISH_SIZE_MIN, max: FINISH_SIZE_MAX, step: 1 },
     applies: finishWorn,
     access: {
       read: (shape) => finishSizeOf(shape.style),
-      write: (shape, value) => ({ style: writeParam(shape.style, "finishSize", value) }),
+      write: (shape, value) => ({ style: writeParam(shape.style, 'finishSize', value) }),
     },
   },
 ];
@@ -200,17 +200,17 @@ const choice = (key: string, group: string, path: string, options: readonly stri
   key,
   group,
   path,
-  control: { kind: "choice", options },
+  control: { kind: 'choice', options },
 });
 const unit = (key: string, group: string, path: string): ParamDecl => ({
   key,
   group,
   path,
-  control: { kind: "number", min: 0, max: 1, step: 0.05 },
+  control: { kind: 'number', min: 0, max: 1, step: 0.05 },
 });
 
 /** The ways a segment can run: the straight chord, a bow, or right angles. */
-export const SEGMENT_PATHS = ["straight", "curved", "elbow"] as const;
+export const SEGMENT_PATHS = ['straight', 'curved', 'elbow'] as const;
 
 /** How far a segment set to bow from the chord bows: a gentle curve the handle can take
  *  further. */
@@ -222,23 +222,22 @@ const bows = (g: SegmentGeometry): boolean => !!g.curve && g.curve.u !== 0;
 /** A segment's path, which is two fields: the route in its style and the bow in its
  *  geometry. */
 const segmentPath: ParamDecl = {
-  key: "path",
-  group: "ends",
-  path: "route",
-  control: { kind: "choice", options: SEGMENT_PATHS },
+  key: 'path',
+  group: 'ends',
+  path: 'route',
+  control: { kind: 'choice', options: SEGMENT_PATHS },
   look: false,
   access: {
     read(shape) {
-      if (shape.style.route === "elbow") return "elbow";
-      return bows(shape.geometry as SegmentGeometry) ? "curved" : "straight";
+      if (shape.style.route === 'elbow') return 'elbow';
+      return bows(shape.geometry as SegmentGeometry) ? 'curved' : 'straight';
     },
     write(shape, value) {
       const { route: _, ...style } = shape.style;
       const g = shape.geometry as SegmentGeometry;
-      if (value === "elbow") return { style: { ...style, route: "elbow" } };
-      if (value === "curved") {
-        return { style, geometry: bows(g) ? g : { ...g, curve: { ...DEFAULT_BOW } } };
-      }
+      if (value === 'elbow') return { style: { ...style, route: 'elbow' } };
+      if (value === 'curved') return { style, geometry: bows(g) ? g : { ...g, curve: { ...DEFAULT_BOW } } };
+
       return { style, geometry: { ...g, curve: null } };
     },
   },
@@ -247,15 +246,15 @@ const segmentPath: ParamDecl = {
 /** The number on a counter's badge, which is its geometry: the next badge placed counts on
  *  from the highest there is. */
 const counterNumber: ParamDecl = {
-  key: "number",
-  group: "badge",
-  path: "n",
-  control: { kind: "number", min: 1, max: 99, step: 1 },
+  key: 'number',
+  group: 'badge',
+  path: 'n',
+  control: { kind: 'number', min: 1, max: 99, step: 1 },
   look: false,
   access: {
     read: (shape) => (shape.geometry as CounterGeometry).n,
     write: (shape, value) => ({
-      geometry: { ...(shape.geometry as CounterGeometry), n: typeof value === "number" ? Math.round(value) : 1 },
+      geometry: { ...(shape.geometry as CounterGeometry), n: typeof value === 'number' ? Math.round(value) : 1 },
     }),
   },
 };
@@ -263,14 +262,14 @@ const counterNumber: ParamDecl = {
 /** What text sits on. A bubble needs a tail to point, so text that becomes a callout is
  *  given one. */
 const textPlate: ParamDecl = {
-  ...choice("plate", "text", "plate", TEXT_PLATES),
-  fallback: "none",
+  ...choice('plate', 'text', 'plate', TEXT_PLATES),
+  fallback: 'none',
   access: {
     read: (shape) => plateOf(shape.style),
     write(shape, value) {
       const style = { ...shape.style, plate: value as TextPlate };
       const g = shape.geometry as TextGeometry;
-      if (value !== "bubble" || g.tail) return { style };
+      if (value !== 'bubble' || g.tail) return { style };
       return { style, geometry: { ...g, tail: defaultTail(fontSizeOf(shape), g.h) } };
     },
   },
@@ -284,17 +283,17 @@ const textPlate: ParamDecl = {
  * is what they read as meanwhile.
  */
 const secondary = (alias?: string, contrasted = true): ParamDecl => ({
-  key: "secondary",
-  group: "secondary",
-  path: "fill",
-  control: { kind: "color", alpha: true, none: true, ...(contrasted ? { keepsClear: true } : {}) },
+  key: 'secondary',
+  group: 'secondary',
+  path: 'fill',
+  control: { kind: 'color', alpha: true, none: true, ...(contrasted ? { keepsClear: true } : {}) },
   primary: true,
   ...(alias ? { alias } : {}),
   ...(contrasted
     ? {
         access: {
           read: (shape: Shape) => secondaryOf(shape.style),
-          write: (shape: Shape, value: ParamValue) => ({ style: writeParam(shape.style, "fill", value) }),
+          write: (shape: Shape, value: ParamValue) => ({ style: writeParam(shape.style, 'fill', value) }),
         },
       }
     : {}),
@@ -302,114 +301,114 @@ const secondary = (alias?: string, contrasted = true): ParamDecl => ({
 
 const BUILT_IN: Record<string, ParamDecl[]> = {
   stroke: [
-    color("stroke"),
-    width("stroke"),
-    unit("smoothing", "ink", "ink.smoothing"),
-    unit("taper", "ink", "ink.taper"),
-    unit("pressure", "ink", "ink.pressure"),
+    color('stroke'),
+    width('stroke'),
+    unit('smoothing', 'ink', 'ink.smoothing'),
+    unit('taper', 'ink', 'ink.taper'),
+    unit('pressure', 'ink', 'ink.pressure'),
     ...finish,
   ],
   arrow: [
-    color("stroke"),
-    width("stroke"),
-    dash("stroke"),
+    color('stroke'),
+    width('stroke'),
+    dash('stroke'),
     segmentPath,
-    marker("start", "a"),
-    marker("end", "b"),
-    marker("middle", "mid"),
+    marker('start', 'a'),
+    marker('end', 'b'),
+    marker('middle', 'mid'),
     ...finish,
   ],
-  rect: [color("stroke"), secondary("fill", false), width("stroke"), dash("stroke"), radius("stroke"), ...finish],
-  ellipse: [color("stroke"), secondary("fill", false), width("stroke"), dash("stroke"), ...finish],
+  rect: [color('stroke'), secondary('fill', false), width('stroke'), dash('stroke'), radius('stroke'), ...finish],
+  ellipse: [color('stroke'), secondary('fill', false), width('stroke'), dash('stroke'), ...finish],
   text: [
-    color("text"),
-    secondary("background"),
+    color('text'),
+    secondary('background'),
     // The text's size, which is its font size: the same value the palette's slider sets.
-    { key: "text-size", group: "text", path: "size", control: { kind: "number", min: SIZE_MIN, max: SIZE_MAX, step: 1 } },
-    { ...choice("font", "text", "font", TEXT_FONTS), fallback: "hand" },
-    { key: "bold", group: "text", path: "bold", control: { kind: "toggle" }, fallback: false },
-    { ...choice("align", "text", "align", TEXT_ALIGNS), fallback: "left" },
+    { key: 'text-size', group: 'text', path: 'size', control: { kind: 'number', min: SIZE_MIN, max: SIZE_MAX, step: 1 } },
+    { ...choice('font', 'text', 'font', TEXT_FONTS), fallback: 'hand' },
+    { key: 'bold', group: 'text', path: 'bold', control: { kind: 'toggle' }, fallback: false },
+    { ...choice('align', 'text', 'align', TEXT_ALIGNS), fallback: 'left' },
     textPlate,
     sizing,
     ...finish,
   ],
   spotlight: [
     // The dim's colour and how far it dims, in one: what the rest of the picture is washed in.
-    { key: "dim", group: "spot", path: "color", control: { kind: "color", alpha: true }, primary: true },
-    { ...choice("spot", "spot", "spot", SPOT_SHAPES), fallback: "rect" },
-    radius("spot"),
+    { key: 'dim', group: 'spot', path: 'color', control: { kind: 'color', alpha: true }, primary: true },
+    { ...choice('spot', 'spot', 'spot', SPOT_SHAPES), fallback: 'rect' },
+    radius('spot'),
   ],
   magnifier: [
-    color("stroke"),
+    color('stroke'),
     // A lens may wear no rim at all: the enlargement is the mark.
-    { ...width("stroke"), control: { kind: "number", min: 0, max: SIZE_MAX, step: 1 } },
-    { ...choice("lens-shape", "lens", "lensShape", LENS_SHAPES), fallback: "ellipse" },
-    radius("lens"),
+    { ...width('stroke'), control: { kind: 'number', min: 0, max: SIZE_MAX, step: 1 } },
+    { ...choice('lens-shape', 'lens', 'lensShape', LENS_SHAPES), fallback: 'ellipse' },
+    radius('lens'),
     {
-      key: "zoom",
-      group: "lens",
-      path: "zoom",
-      control: { kind: "number", min: ZOOM_MIN, max: ZOOM_MAX, step: 0.5 },
+      key: 'zoom',
+      group: 'lens',
+      path: 'zoom',
+      control: { kind: 'number', min: ZOOM_MIN, max: ZOOM_MAX, step: 0.5 },
       fallback: DEFAULT_ZOOM,
     },
     {
-      key: "lens",
-      group: "lens",
-      path: "r",
-      control: { kind: "number", min: LENS_MIN, max: LENS_MAX, step: 4 },
+      key: 'lens',
+      group: 'lens',
+      path: 'r',
+      control: { kind: 'number', min: LENS_MIN, max: LENS_MAX, step: 4 },
       look: false,
       access: {
         read: (shape) => (shape.geometry as MagnifierGeometry).r,
         // A rectangle keeps its proportions as it is sized.
         write: (shape, value) => {
           const g = shape.geometry as MagnifierGeometry;
-          const r = typeof value === "number" ? value : LENS_MIN;
+          const r = typeof value === 'number' ? value : LENS_MIN;
           return { geometry: { ...g, r, ...(g.ry !== undefined && g.r > 0 ? { ry: (g.ry * r) / g.r } : {}) } };
         },
       },
     },
   ],
-  stamp: [color("stroke"), secondary(), { ...choice("stamp", "stamp", "stamp", STAMP_GLYPHS), fallback: "check" }, ...finish],
-  highlight: [color("stroke"), choice("band", "band", "band", BAND_STYLES), ...finish],
+  stamp: [color('stroke'), secondary(), { ...choice('stamp', 'stamp', 'stamp', STAMP_GLYPHS), fallback: 'check' }, ...finish],
+  highlight: [color('stroke'), choice('band', 'band', 'band', BAND_STYLES), ...finish],
   image: [
     // The frame's colour: a picture has no ink of its own.
-    { ...color("frame"), primary: false },
-    { key: "border", group: "frame", path: "border", control: { kind: "number", min: 0, max: BORDER_MAX, step: 1 }, fallback: 0 },
-    radius("frame"),
+    { ...color('frame'), primary: false },
+    { key: 'border', group: 'frame', path: 'border', control: { kind: 'number', min: 0, max: BORDER_MAX, step: 1 }, fallback: 0 },
+    radius('frame'),
     sizing,
     ...finish,
   ],
   counter: [
-    color("stroke"),
+    color('stroke'),
     secondary(),
     counterNumber,
-    choice("look", "badge", "badge.look", BADGE_LOOKS),
-    choice("badge-shape", "badge", "badge.shape", BADGE_SHAPES),
-    choice("count", "badge", "badge.count", BADGE_COUNTS),
+    choice('look', 'badge', 'badge.look', BADGE_LOOKS),
+    choice('badge-shape', 'badge', 'badge.shape', BADGE_SHAPES),
+    choice('count', 'badge', 'badge.count', BADGE_COUNTS),
     ...finish,
   ],
   mosaic: [
-    { key: "effect", group: "effect", path: "mosaic.effect", control: { kind: "choice", options: MOSAIC_EFFECTS } },
+    { key: 'effect', group: 'effect', path: 'mosaic.effect', control: { kind: 'choice', options: MOSAIC_EFFECTS } },
     {
-      key: "strength",
-      group: "effect",
-      path: "mosaic.strength",
-      control: { kind: "number", min: MOSAIC_STRENGTH_MIN, max: MOSAIC_STRENGTH_MAX, step: 1 },
+      key: 'strength',
+      group: 'effect',
+      path: 'mosaic.strength',
+      control: { kind: 'number', min: MOSAIC_STRENGTH_MIN, max: MOSAIC_STRENGTH_MAX, step: 1 },
     },
     {
-      key: "scrim",
-      group: "effect",
-      path: "mosaic.scrim",
-      control: { kind: "number", min: MOSAIC_SCRIM_MIN, max: MOSAIC_SCRIM_MAX, step: 0.05 },
+      key: 'scrim',
+      group: 'effect',
+      path: 'mosaic.scrim',
+      control: { kind: 'number', min: MOSAIC_SCRIM_MIN, max: MOSAIC_SCRIM_MAX, step: 0.05 },
     },
     {
-      key: "background",
-      group: "effect",
-      path: "background",
-      control: { kind: "color", alpha: false },
+      key: 'background',
+      group: 'effect',
+      path: 'background',
+      control: { kind: 'color', alpha: false },
       primary: true,
     },
-    radius("effect"),
+    radius('effect'),
   ],
 };
 
@@ -427,25 +426,25 @@ export function paramsOf(shape: Shape): readonly ParamDecl[] {
 
 /** A style's option bags as they read with nothing set, so a path into one has a value. */
 function bag(style: Style, field: string): Record<string, unknown> | undefined {
-  if (field === "markers") return { ...markersOf(style) };
-  if (field === "mosaic") return { scrim: 0, ...mosaicOf(style) };
-  if (field === "badge") return { ...badgeOf(style) };
-  if (field === "ink") return { ...inkOf(style) };
+  if (field === 'markers') return { ...markersOf(style) };
+  if (field === 'mosaic') return { scrim: 0, ...mosaicOf(style) };
+  if (field === 'badge') return { ...badgeOf(style) };
+  if (field === 'ink') return { ...inkOf(style) };
   const v = (style as unknown as Record<string, unknown>)[field];
-  return v && typeof v === "object" ? { ...(v as Record<string, unknown>) } : undefined;
+  return v && typeof v === 'object' ? { ...(v as Record<string, unknown>) } : undefined;
 }
 
 /** A parameter's value in a style. */
 export function readParam(style: Style, path: string): ParamValue {
-  const [field, option] = path.split(".", 2) as [string, string | undefined];
+  const [field, option] = path.split('.', 2) as [string, string | undefined];
   if (option !== undefined) return (bag(style, field)?.[option] ?? null) as ParamValue;
-  if (field === "background") return backgroundOf(style);
+  if (field === 'background') return backgroundOf(style);
   return ((style as unknown as Record<string, unknown>)[field] ?? null) as ParamValue;
 }
 
 /** The style with one parameter set. */
 export function writeParam(style: Style, path: string, value: ParamValue): Style {
-  const [field, option] = path.split(".", 2) as [string, string | undefined];
+  const [field, option] = path.split('.', 2) as [string, string | undefined];
   const next = { ...style } as unknown as Record<string, unknown>;
   next[field] = option === undefined ? value : { ...bag(style, field), [option]: value };
   return next as unknown as Style;
@@ -459,11 +458,7 @@ export function paramValue(shape: Shape, decl: ParamDecl): ParamValue {
 }
 
 /** The fields a new value of a parameter writes on a shape. */
-export function paramWrite(
-  shape: Shape,
-  decl: ParamDecl,
-  value: ParamValue,
-): ReturnType<ParamAccess["write"]> {
+export function paramWrite(shape: Shape, decl: ParamDecl, value: ParamValue): ReturnType<ParamAccess['write']> {
   if (decl.access) return decl.access.write(shape, value);
   return { style: writeParam(shape.style, decl.path, value) };
 }
@@ -483,10 +478,7 @@ export interface ParamState {
  * order the first one lists them, each with its value across the selection. Keys match
  * across types only where the control matches too, so a colour never meets a number.
  */
-export function sharedParams(
-  shapes: readonly Shape[],
-  read: (shape: Shape, decl: ParamDecl) => ParamValue = paramValue,
-): ParamState[] {
+export function sharedParams(shapes: readonly Shape[], read: (shape: Shape, decl: ParamDecl) => ParamValue = paramValue): ParamState[] {
   if (shapes.length === 0) return [];
   const out: ParamState[] = [];
   for (const decl of paramsOf(shapes[0]!)) {

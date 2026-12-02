@@ -1,26 +1,24 @@
-import assert from "node:assert/strict";
-import { describe, test } from "node:test";
-import { HIGHLIGHT_ALPHA } from "./shapes.ts";
-import { COLORS, markerPresets, shade, tonesOf } from "./palette.ts";
+import { describe, test } from 'bun:test';
+import assert from 'node:assert/strict';
+import { COLORS, markerPresets, shade, tonesOf } from './palette.ts';
+import { HIGHLIGHT_ALPHA } from './shapes.ts';
 
-describe("shade", () => {
-  test("keeps a colour as see-through as it was", () => {
+describe('shade', () => {
+  test('keeps a colour as see-through as it was', () => {
     // A tone of a marker is another marker. Shading used to return six digits, which
     // would have turned a tone-cycled highlight into an opaque bar — and now that an
     // opaque band is a redaction, into one that hides what it was colouring.
-    assert.equal(shade("#c8102e59", -0.5), "#640817" + "59");
-    assert.equal(shade("#c8102e", -0.5), "#640817");
-    for (const tone of tonesOf("#c8102e59")) {
-      assert.equal(tone.length, 9, tone);
-    }
+    assert.equal(shade('#c8102e59', -0.5), '#640817' + '59');
+    assert.equal(shade('#c8102e', -0.5), '#640817');
+    for (const tone of tonesOf('#c8102e59')) assert.equal(tone.length, 9, tone);
   });
 
-  test("zero is the colour it was given, untouched", () => {
-    assert.equal(shade("#c8102e59", 0), "#c8102e59");
+  test('zero is the colour it was given, untouched', () => {
+    assert.equal(shade('#c8102e59', 0), '#c8102e59');
   });
 });
 
-describe("markerPresets", () => {
+describe('markerPresets', () => {
   test("the palette's slots, at the marker's opacity", () => {
     const presets = markerPresets(HIGHLIGHT_ALPHA);
     assert.equal(presets.length, COLORS.length);

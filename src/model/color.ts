@@ -6,13 +6,13 @@
 /** A colour's digits, lower-cased and expanded to six or eight, or null for anything that
  *  is not a hex colour. */
 export function hexDigits(color: string): string | null {
-  const raw = color.trim().replace(/^#/, "").toLowerCase();
+  const raw = color.trim().replace(/^#/, '').toLowerCase();
   if (!/^[0-9a-f]+$/.test(raw)) return null;
   if (raw.length === 3 || raw.length === 4) {
     return raw
-      .split("")
+      .split('')
       .map((c) => c + c)
-      .join("");
+      .join('');
   }
   return raw.length === 6 || raw.length === 8 ? raw : null;
 }
@@ -43,7 +43,9 @@ export function withOpacity(color: string, alpha: number): string {
   const a = Math.max(0, Math.min(1, alpha));
   const rgb = digits.slice(0, 6);
   if (a >= 1) return `#${rgb}`;
-  return `#${rgb}${Math.round(a * 255).toString(16).padStart(2, "0")}`;
+  return `#${rgb}${Math.round(a * 255)
+    .toString(16)
+    .padStart(2, '0')}`;
 }
 
 /** Whether a colour is visually light, by perceived luminance. Only `#rgb` and `#rrggbb` are

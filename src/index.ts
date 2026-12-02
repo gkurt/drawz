@@ -3,22 +3,14 @@
  * surface that draws, in a page or natively, shares one implementation. The
  * {@link Controller} is the only API a UI needs.
  */
-export { Clock, type Stamp } from "./model/clock.ts";
+export { Clock, type Stamp } from './model/clock.ts';
 // A style's colour carries its own opacity, so every surface needs the model's arithmetic.
-export { alphaOf, hexDigits, opaqueOf, withOpacity } from "./model/color.ts";
-export type { OutlineCut } from "./model/cuts.ts";
-export type { ErasedTrail } from "./model/erased.ts";
+export { alphaOf, hexDigits, opaqueOf, withOpacity } from './model/color.ts';
+export type { OutlineCut } from './model/cuts.ts';
+export type { ErasedTrail } from './model/erased.ts';
 // A surface answers `readTextRun` in these terms; the band's geometry stays in here.
-export {
-  lineAt,
-  linesOf,
-  sameLine,
-  type TextRun,
-} from "./model/highlight.ts";
-export {
-  Scene,
-  type SceneSnapshot,
-} from "./model/scene.ts";
+export { lineAt, linesOf, sameLine, type TextRun } from './model/highlight.ts';
+export { Scene, type SceneSnapshot } from './model/scene.ts';
 export {
   hasContent,
   messageText,
@@ -32,15 +24,9 @@ export {
   type ThreadArea,
   type ThreadPlace,
   type Transcript,
-} from "./model/threads.ts";
-export type { NewReply, NewThread } from "./controller/threads.ts";
-export {
-  ASSET_SCHEME,
-  SceneFormatError,
-  parseDocument,
-  toDocument,
-  type SceneDocument,
-} from "./model/document.ts";
+} from './model/threads.ts';
+export type { NewReply, NewThread } from './controller/threads.ts';
+export { ASSET_SCHEME, SceneFormatError, parseDocument, toDocument, type SceneDocument } from './model/document.ts';
 export {
   DEFAULT_MARKERS,
   HIGHLIGHT_ALPHA,
@@ -82,7 +68,7 @@ export {
   type TextGeometry,
   type Transform,
   NOTE_PIN_PX,
-} from "./model/shapes.ts";
+} from './model/shapes.ts';
 export {
   ANCHOR_INHERITANCE,
   ENDPOINT_INHERITANCE,
@@ -97,16 +83,10 @@ export {
   type NormalizedPivot,
   type ReferenceFrame,
   type TransformInheritance,
-} from "./model/frames.ts";
-export type {
-  OpBatch,
-  Provisional,
-  PutOp,
-  StrokeProvisional,
-  TransformPreview,
-} from "./sync/ops.ts";
-export { isShapePut } from "./sync/ops.ts";
-export { DocSync } from "./sync/docsync.ts";
+} from './model/frames.ts';
+export type { OpBatch, Provisional, PutOp, StrokeProvisional, TransformPreview } from './sync/ops.ts';
+export { isShapePut } from './sync/ops.ts';
+export { DocSync } from './sync/docsync.ts';
 export {
   mergeTargets,
   rectTargets,
@@ -117,85 +97,28 @@ export {
   type SnapOptions,
   type SnapResult,
   type SnapTargets,
-} from "./model/snap.ts";
-export {
-  apply,
-  fromTRS,
-  invert,
-  multiply,
-  scaleTranslate,
-  translation,
-} from "./model/matrix.ts";
-export {
-  applyTransform,
-  bounds,
-  hitTest,
-  toLocal,
-} from "./render/geometry.ts";
-export { ImageCache, type BlobPictures } from "./render/images.ts";
-export {
-  PointerHistory,
-  type MouseActor,
-  type MouseButton,
-  type PointerEvent,
-  type Press,
-} from "./pointer/history.ts";
-export { REMOTE_BEHIND_SECS, plainPointer, type PointerStyle } from "./pointer/style.ts";
-export { setCanvasFactory, type CanvasFactory, type ScratchCanvas } from "./render/canvas.ts";
-export {
-  type LiveLayer,
-  type LivePointer,
-  type SegmentEnds,
-  type Selection,
-  type SpinRing,
-  type ShapeClip,
-} from "./render/live.ts";
-export {
-  hasMosaic,
-  NEUTRAL as MOSAIC_NEUTRAL,
-  PUNCH as MOSAIC_PUNCH,
-  type Backdrop,
-  type MosaicSource,
-} from "./render/mosaic.ts";
-export { GridReveal, GRID_ACCENT, GRID_ACCENT_INK, type GridScope } from "./render/grid.ts";
-export { SELECT_ACCENT } from "./render/live.ts";
-export {
-  LiveHandoff,
-  SceneHandoff,
-  type Handoff,
-  type LiveFrame,
-  type PointerPatch,
-  type ShapePatch,
-} from "./render/handoff.ts";
-export {
-  BACKGROUNDS,
-  BONE,
-  COLORS,
-  hexToRgb,
-  markerPresets,
-  shade,
-  ToneCycler,
-  tonesOf,
-} from "./model/palette.ts";
-export {
-  DrawingKeys,
-  NUDGE_BY_ACTION,
-  ORDER_BY_ACTION,
-  type DrawingKeysOptions,
-} from "./input/keyboard.ts";
-export { DEFAULT_BINDINGS, defaultAction, type DrawingAction } from "./input/bindings.ts";
-export { cmdOrCtrlHeld, detectPlatform, matchChord, type Platform } from "./input/chord.ts";
-export { gestureMods } from "./input/mods.ts";
-export { mergedBefore, type PointerSample } from "./input/coalesced.ts";
-export { TapCounter } from "./input/taps.ts";
-export { typeTab } from "./input/tab.ts";
-export { loadTextFont } from "./render/fonts.ts";
-export {
-  TEXT_DEFAULT_SIZE,
-  TEXT_LINE_HEIGHT,
-  textEditorBox,
-  textEntryStyle,
-} from "./render/measure.ts";
+} from './model/snap.ts';
+export { apply, fromTRS, invert, multiply, scaleTranslate, translation } from './model/matrix.ts';
+export { applyTransform, bounds, hitTest, toLocal } from './render/geometry.ts';
+export { ImageCache, type BlobPictures } from './render/images.ts';
+export { PointerHistory, type MouseActor, type MouseButton, type PointerEvent, type Press } from './pointer/history.ts';
+export { REMOTE_BEHIND_SECS, plainPointer, type PointerStyle } from './pointer/style.ts';
+export { setCanvasFactory, type CanvasFactory, type ScratchCanvas } from './render/canvas.ts';
+export { type LiveLayer, type LivePointer, type SegmentEnds, type Selection, type SpinRing, type ShapeClip } from './render/live.ts';
+export { hasMosaic, NEUTRAL as MOSAIC_NEUTRAL, PUNCH as MOSAIC_PUNCH, type Backdrop, type MosaicSource } from './render/mosaic.ts';
+export { GridReveal, GRID_ACCENT, GRID_ACCENT_INK, type GridScope } from './render/grid.ts';
+export { SELECT_ACCENT } from './render/live.ts';
+export { LiveHandoff, SceneHandoff, type Handoff, type LiveFrame, type PointerPatch, type ShapePatch } from './render/handoff.ts';
+export { BACKGROUNDS, BONE, COLORS, hexToRgb, markerPresets, shade, ToneCycler, tonesOf } from './model/palette.ts';
+export { DrawingKeys, NUDGE_BY_ACTION, ORDER_BY_ACTION, type DrawingKeysOptions } from './input/keyboard.ts';
+export { DEFAULT_BINDINGS, defaultAction, type DrawingAction } from './input/bindings.ts';
+export { cmdOrCtrlHeld, detectPlatform, matchChord, type Platform } from './input/chord.ts';
+export { gestureMods } from './input/mods.ts';
+export { mergedBefore, type PointerSample } from './input/coalesced.ts';
+export { TapCounter } from './input/taps.ts';
+export { typeTab } from './input/tab.ts';
+export { loadTextFont } from './render/fonts.ts';
+export { TEXT_DEFAULT_SIZE, TEXT_LINE_HEIGHT, textEditorBox, textEntryStyle } from './render/measure.ts';
 export {
   toLogical,
   toLogicalRect,
@@ -206,21 +129,11 @@ export {
   WINDOW_CANVAS_WIDTH,
   type SourceKind,
   type Viewport,
-} from "./render/viewport.ts";
-export type { SourcePixels } from "./render/ruler.ts";
-export {
-  EMBEDDED_PX,
-  PLACED_IMAGE_LOGICAL,
-  PREVIEW_PX,
-  placedImageSize,
-} from "./render/raster.ts";
-export {
-  erases,
-  isDragShape,
-  isToolId,
-  type ToolId,
-} from "./tools/tools.ts";
-export type { OrderMove } from "./controller/order.ts";
+} from './render/viewport.ts';
+export type { SourcePixels } from './render/ruler.ts';
+export { EMBEDDED_PX, PLACED_IMAGE_LOGICAL, PREVIEW_PX, placedImageSize } from './render/raster.ts';
+export { erases, isDragShape, isToolId, type ToolId } from './tools/tools.ts';
+export type { OrderMove } from './controller/order.ts';
 export {
   Controller,
   fontSizeFor,
@@ -231,27 +144,10 @@ export {
   type Instrument,
   type SelectionStyle,
   type SelectionAction,
-} from "./controller.ts";
-export type { Axis } from "./controller/arrange.ts";
-export { isCarvePreview } from "./controller/carve.ts";
-export type { CursorIntent } from "./controller/cursor.ts";
-export {
-  type ParamDecl,
-  type ParamState,
-  type ParamValue,
-  paramsOf,
-} from "./model/params.ts";
-export {
-  exportAnnotations,
-  mosaicRegionOf,
-  type CaptureAnnotation,
-  type CaptureMosaic,
-} from "./export.ts";
-export {
-  isFault,
-  marksOf,
-  nextCounterN,
-  type Mark,
-  type MarkFault,
-  type MarkInput,
-} from "./mark.ts";
+} from './controller.ts';
+export type { Axis } from './controller/arrange.ts';
+export { isCarvePreview } from './controller/carve.ts';
+export type { CursorIntent } from './controller/cursor.ts';
+export { type ParamDecl, type ParamState, type ParamValue, paramsOf } from './model/params.ts';
+export { exportAnnotations, mosaicRegionOf, type CaptureAnnotation, type CaptureMosaic } from './export.ts';
+export { isFault, marksOf, nextCounterN, type Mark, type MarkFault, type MarkInput } from './mark.ts';

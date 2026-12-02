@@ -8,8 +8,8 @@
  * The unit is the run: the strokes the engine already groups as one mark, a word and its
  * crossings and dots (`RUN_GAP_MS`, `RUN_REACH`). Replacing one word at a time is a gesture the user can aim.
  */
-import { textBox } from "../render/measure.ts";
-import type { Bounds } from "./shapes.ts";
+import { textBox } from '#src/render/measure.ts';
+import type { Bounds } from './shapes.ts';
 
 /** Where the text that replaces a run of ink goes, and how big it is set. */
 export interface Written {
@@ -40,7 +40,7 @@ const MAX_SIZE = 240;
  * font's em is. Newlines and runs of spaces collapse (a run is one mark); a reading with no letter or digit is refused (see {@link WRITING}).
  */
 export function written(text: string, box: Bounds): Written | null {
-  const one = text.replace(/\s+/g, " ").trim();
+  const one = text.replace(/\s+/g, ' ').trim();
   if (one.length === 0) return null;
   if (!WRITING.test(one)) return null;
   const w = box.maxX - box.minX;

@@ -1,3 +1,22 @@
+import {
+  type AlignEdge,
+  alignSelection,
+  arrangeOf,
+  type Axis,
+  distributeSelection,
+  flipSelection,
+  setLocked,
+} from './controller/arrange.ts';
+import {
+  attachState,
+  correctAttachLadder,
+  heldIds,
+  keepAttachLadder,
+  resetAttachRung,
+  setAttachAuto,
+  setAttachLadder,
+  stepAttachRung,
+} from './controller/attach.ts';
 /**
  * The imperative drawing controller: the single API a UI drives, in any window (a toolbar in
  * the same page, or one in another process over whatever channel the app has). Owns the local
@@ -7,17 +26,8 @@
  * Freehand strokes stream live as {@link Provisional} frames and commit on release; other
  * shapes commit on release only. Remote ops/frames come back via `applyRemote*`.
  */
-import { aimBandAt, clearBandAim } from "./controller/band.ts";
-import {
-  attachState,
-  heldIds,
-  keepAttachLadder,
-  correctAttachLadder,
-  resetAttachRung,
-  setAttachAuto,
-  setAttachLadder,
-  stepAttachRung,
-} from "./controller/attach.ts";
+import { aimBandAt, clearBandAim } from './controller/band.ts';
+import { stepSize } from './controller/brush.ts';
 import {
   canPaste,
   canPasteStyle,
@@ -27,56 +37,29 @@ import {
   paste,
   pasteInPlace,
   pasteStyle,
-} from "./controller/clipboard.ts";
-import { stepSize } from "./controller/brush.ts";
-import { type CursorIntent, cursorIntent } from "./controller/cursor.ts";
-import { groupingOf, selectionBarPlace, selectionParams, setParam } from "./controller/params.ts";
-import {
-  type AlignEdge,
-  type Axis,
-  alignSelection,
-  arrangeOf,
-  distributeSelection,
-  flipSelection,
-  setLocked,
-} from "./controller/arrange.ts";
-import type { Viewport } from "./render/viewport.ts";
-import type { ParamState, ParamValue } from "./model/params.ts";
-import { nudgeSelection } from "./controller/transform.ts";
-import { type OrderMove, restack } from "./controller/order.ts";
-import { loadDocument } from "./controller/commit.ts";
+} from './controller/clipboard.ts';
+import { loadDocument } from './controller/commit.ts';
+import { beginCrop, canCrop, endCrop } from './controller/crop.ts';
+import { type CursorIntent, cursorIntent } from './controller/cursor.ts';
 import {
   addReferenceFrame,
   anchorEndpoint,
   attachToReferenceFrame,
-  groupSelection,
-  ungroupSelection,
   deleteReferenceFrame,
   detachEndpoint,
   detachFromReferenceFrame,
   flattenOrphans,
+  groupSelection,
   orphanedShapeIds,
   previewFrameOrphans,
   previewFramePoses,
   removeOrphans,
   settleFramePoses,
   showOrphans,
+  ungroupSelection,
   updateReferenceFrame,
-} from "./controller/frames.ts";
-import { clear, erase, redo, threadsOfNotes, undo } from "./controller/history.ts";
-import {
-  addThread,
-  deleteMessage,
-  deleteThread,
-  editMessage,
-  retitleThread,
-  resolveThreads,
-  reply,
-  resolveThread,
-  type NewReply,
-  type NewThread,
-} from "./controller/threads.ts";
-import { beginCrop, canCrop, endCrop } from "./controller/crop.ts";
+} from './controller/frames.ts';
+import { clear, erase, redo, threadsOfNotes, undo } from './controller/history.ts';
 import {
   advanceTransient,
   applyRemoteCursor,
@@ -86,25 +69,11 @@ import {
   liveLayer,
   resetScene,
   shapesForRender,
-} from "./controller/live.ts";
-import {
-  addCounter,
-  addImage,
-  addMark,
-  addText,
-  type DragMods,
-  nextCounterN,
-  patchMark,
-  setText,
-} from "./controller/place.ts";
-import {
-  cancelStroke,
-  pointerDown,
-  pointerMove,
-  pointerUp,
-  setPointer,
-  setTool,
-} from "./controller/pointer.ts";
+} from './controller/live.ts';
+import { type OrderMove, restack } from './controller/order.ts';
+import { groupingOf, selectionBarPlace, selectionParams, setParam } from './controller/params.ts';
+import { addCounter, addImage, addMark, addText, type DragMods, nextCounterN, patchMark, setText } from './controller/place.ts';
+import { cancelStroke, pointerDown, pointerMove, pointerUp, setPointer, setTool } from './controller/pointer.ts';
 import {
   deselect,
   editSelectedText,
@@ -114,45 +83,42 @@ import {
   hoverControl,
   select,
   selectAll,
-  selectPlaced,
   selectedShapes,
   selectionStyle,
+  selectPlaced,
   setTextEditing,
   styleSelection,
   textAt,
-} from "./controller/select.ts";
-import { type ControllerState, createState } from "./controller/state.ts";
-import type {
-  AttachRung,
-  AttachState,
-  ControllerHooks,
-  Instrument,
-  SelectionStyle,
-} from "./controller/types.ts";
-import type { MarkFault, MarkInput } from "./mark.ts";
-import type { Stamp } from "./model/clock.ts";
+} from './controller/select.ts';
+import { type ControllerState, createState } from './controller/state.ts';
 import {
-  type ActorEntry,
-  type AssetEntry,
-  type SceneDocument,
-  toDocument,
-} from "./model/document.ts";
-import type {
-  FramePose,
-  FrameRect,
-  FrameSize,
-  FrameTarget,
-  NormalizedPivot,
-  TransformInheritance,
-} from "./model/frames.ts";
-import type { FrameLink, Scene } from "./model/scene.ts";
-import { NOTE_PIN_PX, type ImageBlob, type MosaicStyle, type Point, type Shape, type Style } from "./model/shapes.ts";
-import type { Author, MessagePart, Thread } from "./model/threads.ts";
-import type { LiveLayer } from "./render/live.ts";
-import type { OpBatch, Provisional, TransformPreview } from "./sync/ops.ts";
-import type { ToolId } from "./tools/tools.ts";
+  addThread,
+  deleteMessage,
+  deleteThread,
+  editMessage,
+  type NewReply,
+  type NewThread,
+  reply,
+  resolveThread,
+  resolveThreads,
+  retitleThread,
+} from './controller/threads.ts';
+import { nudgeSelection } from './controller/transform.ts';
+import type { AttachRung, AttachState, ControllerHooks, Instrument, SelectionStyle } from './controller/types.ts';
+import type { MarkFault, MarkInput } from './mark.ts';
+import type { Stamp } from './model/clock.ts';
+import { type ActorEntry, type AssetEntry, type SceneDocument, toDocument } from './model/document.ts';
+import type { FramePose, FrameRect, FrameSize, FrameTarget, NormalizedPivot, TransformInheritance } from './model/frames.ts';
+import type { ParamState, ParamValue } from './model/params.ts';
+import type { FrameLink, Scene } from './model/scene.ts';
+import { type ImageBlob, type MosaicStyle, NOTE_PIN_PX, type Point, type Shape, type Style } from './model/shapes.ts';
+import type { Author, MessagePart, Thread } from './model/threads.ts';
+import type { LiveLayer } from './render/live.ts';
+import type { Viewport } from './render/viewport.ts';
+import type { OpBatch, Provisional, TransformPreview } from './sync/ops.ts';
+import type { ToolId } from './tools/tools.ts';
 
-export { fontSizeFor, type DragMods } from "./controller/place.ts";
+export { fontSizeFor, type DragMods } from './controller/place.ts';
 export {
   instrumentFor,
   type AttachPhase,
@@ -164,48 +130,48 @@ export {
   type MosaicSummary,
   type PictureKeeper,
   type SelectionStyle,
-} from "./controller/types.ts";
+} from './controller/types.ts';
 
 /** A verb on the selection, as a surface offers it ({@link Controller.selectionActions}). */
 export type SelectionAction =
-  | "duplicate"
-  | "crop"
-  | "crop-done"
-  | "group"
-  | "ungroup"
-  | "delete"
-  | "front"
-  | "forward"
-  | "backward"
-  | "back"
+  | 'duplicate'
+  | 'crop'
+  | 'crop-done'
+  | 'group'
+  | 'ungroup'
+  | 'delete'
+  | 'front'
+  | 'forward'
+  | 'backward'
+  | 'back'
   | `align-${AlignEdge}`
-  | "distribute-x"
-  | "distribute-y"
-  | "flip-x"
-  | "flip-y"
-  | "copy-style"
-  | "paste-style"
-  | "lock"
-  | "unlock"
-  | "resolve"
-  | "reopen";
+  | 'distribute-x'
+  | 'distribute-y'
+  | 'flip-x'
+  | 'flip-y'
+  | 'copy-style'
+  | 'paste-style'
+  | 'lock'
+  | 'unlock'
+  | 'resolve'
+  | 'reopen';
 
 /** What a selection holding a note does not answer to: a note is where a conversation
  *  stands, so there is no second of it to make, no look to take or give, no angle to mirror
  *  and nothing to cut out, and it stands over the drawing rather than in its stack. */
 const NOT_FOR_NOTES: ReadonlySet<SelectionAction> = new Set<SelectionAction>([
-  "duplicate",
-  "crop",
-  "group",
-  "ungroup",
-  "front",
-  "forward",
-  "backward",
-  "back",
-  "flip-x",
-  "flip-y",
-  "copy-style",
-  "paste-style",
+  'duplicate',
+  'crop',
+  'group',
+  'ungroup',
+  'front',
+  'forward',
+  'backward',
+  'back',
+  'flip-x',
+  'flip-y',
+  'copy-style',
+  'paste-style',
 ]);
 
 export class Controller {
@@ -443,23 +409,23 @@ export class Controller {
   selectionActions(): SelectionAction[] {
     if (this.ctl.selectedIds.length === 0) return [];
     // A picture being cropped answers to finishing that and nothing else until it is done.
-    if (this.ctl.cropId !== null) return ["crop-done"];
+    if (this.ctl.cropId !== null) return ['crop-done'];
     const { group, ungroup } = groupingOf(this.ctl);
     const { movers, locked, unlocked } = arrangeOf(this.ctl);
-    const out: SelectionAction[] = ["duplicate"];
+    const out: SelectionAction[] = ['duplicate'];
     const sel = selectedShapes(this.ctl);
-    if (sel.length === 1 && canCrop(sel[0])) out.push("crop");
-    if (group) out.push("group");
-    if (ungroup) out.push("ungroup");
-    out.push("front", "forward", "backward", "back");
-    if (movers >= 2) out.push("align-left", "align-center", "align-right", "align-top", "align-middle", "align-bottom");
-    if (movers >= 3) out.push("distribute-x", "distribute-y");
-    if (movers >= 1) out.push("flip-x", "flip-y");
-    out.push("copy-style");
-    if (canPasteStyle(this.ctl)) out.push("paste-style");
-    if (unlocked) out.push("lock");
-    if (locked) out.push("unlock");
-    if (unlocked) out.push("delete");
+    if (sel.length === 1 && canCrop(sel[0])) out.push('crop');
+    if (group) out.push('group');
+    if (ungroup) out.push('ungroup');
+    out.push('front', 'forward', 'backward', 'back');
+    if (movers >= 2) out.push('align-left', 'align-center', 'align-right', 'align-top', 'align-middle', 'align-bottom');
+    if (movers >= 3) out.push('distribute-x', 'distribute-y');
+    if (movers >= 1) out.push('flip-x', 'flip-y');
+    out.push('copy-style');
+    if (canPasteStyle(this.ctl)) out.push('paste-style');
+    if (unlocked) out.push('lock');
+    if (locked) out.push('unlock');
+    if (unlocked) out.push('delete');
     const threads = this.heldThreads();
     if (threads.length === 0) return out;
     // Held notes are resolved or opened again together: open ones first, as a sweep over a
@@ -467,8 +433,8 @@ export class Controller {
     const open = threads.some((id) => this.ctl.scene.getThread(id)?.resolved === null);
     const rest = out.filter((a) => !NOT_FOR_NOTES.has(a));
     // Resolving says who did it, and a surface that has not said who it is cannot.
-    if (open) return this.ctl.threadAuthor ? ["resolve", ...rest] : rest;
-    return ["reopen", ...rest];
+    if (open) return this.ctl.threadAuthor ? ['resolve', ...rest] : rest;
+    return ['reopen', ...rest];
   }
 
   /** The live threads whose notes the pointer is over, as a press would take them. */
@@ -485,48 +451,54 @@ export class Controller {
   selectionAction(action: SelectionAction): boolean {
     const c = this.ctl;
     switch (action) {
-      case "duplicate":
+      case 'duplicate':
         return this.duplicateSelection().length > 0;
-      case "crop": {
+      case 'crop': {
         const id = getSelectedId(c);
         return id !== null && beginCrop(c, id);
       }
-      case "crop-done":
+      case 'crop-done':
         return endCrop(c);
-      case "group":
+      case 'group':
         return this.groupSelection() !== null;
-      case "ungroup":
+      case 'ungroup':
         return this.ungroupSelection();
-      case "delete":
+      case 'delete':
         return this.deleteSelection();
-      case "front":
-      case "forward":
-      case "backward":
-      case "back":
+      case 'front':
+      case 'forward':
+      case 'backward':
+      case 'back':
         return restack(c, action);
-      case "copy-style":
+      case 'copy-style':
         return copyStyle(c);
-      case "paste-style":
+      case 'paste-style':
         return pasteStyle(c);
-      case "lock":
+      case 'lock':
         return setLocked(c, true);
-      case "unlock":
+      case 'unlock':
         return setLocked(c, false);
-      case "flip-x":
-        return flipSelection(c, "x");
-      case "flip-y":
-        return flipSelection(c, "y");
-      case "distribute-x":
-        return distributeSelection(c, "x");
-      case "distribute-y":
-        return distributeSelection(c, "y");
-      case "resolve":
-      case "reopen": {
-        if (action === "resolve" && !c.threadAuthor) return false;
-        return resolveThreads(c, this.heldThreads(), action === "resolve" ? c.threadAuthor : null);
+      case 'flip-x':
+        return flipSelection(c, 'x');
+      case 'flip-y':
+        return flipSelection(c, 'y');
+      case 'distribute-x':
+        return distributeSelection(c, 'x');
+      case 'distribute-y':
+        return distributeSelection(c, 'y');
+      case 'resolve':
+      case 'reopen': {
+        if (action === 'resolve' && !c.threadAuthor) return false;
+        return resolveThreads(c, this.heldThreads(), action === 'resolve' ? c.threadAuthor : null);
       }
+      case 'align-left':
+      case 'align-center':
+      case 'align-right':
+      case 'align-top':
+      case 'align-middle':
+      case 'align-bottom':
       default:
-        return alignSelection(c, action.slice("align-".length) as AlignEdge);
+        return alignSelection(c, action.slice('align-'.length) as AlignEdge);
     }
   }
 
@@ -568,12 +540,7 @@ export class Controller {
   /** Restyle the selection as one undoable action, the palette inspector's edit path. A
    *  text node's `fontSize` tracks the size; mosaic options reach mosaics only. Leaves the
    *  global palette untouched. */
-  styleSelection(patch: {
-    color?: string;
-    background?: string;
-    size?: number;
-    mosaic?: Partial<MosaicStyle>;
-  }): void {
+  styleSelection(patch: { color?: string; background?: string; size?: number; mosaic?: Partial<MosaicStyle> }): void {
     styleSelection(this.ctl, patch);
   }
 
@@ -611,11 +578,7 @@ export class Controller {
    *  release reads them too. */
   /** `before`: the samples a browser merged into this move, oldest first, `pt` not among
    *  them (`getCoalescedEvents`). A stroke takes them all; everything else answers `pt`. */
-  pointerMove(
-    pt: Point,
-    opts?: DragMods & { fromPivot?: boolean },
-    before?: readonly Point[],
-  ): void {
+  pointerMove(pt: Point, opts?: DragMods & { fromPivot?: boolean }, before?: readonly Point[]): void {
     pointerMove(this.ctl, pt, opts, before);
   }
 
@@ -661,15 +624,7 @@ export class Controller {
    * ({@link ControllerHooks.pickImage}) — then it is the area, freely reshaped, with the
    * picture centred inside it at its own proportions.
    */
-  addImage(
-    src: string,
-    w: number,
-    h: number,
-    cx: number,
-    cy: number,
-    blob?: ImageBlob,
-    constrained = false,
-  ): string {
+  addImage(src: string, w: number, h: number, cx: number, cy: number, blob?: ImageBlob, constrained = false): string {
     return addImage(this.ctl, src, w, h, cx, cy, blob, constrained);
   }
 
@@ -792,9 +747,7 @@ export class Controller {
 
   /** The drawing as a portable `drawzee/scene@1` document. Tombstones travel with it, so
    *  exported annotation ids survive a round trip. */
-  toDocument(
-    options: { savedAt?: string; actors?: ActorEntry[]; assets?: Record<string, AssetEntry> } = {},
-  ): SceneDocument {
+  toDocument(options: { savedAt?: string; actors?: ActorEntry[]; assets?: Record<string, AssetEntry> } = {}): SceneDocument {
     return toDocument(this.ctl.scene.snapshot(), options);
   }
 
@@ -838,12 +791,7 @@ export class Controller {
    *  box child transforms are expressed against, `pivot` the point `pose.x/y` pins in the
    *  space the frame lives in: the page, or `parent`'s. Frames don't render, take paint
    *  order, consume an annotation id, or enter undo. */
-  addReferenceFrame(
-    size: FrameSize,
-    pivot: NormalizedPivot,
-    pose: FramePose,
-    parent: FrameLink | null = null,
-  ): string {
+  addReferenceFrame(size: FrameSize, pivot: NormalizedPivot, pose: FramePose, parent: FrameLink | null = null): string {
     return addReferenceFrame(this.ctl, size, pivot, pose, parent);
   }
 
@@ -857,11 +805,7 @@ export class Controller {
    *  page-space transforms become frame-local, written with `parentId` and
    *  `transformInheritance` under one stamp. One undo entry. Throws `RangeError` before
    *  mutating if the frame or any shape is unknown. */
-  attachToReferenceFrame(
-    shapeIds: string[],
-    frameId: string,
-    inheritance: TransformInheritance,
-  ): void {
+  attachToReferenceFrame(shapeIds: string[], frameId: string, inheritance: TransformInheritance): void {
     attachToReferenceFrame(this.ctl, shapeIds, frameId, inheritance);
   }
 
@@ -883,12 +827,12 @@ export class Controller {
    *  move independently. `at` is a point in the frame's base box; omit it to pin where the
    *  end is now. Any whole-shape attachment is baked away in the same op. One undo entry.
    *  Throws `RangeError` for an unknown shape or frame, or a non-segment. */
-  anchorEndpoint(shapeId: string, end: "a" | "b", frameId: string, at?: Point): void {
+  anchorEndpoint(shapeId: string, end: 'a' | 'b', frameId: string, at?: Point): void {
     anchorEndpoint(this.ctl, shapeId, end, frameId, at);
   }
 
   /** Unpin one end, leaving it where it was drawn. Throws `RangeError` for an unknown shape. */
-  detachEndpoint(shapeId: string, end: "a" | "b"): void {
+  detachEndpoint(shapeId: string, end: 'a' | 'b'): void {
     detachEndpoint(this.ctl, shapeId, end);
   }
 

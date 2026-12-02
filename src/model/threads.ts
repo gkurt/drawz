@@ -12,9 +12,9 @@
  * surface that wrote the op (a live surface, an editor), and the same person writes from
  * several.
  */
-import { compareStamp, isNewer, type Stamp } from "./clock.ts";
-import { apply } from "./matrix.ts";
-import type { NoteGeometry, Point, Shape } from "./shapes.ts";
+import { compareStamp, isNewer, type Stamp } from './clock.ts';
+import { apply } from './matrix.ts';
+import type { NoteGeometry, Point, Shape } from './shapes.ts';
 
 /** Who a message is from. `id` is stable for the author across sessions; `name` is for showing. */
 export interface Author {
@@ -25,7 +25,7 @@ export interface Author {
   name?: string;
 }
 
-export type AuthorKind = "operator" | "device" | "agent";
+export type AuthorKind = 'operator' | 'device' | 'agent';
 
 /** A thread marked done, by whom and when (ISO-8601 UTC). */
 export interface Resolution {
@@ -61,11 +61,11 @@ export interface Transcript {
  * `preview` data URL so it shows on a peer that cannot resolve the hash.
  */
 export type MessagePart =
-  | { type: "text"; text: string }
-  | { type: "image"; blob: string; mediaType: string; w?: number; h?: number; preview?: string; name?: string }
-  | { type: "video"; blob: string; mediaType: string; secs?: number; name?: string }
-  | { type: "audio"; blob: string; mediaType: string; secs?: number; transcript?: Transcript }
-  | { type: "file"; blob: string; mediaType: string; name: string; bytes?: number };
+  | { type: 'text'; text: string }
+  | { type: 'image'; blob: string; mediaType: string; w?: number; h?: number; preview?: string; name?: string }
+  | { type: 'video'; blob: string; mediaType: string; secs?: number; name?: string }
+  | { type: 'audio'; blob: string; mediaType: string; secs?: number; transcript?: Transcript }
+  | { type: 'file'; blob: string; mediaType: string; name: string; bytes?: number };
 
 /** A rectangle a thread is about, `x`/`y` its top-left corner. */
 export interface ThreadArea {
@@ -113,23 +113,17 @@ export interface MessageFields {
   deleted?: boolean;
 }
 
-export const THREAD_FIELD_KEYS: (keyof ThreadFields)[] = [
-  "title",
-  "author",
-  "created",
-  "resolved",
-  "deleted",
-];
+export const THREAD_FIELD_KEYS: (keyof ThreadFields)[] = ['title', 'author', 'created', 'resolved', 'deleted'];
 
 export const MESSAGE_FIELD_KEYS: (keyof MessageFields)[] = [
-  "thread",
-  "replyTo",
-  "author",
-  "created",
-  "edited",
-  "parts",
-  "sentTo",
-  "deleted",
+  'thread',
+  'replyTo',
+  'author',
+  'created',
+  'edited',
+  'parts',
+  'sentTo',
+  'deleted',
 ];
 
 /** A live thread, its live messages oldest first, placed where its note stands now
@@ -245,10 +239,10 @@ export class RecordMap<F extends object> {
   }
 }
 
-const ID_ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz";
+const ID_ALPHABET = '0123456789abcdefghjkmnpqrstvwxyz';
 
 /** A fresh random id with `prefix`: 10 characters of Crockford base-32, 50 bits. */
-export function mintId(prefix: "t" | "m"): string {
+export function mintId(prefix: 't' | 'm'): string {
   const bytes = new Uint8Array(10);
   crypto.getRandomValues(bytes);
   let out = `${prefix}_`;
@@ -257,10 +251,7 @@ export function mintId(prefix: "t" | "m"): string {
 }
 
 /** The live threads, oldest first: not deleted, and still holding a live message. */
-export function liveThreads(
-  threads: RecordMap<ThreadFields>,
-  messages: RecordMap<MessageFields>,
-): Thread[] {
+export function liveThreads(threads: RecordMap<ThreadFields>, messages: RecordMap<MessageFields>): Thread[] {
   const byThread = new Map<string, CommentRecordSnapshot<MessageFields>[]>();
   for (const m of messages.values()) {
     const thread = m.fields.thread;
@@ -287,7 +278,7 @@ export function liveThreads(
       title: f.title || null,
       author: f.author,
       created: f.created,
-      resolved: f.resolved || null,
+      resolved: f.resolved === undefined || f.resolved === false ? null : f.resolved,
       messages: live,
     });
   }
@@ -343,7 +334,7 @@ function byStamp(order: Map<string, Stamp>) {
 
 /** Where a note puts its thread on the page, from the note resolved to page space: a point
  *  note's pin has its corner on the point; an area's stands on the area's top-right corner. */
-export function notePlace(note: Shape): Pick<Thread, "note" | "at" | "area" | "frame"> {
+export function notePlace(note: Shape): Pick<Thread, 'note' | 'at' | 'area' | 'frame'> {
   const g = note.geometry as NoteGeometry;
   const base = { note: note.id, frame: note.parentId ?? null };
   if (!g.area) return { ...base, at: apply(note.transform, 0, 0), area: null };
@@ -365,13 +356,13 @@ export function notePlace(note: Shape): Pick<Thread, "note" | "at" | "area" | "f
 /** A message's words: its text parts, then what was said in its voice clips. */
 export function messageText(parts: MessagePart[]): string {
   return parts
-    .map((p) => (p.type === "text" ? p.text : p.type === "audio" ? (p.transcript?.text ?? "") : ""))
+    .map((p) => (p.type === 'text' ? p.text : p.type === 'audio' ? (p.transcript?.text ?? '') : ''))
     .map((s) => s.trim())
     .filter(Boolean)
-    .join("\n");
+    .join('\n');
 }
 
 /** Whether a message would say anything at all. */
 export function hasContent(parts: MessagePart[]): boolean {
-  return parts.some((p) => p.type !== "text" || p.text.trim().length > 0);
+  return parts.some((p) => p.type !== 'text' || p.text.trim().length > 0);
 }

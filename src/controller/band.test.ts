@@ -1,8 +1,8 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { Controller } from "../controller.ts";
-import type { TextRun } from "../model/highlight.ts";
-import type { Point } from "../model/shapes.ts";
+import { describe, it } from 'bun:test';
+import assert from 'node:assert/strict';
+import { Controller } from '#src/controller.ts';
+import type { TextRun } from '#src/model/highlight.ts';
+import type { Point } from '#src/model/shapes.ts';
 
 /** Three lines of one paragraph, 18 tall on a 24 leading, from x=100 to x=400. */
 const LINE_H = 18;
@@ -25,9 +25,9 @@ function paragraph(pt: Point): TextRun | null {
   if (pt.y > LINES[row]!.y + LINE_H) return null;
   return {
     rect: LINES[row]!,
-    axis: "x",
+    axis: 'x',
     line: true,
-    owner: "p",
+    owner: 'p',
     ownerRect: OWNER,
     // Every line of the paragraph, which is what a sweep changes line over.
     lines: LINES,
@@ -37,7 +37,7 @@ function paragraph(pt: Point): TextRun | null {
 
 function reader(): Controller {
   return new Controller({
-    author: "a",
+    author: 'a',
     emitOps: () => {},
     onChange: () => {},
     readTextRun: (from) => Promise.resolve(paragraph(from)),
@@ -55,19 +55,19 @@ function lineMid(row: number): number {
 }
 
 function highlights(c: Controller) {
-  return c.scene.resolvedShapes().filter((s) => s.type === "highlight");
+  return c.scene.resolvedShapes().filter((s) => s.type === 'highlight');
 }
 
-describe("the highlighter over writing", () => {
-  it("lays one band per line swept, and writes nothing before the lift", async () => {
+describe('the highlighter over writing', () => {
+  it('lays one band per line swept, and writes nothing before the lift', async () => {
     const c = reader();
-    c.setTool("highlighter");
+    c.setTool('highlighter');
     c.pointerDown({ x: 150, y: lineMid(0) });
     await settle();
     c.pointerMove({ x: 300, y: lineMid(0), p: 0.5 });
     c.pointerMove({ x: 300, y: lineMid(1), p: 0.5 });
     c.pointerMove({ x: 300, y: lineMid(2), p: 0.5 });
-    assert.equal(highlights(c).length, 0, "nothing is committed while the pen is down");
+    assert.equal(highlights(c).length, 0, 'nothing is committed while the pen is down');
     c.pointerUp({ x: 350, y: lineMid(2) });
     const bands = highlights(c).sort((a, b) => a.transform[5] - b.transform[5]);
     assert.equal(bands.length, 3);
@@ -77,9 +77,9 @@ describe("the highlighter over writing", () => {
     assert.equal(Math.round(middle.w), 300);
   });
 
-  it("sweeping back up takes the lines off again", async () => {
+  it('sweeping back up takes the lines off again', async () => {
     const c = reader();
-    c.setTool("highlighter");
+    c.setTool('highlighter');
     c.pointerDown({ x: 150, y: lineMid(0) });
     await settle();
     c.pointerMove({ x: 300, y: lineMid(0), p: 0.5 });
@@ -94,14 +94,14 @@ describe("the highlighter over writing", () => {
     await settle();
     c.pointerUp({ x: 300, y: lineMid(0) });
     const bands = highlights(c);
-    assert.equal(bands.length, 1, "only the first line is left");
+    assert.equal(bands.length, 1, 'only the first line is left');
     const g = bands[0]!.geometry as { w: number };
-    assert.equal(Math.round(g.w), 150, "and it runs from the pen-down to the pen");
+    assert.equal(Math.round(g.w), 150, 'and it runs from the pen-down to the pen');
   });
 
-  it("a pen-down just off the words still finds them, within the nib", async () => {
+  it('a pen-down just off the words still finds them, within the nib', async () => {
     const c = reader();
-    c.setTool("highlighter");
+    c.setTool('highlighter');
     // Five above the first line: the point itself is on nothing.
     assert.equal(paragraph({ x: 150, y: TOP - 5 }), null);
     c.pointerDown({ x: 150, y: TOP - 5 });
@@ -110,16 +110,16 @@ describe("the highlighter over writing", () => {
     c.pointerUp({ x: 300, y: TOP - 5 });
     const bands = highlights(c);
     assert.equal(bands.length, 1);
-    assert.ok(Math.abs(bands[0]!.transform[5] - TOP) < LINE_H, "the band is on the line, not where the pen was");
+    assert.ok(Math.abs(bands[0]!.transform[5] - TOP) < LINE_H, 'the band is on the line, not where the pen was');
   });
 
-  it("a flick across the lines skips none of them", async () => {
+  it('a flick across the lines skips none of them', async () => {
     // One sample on the first line and one on the last, which is what a quick flick with a
     // pen reports. The line between was never under the pen and is marked all the same:
     // the sweep is the selection between its two ends, not the lines it happened to be
     // sampled on.
     const c = reader();
-    c.setTool("highlighter");
+    c.setTool('highlighter');
     c.pointerDown({ x: 150, y: lineMid(0) });
     await settle();
     c.pointerMove({ x: 300, y: lineMid(2), p: 0.5 });
@@ -127,11 +127,11 @@ describe("the highlighter over writing", () => {
     assert.equal(highlights(c).length, 3);
   });
 
-  it("a sweep that leaves the writing stays on the line it left", async () => {
+  it('a sweep that leaves the writing stays on the line it left', async () => {
     // Off the bottom of the paragraph: there is nothing there to highlight, and the last
     // line the sweep was on keeps the band rather than the mark chasing the pen.
     const c = reader();
-    c.setTool("highlighter");
+    c.setTool('highlighter');
     c.pointerDown({ x: 150, y: lineMid(0) });
     await settle();
     c.pointerMove({ x: 300, y: lineMid(1), p: 0.5 });
@@ -141,13 +141,13 @@ describe("the highlighter over writing", () => {
     assert.equal(bands.length, 2);
     assert.ok(
       bands.every((b) => b.transform[5] < TOP + LEADING * 3),
-      "both bands are on the paragraph",
+      'both bands are on the paragraph',
     );
   });
 
-  it("returning to the pen-down leaves no band at all", async () => {
+  it('returning to the pen-down leaves no band at all', async () => {
     const c = reader();
-    c.setTool("highlighter");
+    c.setTool('highlighter');
     c.pointerDown({ x: 150, y: lineMid(0) });
     await settle();
     c.pointerMove({ x: 300, y: lineMid(0), p: 0.5 });

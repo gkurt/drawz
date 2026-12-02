@@ -1,7 +1,7 @@
 // Stepping the size from the keyboard, on whatever the size control is pointed at.
-import { mosaicOf, MOSAIC_STRENGTH_MAX, MOSAIC_STRENGTH_MIN, SIZE_MAX, SIZE_MIN } from "../model/shapes.ts";
-import { selectionStyle, styleSelection } from "./select.ts";
-import type { ControllerState } from "./state.ts";
+import { MOSAIC_STRENGTH_MAX, MOSAIC_STRENGTH_MIN, mosaicOf, SIZE_MAX, SIZE_MIN } from '#src/model/shapes.ts';
+import { selectionStyle, styleSelection } from './select.ts';
+import type { ControllerState } from './state.ts';
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
@@ -26,7 +26,7 @@ export function stepSize(ctl: ControllerState, delta: number): boolean {
     styleSelection(ctl, { size });
     return true;
   }
-  if (ctl.tool === "mosaic") {
+  if (ctl.tool === 'mosaic') {
     const now = mosaicOf(ctl.palette);
     const strength = clamp(now.strength + delta, MOSAIC_STRENGTH_MIN, MOSAIC_STRENGTH_MAX);
     if (strength === now.strength) return false;

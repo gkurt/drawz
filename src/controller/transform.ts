@@ -1,4 +1,4 @@
-import { isEndpointAnchored } from "../model/frames.ts";
+import { isEndpointAnchored } from '#src/model/frames.ts';
 import {
   applyLinear,
   applyLinearInverse,
@@ -9,42 +9,29 @@ import {
   scaleAboutLocal,
   snapAngle,
   translation,
-} from "../model/matrix.ts";
+} from '#src/model/matrix.ts';
 import {
   COUNTER_SIZE_STEP,
   type CounterGeometry,
   isConstrainedImage,
   isConstrainedText,
   type Point,
+  rulerUnit,
   type Shape,
   type Transform,
-  rulerUnit,
-} from "../model/shapes.ts";
-import {
-  applyTransform,
-  magnifierPartAt,
-  localBounds,
-  localPivot,
-  pagePivot,
-  snapSize,
-} from "../render/geometry.ts";
-import {
-  RULER_DEPTH_STEP,
-  logicalPer,
-  rulerFrame,
-  rulerLengthStep,
-  rulerScale,
-} from "../render/ruler.ts";
-import type { ResizeGrip } from "../render/live.ts";
-import type { PutOp } from "../sync/ops.ts";
-import { commit } from "./commit.ts";
-import { recordOrFold } from "./history.ts";
-import { duplicateInPlace } from "./clipboard.ts";
-import { groupPivotLocal } from "./pivot.ts";
-import { groupFrameOf, notePoses, selectedShapes } from "./select.ts";
-import { boxOver, snapMove, snapPoint } from "./snapping.ts";
-import { beginSpanDrag } from "./span.ts";
-import type { ControllerState, FieldPatch, XformDrag } from "./state.ts";
+} from '#src/model/shapes.ts';
+import { applyTransform, localBounds, localPivot, magnifierPartAt, pagePivot, snapSize } from '#src/render/geometry.ts';
+import type { ResizeGrip } from '#src/render/live.ts';
+import { logicalPer, RULER_DEPTH_STEP, rulerFrame, rulerLengthStep, rulerScale } from '#src/render/ruler.ts';
+import type { PutOp } from '#src/sync/ops.ts';
+import { duplicateInPlace } from './clipboard.ts';
+import { commit } from './commit.ts';
+import { recordOrFold } from './history.ts';
+import { groupPivotLocal } from './pivot.ts';
+import { groupFrameOf, notePoses, selectedShapes } from './select.ts';
+import { boxOver, snapMove, snapPoint } from './snapping.ts';
+import { beginSpanDrag } from './span.ts';
+import type { ControllerState, FieldPatch, XformDrag } from './state.ts';
 
 /**
  * How far a turn goes, from the gesture's own sweep. Shift lands the result on the angle
@@ -79,10 +66,7 @@ function transformable(shapes: Shape[]): Shape[] {
 
 /** Capture a gesture's per-shape bases: the resolved page-space transform the math runs
  *  in, and the stored frame-local transform undo and Escape restore. */
-export function xformBases(
-  ctl: ControllerState,
-  shapes: Shape[],
-): Pick<XformDrag, "origs" | "last" | "localOrigs"> {
+export function xformBases(ctl: ControllerState, shapes: Shape[]): Pick<XformDrag, 'origs' | 'last' | 'localOrigs'> {
   const origs = new Map<string, Transform>();
   const last = new Map<string, Transform>();
   const localOrigs = new Map<string, Transform>();
@@ -130,7 +114,7 @@ export function beginMove(ctl: ControllerState, shapes: Shape[], pt: Point): voi
   const movable = transformable(held);
   if (movable.length === 0) return;
   const drag: XformDrag = {
-    mode: "move",
+    mode: 'move',
     ids: movable.map((s) => s.id),
     ...xformBases(ctl, movable),
     grab: pt,
@@ -170,7 +154,7 @@ export function nudgeSelection(ctl: ControllerState, dx: number, dy: number): bo
   if (ops.length === 0) return false;
   ctl.redoStack = [];
   commit(ctl, ops);
-  recordOrFold(ctl, undo, `nudge:${movable.map((s) => s.id).join(",")}`);
+  recordOrFold(ctl, undo, `nudge:${movable.map((s) => s.id).join(',')}`);
   ctl.hooks.onChange();
   return true;
 }
@@ -183,7 +167,7 @@ export function beginGroupRotate(ctl: ControllerState, shapes: Shape[], pt: Poin
   const gp = groupPivotLocal(gf);
   const center = applyTransform(gf.transform, gp.x, gp.y);
   ctl.xform = {
-    mode: "rotate",
+    mode: 'rotate',
     group: true,
     ids: movable.map((s) => s.id),
     ...xformBases(ctl, movable),
@@ -198,29 +182,21 @@ export function beginGroupRotate(ctl: ControllerState, shapes: Shape[], pt: Poin
 
 /** Where a grip takes hold of a box given by its local corners (TL, TR, BR, BL), the point
  *  across the box a plain resize holds still, and the one axis a side scales along. */
-function gripPoints(
-  box: Point[],
-  grip: ResizeGrip,
-): { grabbed: Point; opp: Point; axis?: "x" | "y" } {
+function gripPoints(box: Point[], grip: ResizeGrip): { grabbed: Point; opp: Point; axis?: 'x' | 'y' } {
   const i = Number(grip.slice(-1));
-  if (grip.startsWith("corner")) return { grabbed: box[i]!, opp: box[(i + 2) % 4]! };
+  if (grip.startsWith('corner')) return { grabbed: box[i]!, opp: box[(i + 2) % 4]! };
   const mid = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
   return {
     grabbed: mid(box[i]!, box[(i + 1) % 4]!),
     opp: mid(box[(i + 2) % 4]!, box[(i + 3) % 4]!),
-    axis: i % 2 === 0 ? "y" : "x",
+    axis: i % 2 === 0 ? 'y' : 'x',
   };
 }
 
 /** Begin resizing the whole group about the opposite corner or side along the frame's own axes.
  *  Free unless Shift is held; a rotated member ends up sheared, which the affine
  *  transform represents exactly. */
-export function beginGroupResize(
-  ctl: ControllerState,
-  shapes: Shape[],
-  grip: ResizeGrip,
-  pt: Point,
-): void {
+export function beginGroupResize(ctl: ControllerState, shapes: Shape[], grip: ResizeGrip, pt: Point): void {
   const movable = transformable(shapes);
   if (movable.length === 0) return;
   const gf = groupFrameOf(ctl, shapes);
@@ -233,7 +209,7 @@ export function beginGroupResize(
   const { grabbed, opp: oppLocal, axis } = gripPoints(boxCorners, grip);
   const oppPage = applyTransform(gf.transform, oppLocal.x, oppLocal.y);
   ctl.xform = {
-    mode: "resize",
+    mode: 'resize',
     group: true,
     grip,
     axis,
@@ -290,15 +266,12 @@ export function emitTransformPreview(ctl: ControllerState, drag: XformDrag, done
  * grab, and how far apart the lengths it lands on are — half a minor tick of the scale it is
  * being read at, which does not move with the length ({@link rulerLengthStep}).
  */
-function rulerSnapBase(
-  ctl: ControllerState,
-  shape: Shape,
-): { len: number; depth: number; lenStep: number } | null {
-  if (shape.type !== "ruler") return null;
+function rulerSnapBase(ctl: ControllerState, shape: Shape): { len: number; depth: number; lenStep: number } | null {
+  if (shape.type !== 'ruler') return null;
   const f = rulerFrame(shape);
   if (!f) return null;
   const unit = rulerUnit(shape.geometry);
-  const per = logicalPer(unit, ctl.hooks.sourcePixels?.() ?? null) ?? logicalPer("pct", null)!;
+  const per = logicalPer(unit, ctl.hooks.sourcePixels?.() ?? null) ?? logicalPer('pct', null)!;
   return { len: f.len, depth: f.depth, lenStep: rulerLengthStep(rulerScale(f.len, unit, per)) };
 }
 
@@ -309,11 +282,7 @@ function rulerSnapBase(
  * on a plain fraction of the depth it was drawn at is what a ruler is resized for. Returns
  * the factors that put the stepped sizes where the free ones were heading.
  */
-function snappedFactors(
-  snap: { len: number; depth: number; lenStep: number },
-  freeX: number,
-  freeY: number,
-): [number, number] {
+function snappedFactors(snap: { len: number; depth: number; lenStep: number }, freeX: number, freeY: number): [number, number] {
   const len = snapSize(snap.len * freeX, snap.lenStep);
   const depth = snapSize(snap.depth * freeY, RULER_DEPTH_STEP);
   return [snap.len > 0 ? len / snap.len : freeX, snap.depth > 0 ? depth / snap.depth : freeY];
@@ -323,7 +292,7 @@ function snappedFactors(
  *  it is drawn at now, and the step that scale lands on — {@link COUNTER_SIZE_STEP} of the
  *  size the badge was placed at. */
 function counterSnapBase(shape: Shape): { scale: number; step: number } | null {
-  if (shape.type !== "counter" && shape.type !== "stamp") return null;
+  if (shape.type !== 'counter' && shape.type !== 'stamp') return null;
   if (!((shape.geometry as CounterGeometry).r > 0)) return null;
   return { scale: decompose(shape.transform).scaleX, step: COUNTER_SIZE_STEP };
 }
@@ -342,12 +311,7 @@ function snappedScale(snap: { scale: number; step: number }, free: number): numb
  *  pressed (the prior move's factors), so you can free-resize into a shape and then Shift to
  *  keep it; on a ruler or a counter, which have no ratio worth keeping, it steps the sizes
  *  instead. No constraint passes the free factors through and resets the baseline. */
-export function lockedFactors(
-  drag: XformDrag,
-  freeX: number,
-  freeY: number,
-  aspect: boolean,
-): [number, number] {
+export function lockedFactors(drag: XformDrag, freeX: number, freeY: number, aspect: boolean): [number, number] {
   if (drag.axis) return sideFactors(drag, freeX, freeY, aspect);
   let outX = freeX;
   let outY = freeY;
@@ -384,26 +348,21 @@ export function lockedFactors(
 
 /** A side grip's factors: the other axis left alone, unless the shape keeps its ratio or
  *  Shift asks it to, when the one factor scales both and the box grows about its midline. */
-function sideFactors(
-  drag: XformDrag,
-  freeX: number,
-  freeY: number,
-  aspect: boolean,
-): [number, number] {
+function sideFactors(drag: XformDrag, freeX: number, freeY: number, aspect: boolean): [number, number] {
   drag.prevFree = { x: freeX, y: freeY };
-  const f = drag.axis === "x" ? freeX : freeY;
+  const f = drag.axis === 'x' ? freeX : freeY;
   if (drag.counterSnap) {
     const s = aspect ? snappedScale(drag.counterSnap, f) : f;
     return [s, s];
   }
   if (drag.lockAspect || aspect) return [f, f];
-  return drag.axis === "x" ? [f, 1] : [1, f];
+  return drag.axis === 'x' ? [f, 1] : [1, f];
 }
 
 export function beginRotate(ctl: ControllerState, shape: Shape, pt: Point): void {
   const center = pagePivot(shape);
   ctl.xform = {
-    mode: "rotate",
+    mode: 'rotate',
     ids: [shape.id],
     ...xformBases(ctl, [shape]),
     grab: pt,
@@ -426,7 +385,7 @@ export function beginResize(ctl: ControllerState, shape: Shape, grip: ResizeGrip
   const oppPage = applyTransform(shape.transform, oppLocal.x, oppLocal.y);
   const grabbedPage = applyTransform(shape.transform, grabbed.x, grabbed.y);
   ctl.xform = {
-    mode: "resize",
+    mode: 'resize',
     grip,
     axis,
     ids: [shape.id],
@@ -441,9 +400,7 @@ export function beginResize(ctl: ControllerState, shape: Shape, grip: ResizeGrip
     // A box its own content gave keeps its ratio: a picture at its natural size, writing
     // measured from itself. A box the user drew is an area, reshaped freely, and what
     // goes in it refits — the writing to the box, the picture centred inside it.
-    lockAspect:
-      (shape.type === "image" && !isConstrainedImage(shape)) ||
-      (shape.type === "text" && !isConstrainedText(shape)),
+    lockAspect: (shape.type === 'image' && !isConstrainedImage(shape)) || (shape.type === 'text' && !isConstrainedText(shape)),
     rulerSnap: rulerSnapBase(ctl, shape),
     counterSnap: counterSnapBase(shape),
   };
@@ -456,11 +413,7 @@ export function beginResize(ctl: ControllerState, shape: Shape, grip: ResizeGrip
  * box out from that point. `base` is the frame the gesture's math runs in — the shape's
  * transform at grab, or the group frame's.
  */
-function resizeAbout(
-  drag: XformDrag,
-  base: Transform,
-  fromPivot: boolean,
-): { local: Point; page: Point; d: Point } {
+function resizeAbout(drag: XformDrag, base: Transform, fromPivot: boolean): { local: Point; page: Point; d: Point } {
   const local = (fromPivot ? drag.pivotLocal : drag.oppLocal) ?? { x: 0, y: 0 };
   const page = fromPivot ? applyTransform(base, local.x, local.y) : drag.oppPage!;
   const grabbed = drag.grabLocal ?? local;
@@ -509,23 +462,19 @@ function shapesAtGrab(ctl: ControllerState, drag: XformDrag): Shape[] {
  *  line it cannot reach would only draw a guide that explains nothing. */
 function sideFree(drag: XformDrag, base: Transform): { x: boolean; y: boolean } {
   if (!drag.axis) return { x: true, y: true };
-  const way = applyLinear(base, drag.axis === "x" ? 1 : 0, drag.axis === "y" ? 1 : 0);
+  const way = applyLinear(base, drag.axis === 'x' ? 1 : 0, drag.axis === 'y' ? 1 : 0);
   if (Math.abs(way.y) < 1e-9 * Math.abs(way.x)) return { x: true, y: false };
   if (Math.abs(way.x) < 1e-9 * Math.abs(way.y)) return { x: false, y: true };
   return { x: true, y: true };
 }
 
 /** Apply the active transform gesture at the pointer, previewing locally; commits on release. */
-export function updateXform(
-  ctl: ControllerState,
-  pt: Point,
-  mods: { aspect: boolean; snap: boolean; fromPivot: boolean },
-): void {
+export function updateXform(ctl: ControllerState, pt: Point, mods: { aspect: boolean; snap: boolean; fromPivot: boolean }): void {
   const drag = ctl.xform;
   if (!drag) return;
   const { aspect, snap, fromPivot } = mods;
   ctl.snapGuides = null;
-  if (drag.mode === "move") {
+  if (drag.mode === 'move') {
     const d = { x: pt.x - drag.grab.x, y: pt.y - drag.grab.y };
     if (drag.tapDrops && !drag.moved) {
       if (Math.hypot(d.x, d.y) < TAP_SLOP) return;
@@ -546,7 +495,7 @@ export function updateXform(
     // Group rotate/resize: one page-space delta applied to every member and the frame.
     // Resize scales about the opposite corner along the frame's axes (`frame·localScale·frame⁻¹`).
     let d: Transform;
-    if (drag.mode === "rotate") {
+    if (drag.mode === 'rotate') {
       const c = drag.center!;
       const angle = Math.atan2(pt.y - c.y, pt.x - c.x);
       d = rotateAbout(c.x, c.y, turn(drag.frameOrig!, angle - drag.startAngle!, aspect));
@@ -566,7 +515,7 @@ export function updateXform(
   const id = drag.ids[0]!;
   const orig = drag.origs.get(id)!;
   let next: Transform;
-  if (drag.mode === "rotate") {
+  if (drag.mode === 'rotate') {
     // A left-multiply keeps rotation and scale shear-free.
     const c = drag.center!;
     const angle = Math.atan2(pt.y - c.y, pt.x - c.x);

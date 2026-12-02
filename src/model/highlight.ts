@@ -10,12 +10,12 @@
  * between the pen-down and the pen, the way a text selection runs ({@link sweepBands}).
  * The lines arrive once, at the pen-down, so a sweep never waits on an answer.
  */
-import type { FrameRect } from "./frames.ts";
-import type { Point } from "./shapes.ts";
+import type { FrameRect } from './frames.ts';
+import type { Point } from './shapes.ts';
 
 /** Which way writing runs. Vertical is the CJK case; nothing reads it from a screen yet,
  *  but a band that assumed horizontal would be wrong rather than absent. */
-export type TextAxis = "x" | "y";
+export type TextAxis = 'x' | 'y';
 
 /** A run of writing a surface found under the pen. */
 export interface TextRun {
@@ -82,24 +82,24 @@ const MERGE_GAP = 2;
 
 /** The coordinate along the run's axis. */
 function along(axis: TextAxis, pt: Point): number {
-  return axis === "x" ? pt.x : pt.y;
+  return axis === 'x' ? pt.x : pt.y;
 }
 
 /** The coordinate across it. */
 function across(axis: TextAxis, pt: Point): number {
-  return axis === "x" ? pt.y : pt.x;
+  return axis === 'x' ? pt.y : pt.x;
 }
 
 /** A rect's span along `axis`, as `[start, end]`. */
 function rectAlong(rect: FrameRect, axis: TextAxis): [number, number] {
   const { x, y, w, h } = rect;
-  return axis === "x" ? [x, x + w] : [y, y + h];
+  return axis === 'x' ? [x, x + w] : [y, y + h];
 }
 
 /** A rect's span across `axis`. */
 function rectAcross(rect: FrameRect, axis: TextAxis): [number, number] {
   const { x, y, w, h } = rect;
-  return axis === "x" ? [y, y + h] : [x, x + w];
+  return axis === 'x' ? [y, y + h] : [x, x + w];
 }
 
 /** The run's span along its own axis, as `[start, end]`. */
@@ -140,9 +140,7 @@ export function bandFor(run: TextRun, from: Point, to: Point, size: number): Fra
   const pad = bandPad(size, far - near);
   const top = near - pad;
   const depth = far - near + pad * 2;
-  return run.axis === "x"
-    ? { x: start, y: top, w: end - start, h: depth }
-    : { x: top, y: start, w: depth, h: end - start };
+  return run.axis === 'x' ? { x: start, y: top, w: end - start, h: depth } : { x: top, y: start, w: depth, h: end - start };
 }
 
 /**
@@ -246,12 +244,7 @@ export interface SweepBand {
  * back up and they come off again, and no line can be skipped because none of them was
  * ever noticed one at a time.
  */
-export function sweepBands(
-  lines: readonly FrameRect[],
-  axis: TextAxis,
-  a: SweepEnd,
-  b: SweepEnd,
-): SweepBand[] {
+export function sweepBands(lines: readonly FrameRect[], axis: TextAxis, a: SweepEnd, b: SweepEnd): SweepBand[] {
   if (lines.length === 0) return [];
   const clamp = (end: SweepEnd): SweepEnd => ({
     line: Math.max(0, Math.min(lines.length - 1, end.line)),
@@ -281,7 +274,7 @@ function ordered(a: SweepEnd, b: SweepEnd, axis: TextAxis): [SweepEnd, SweepEnd]
 function pointOn(rect: FrameRect, axis: TextAxis, at: number): Point {
   const [near, far] = rectAcross(rect, axis);
   const mid = (near + far) / 2;
-  return axis === "x" ? { x: at, y: mid } : { x: mid, y: at };
+  return axis === 'x' ? { x: at, y: mid } : { x: mid, y: at };
 }
 
 /**

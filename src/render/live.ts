@@ -3,11 +3,11 @@
  * each frame, and the Select tool's frame in it. Painted by `crates/draw` (natively, and in a
  * page through `drawzee/web`); described here because the controller makes them.
  */
-import type { Point, SegmentCurve, Shape } from "#src/model/shapes.ts";
-import type { StrokeProvisional } from "#src/sync/ops.ts";
-import type { PointerHistory } from "../pointer/history.ts";
-import type { SourcePixels } from "./ruler.ts";
-import { GRID_ACCENT } from "./grid.ts";
+import type { Point, SegmentCurve, Shape } from '#src/model/shapes.ts';
+import type { PointerHistory } from '#src/pointer/history.ts';
+import type { StrokeProvisional } from '#src/sync/ops.ts';
+import { GRID_ACCENT } from './grid.ts';
+import type { SourcePixels } from './ruler.ts';
 
 /** What a drawing surface outlines a selection with: frame, handles, caret, drop footprint.
  *  The same Heather as {@link GRID_ACCENT}, so the screen carries one accent; a selection
@@ -112,35 +112,17 @@ export interface SegmentEnds {
 
 /** A resize grip on the frame: a corner of the box by index (TL, TR, BR, BL), or the middle
  *  of a side (top, right, bottom, left), which scales along one axis only. */
-export type ResizeGrip =
-  | "corner0"
-  | "corner1"
-  | "corner2"
-  | "corner3"
-  | "side0"
-  | "side1"
-  | "side2"
-  | "side3";
+export type ResizeGrip = 'corner0' | 'corner1' | 'corner2' | 'corner3' | 'side0' | 'side1' | 'side2' | 'side3';
 
 /**
  * One control on the selection frame, named so the renderer can light the one under the
  * hand: a resize grip, the rotate or delete handle, or an arrow's ends and bend.
  */
 export type SelectionControl =
-  | ResizeGrip
-  | "rotate"
-  | "pivot"
-  | "delete"
-  | "a"
-  | "b"
-  | "bend"
-  | "tail"
-  | DetailGrip
-  | "round-a"
-  | "round-b";
+  ResizeGrip | 'rotate' | 'pivot' | 'delete' | 'a' | 'b' | 'bend' | 'tail' | DetailGrip | 'round-a' | 'round-b';
 
 /** A corner of a magnifier's detail, which sizes it and so sets the zoom. */
-export type DetailGrip = "detail0" | "detail1" | "detail2" | "detail3";
+export type DetailGrip = 'detail0' | 'detail1' | 'detail2' | 'detail3';
 
 /**
  * The handle that rounds a box's corner, after the webcam's: a stretch of the frame's own

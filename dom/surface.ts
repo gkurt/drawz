@@ -1,24 +1,24 @@
 import {
-  DrawingKeys,
-  ImageCache,
-  loadTextFont,
-  toLogical,
-  viewportForRect,
-  viewportScale,
   type BlobPictures,
   type Controller,
   type CursorIntent,
+  DrawingKeys,
   type DrawingKeysOptions,
+  ImageCache,
+  loadTextFont,
   type MosaicSource,
   type Point,
   type PointerSample,
   type Shape,
+  toLogical,
   type Viewport,
-} from "#src/index.ts";
-import { drawLive, forgetScene, keepScene, type PageClip } from "#web/index.ts";
-import { defaultCursor } from "./cursor.ts";
-import { PointerInput } from "./pointer.ts";
-import { TextBox, type TextBoxOptions } from "./text-box.ts";
+  viewportForRect,
+  viewportScale,
+} from '#src/index.ts';
+import { drawLive, forgetScene, keepScene, type PageClip } from '#web/index.ts';
+import { defaultCursor } from './cursor.ts';
+import { PointerInput } from './pointer.ts';
+import { TextBox, type TextBoxOptions } from './text-box.ts';
 
 /** A page's own say over a pointer event before the drawing hears it: `true` takes it (a
  *  pan, a pinch, a click that means something else), and the drawing never sees it. */
@@ -38,7 +38,7 @@ export interface SurfaceOptions {
   /** Whether presses draw. Off, the ink stays on screen and presses fall through. */
   interactive?: boolean;
   /** The keyboard shortcuts, or `false` to leave the keys to the page. */
-  keys?: Omit<DrawingKeysOptions, "controller" | "isEditing"> | false;
+  keys?: Omit<DrawingKeysOptions, 'controller' | 'isEditing'> | false;
   /** The CSS cursor for what the pointer would do; absent, the browser's own cursors. */
   cursor?: (intent: CursorIntent) => string;
   /** The full pictures the page holds by blob hash, for image shapes that name one. */
@@ -89,11 +89,7 @@ export interface Surface {
  * Run `paint` clipped to `clip` on a canvas cleared whole: a clipped `clearRect` clears only
  * inside the clip, so ink dragged out of it would leave a trail.
  */
-export function paintClipped(
-  ctx: CanvasRenderingContext2D,
-  clip: readonly PageClip[] | null | undefined,
-  paint: () => void,
-): void {
+export function paintClipped(ctx: CanvasRenderingContext2D, clip: readonly PageClip[] | null | undefined, paint: () => void): void {
   if (!clip) {
     paint();
     return;
@@ -112,8 +108,8 @@ export function paintClipped(
 
 /** The two canvases fill the container; the live one sits on top and hears the pointer. */
 function makeCanvas(container: HTMLElement, live: boolean): HTMLCanvasElement {
-  const canvas = document.createElement("canvas");
-  canvas.style.cssText = `position:absolute;inset:0;width:100%;height:100%;${live ? "touch-action:none;" : "pointer-events:none;"}`;
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = `position:absolute;inset:0;width:100%;height:100%;${live ? 'touch-action:none;' : 'pointer-events:none;'}`;
   container.append(canvas);
   return canvas;
 }
@@ -124,12 +120,8 @@ function makeCanvas(container: HTMLElement, live: boolean): HTMLCanvasElement {
  * {@link Surface.closeText} and `onChange` at {@link Surface.repaint} (`createDrawing` does
  * all three).
  */
-export function mountSurface(
-  container: HTMLElement,
-  controller: Controller,
-  options: SurfaceOptions = {},
-): Surface {
-  if (getComputedStyle(container).position === "static") container.style.position = "relative";
+export function mountSurface(container: HTMLElement, controller: Controller, options: SurfaceOptions = {}): Surface {
+  if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
   const base = makeCanvas(container, false);
   const live = makeCanvas(container, true);
   let interactive = options.interactive ?? true;
@@ -138,7 +130,7 @@ export function mountSurface(
   const fallback = viewportForRect({ left: 0, top: 0, width: 1 });
   const viewport = () => placed ?? fallback;
   let frame = 0;
-  let cursor = "";
+  let cursor = '';
   let gone = false;
 
   const images = new ImageCache(() => repaint(), options.pictures);
@@ -156,8 +148,8 @@ export function mountSurface(
     const animating = controller.advanceTransient();
     const v = viewport();
     const clip = options.clip?.() ?? null;
-    const baseCtx = base.getContext("2d");
-    const liveCtx = live.getContext("2d");
+    const baseCtx = base.getContext('2d');
+    const liveCtx = live.getContext('2d');
     if (baseCtx) {
       const shapes = placed ? controller.shapesForRender() : [];
       keepScene(
@@ -176,21 +168,17 @@ export function mountSurface(
         if (placed) options.overLive?.(liveCtx, v);
       });
     }
-    const next = interactive
-      ? (options.cursor ?? defaultCursor)(controller.cursor(viewportScale(v)))
-      : "";
+    const next = interactive ? (options.cursor ?? defaultCursor)(controller.cursor(viewportScale(v))) : '';
     if (next !== cursor) live.style.cursor = cursor = next;
     const more = placed ? options.frame?.(v) : false;
     if (animating || more) repaint();
   };
   function repaint(): void {
-    if (!frame && !gone) frame = requestAnimationFrame(paint);
+    if (frame === 0 && !gone) frame = requestAnimationFrame(paint);
   }
 
   const refit = () => {
-    placed = options.viewport
-      ? options.viewport(size)
-      : viewportForRect({ left: 0, top: 0, width: size.width || 1 });
+    placed = options.viewport ? options.viewport(size) : viewportForRect({ left: 0, top: 0, width: size.width > 0 ? size.width : 1 });
     if (placed) controller.setViewScale(viewportScale(placed));
     text.follow();
     repaint();
@@ -198,22 +186,15 @@ export function mountSurface(
   const resize = () => {
     const box = container.getBoundingClientRect();
     size = { width: box.width, height: box.height };
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = window.devicePixelRatio > 0 ? window.devicePixelRatio : 1;
     for (const canvas of [base, live]) {
       canvas.width = Math.max(1, Math.round(size.width * dpr));
       canvas.height = Math.max(1, Math.round(size.height * dpr));
-      const ctx = canvas.getContext("2d");
+      const ctx = canvas.getContext('2d');
       // The backing store over the box, not the ratio: they differ when the box is not a
       // whole number of device pixels, and a mark would then land off where the page puts
       // the same CSS px.
-      ctx?.setTransform(
-        size.width > 0 ? canvas.width / size.width : 1,
-        0,
-        0,
-        size.height > 0 ? canvas.height / size.height : 1,
-        0,
-        0,
-      );
+      ctx?.setTransform(size.width > 0 ? canvas.width / size.width : 1, 0, 0, size.height > 0 ? canvas.height / size.height : 1, 0, 0);
       if (ctx) forgetScene(ctx);
     }
     refit();
@@ -251,17 +232,14 @@ export function mountSurface(
   const onMenu = (e: Event) => {
     if (interactive) e.preventDefault();
   };
-  live.addEventListener("pointerdown", onDown);
-  live.addEventListener("pointermove", onMove);
-  live.addEventListener("pointerup", onUp);
-  live.addEventListener("pointercancel", onCancel);
-  live.addEventListener("pointerleave", onLeave);
-  live.addEventListener("contextmenu", onMenu);
+  live.addEventListener('pointerdown', onDown);
+  live.addEventListener('pointermove', onMove);
+  live.addEventListener('pointerup', onUp);
+  live.addEventListener('pointercancel', onCancel);
+  live.addEventListener('pointerleave', onLeave);
+  live.addEventListener('contextmenu', onMenu);
 
-  const keys =
-    options.keys === false
-      ? null
-      : new DrawingKeys({ ...options.keys, controller, isEditing: () => text.open });
+  const keys = options.keys === false ? null : new DrawingKeys({ ...options.keys, controller, isEditing: () => text.open });
   const onKeyDown = (e: KeyboardEvent) => {
     if (interactive && keys?.keydown(e)) e.preventDefault();
   };
@@ -269,13 +247,13 @@ export function mountSurface(
     if (keys?.keyup(e)) e.preventDefault();
   };
   if (keys) {
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
   }
 
   const setInteractive = (on: boolean) => {
     interactive = on;
-    live.style.pointerEvents = on ? "" : "none";
+    live.style.pointerEvents = on ? '' : 'none';
     if (!on) {
       text.close();
       controller.cancelStroke();
@@ -308,12 +286,12 @@ export function mountSurface(
     unmount() {
       if (gone) return;
       gone = true;
-      if (frame) cancelAnimationFrame(frame);
+      if (frame !== 0) cancelAnimationFrame(frame);
       observer.disconnect();
       text.close();
       keys?.dispose();
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
       base.remove();
       live.remove();
     },

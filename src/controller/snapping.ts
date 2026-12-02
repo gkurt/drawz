@@ -1,3 +1,4 @@
+import type { Point, Shape } from '#src/model/shapes.ts';
 /**
  * ⌘ or Ctrl's pull on a mark being moved, resized or drawn: its edges onto the lines around it —
  * the other marks' boxes, the elements the attachment ladder offers under it
@@ -6,10 +7,9 @@
  * primitive a crop frame snaps with (`model/snap.ts`), in page space, with the line it pulled
  * onto drawn while it holds ({@link SnapGuides}).
  */
-import { mergeTargets, rectTargets, snapRect, type SnapTargets } from "../model/snap.ts";
-import type { Point, Shape } from "../model/shapes.ts";
-import { bounds } from "../render/geometry.ts";
-import { type ControllerState, controlGrowth } from "./state.ts";
+import { mergeTargets, rectTargets, snapRect, type SnapTargets } from '#src/model/snap.ts';
+import { bounds } from '#src/render/geometry.ts';
+import { controlGrowth, type ControllerState } from './state.ts';
 
 /** How close (logical) an edge must come to a line to be pulled onto it: the crop frames'
  *  reach, 0.004 of the source's width being 4 of its 1000 units — near enough that a mark
@@ -57,12 +57,12 @@ export function boxOver(shapes: readonly Shape[]): { x: number; y: number; width
  */
 function targets(ctl: ControllerState, held: ReadonlySet<string>, near: readonly Point[]): SnapTargets {
   const parts: SnapTargets[] = [];
-  for (const shape of [...ctl.scene.resolvedShapes(), ...ctl.scene.resolvedTransients()]) {
+  for (const shape of [...ctl.scene.resolvedShapes(), ...ctl.scene.resolvedTransients()])
     if (!held.has(shape.id)) parts.push(rectTargets(rectOf(bounds(shape))));
-  }
+
   for (const at of near) {
     for (const rung of ctl.hooks.ladderAt?.(at.x, at.y) ?? []) {
-      if (rung.kind === "mark") continue;
+      if (rung.kind === 'mark') continue;
       const { x, y, w, h } = rung.rect;
       parts.push(rectTargets({ x, y, width: w, height: h }));
     }

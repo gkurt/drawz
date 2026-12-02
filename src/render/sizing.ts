@@ -3,16 +3,16 @@
  * the writing, the picture's own) and a box its content is fitted into (fixed: the
  * user's). Either way round, what is on the page stays where it is.
  */
-import type { Geometry, ImageGeometry, Shape, Style, TextGeometry, Transform } from "../model/shapes.ts";
-import { textAlignOf, textFaceOf } from "../model/shapes.ts";
-import { pictureLayout } from "./geometry.ts";
-import { alignIndent, fontSizeOf, textBox, textLayout } from "./measure.ts";
+import type { Geometry, ImageGeometry, Shape, Style, TextGeometry, Transform } from '#src/model/shapes.ts';
+import { textAlignOf, textFaceOf } from '#src/model/shapes.ts';
+import { pictureLayout } from './geometry.ts';
+import { alignIndent, fontSizeOf, textBox, textLayout } from './measure.ts';
 
-export const SIZINGS = ["flexible", "fixed"] as const;
+export const SIZINGS = ['flexible', 'fixed'] as const;
 export type Sizing = (typeof SIZINGS)[number];
 
 export function sizingOf(shape: Shape): Sizing {
-  return (shape.geometry as TextGeometry | ImageGeometry).constrained ? "fixed" : "flexible";
+  return (shape.geometry as TextGeometry | ImageGeometry).constrained ? 'fixed' : 'flexible';
 }
 
 export interface Resized {
@@ -23,8 +23,8 @@ export interface Resized {
 
 export function resizedTo(shape: Shape, sizing: Sizing): Resized | null {
   if (sizingOf(shape) === sizing) return null;
-  if (shape.type === "text") return sizing === "fixed" ? textToFixed(shape) : textToFlexible(shape);
-  if (shape.type === "image") return sizing === "fixed" ? imageToFixed(shape) : imageToFlexible(shape);
+  if (shape.type === 'text') return sizing === 'fixed' ? textToFixed(shape) : textToFlexible(shape);
+  if (shape.type === 'image') return sizing === 'fixed' ? imageToFixed(shape) : imageToFlexible(shape);
   return null;
 }
 

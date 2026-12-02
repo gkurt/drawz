@@ -3,20 +3,20 @@
  * must agree to the pixel: the geometry the shape is stored with, the baselines the
  * renderer paints on, and the textarea a surface puts over the node to type into.
  */
-import { decompose, scaleOf } from "../model/matrix.ts";
+import { decompose, scaleOf } from '#src/model/matrix.ts';
 import {
   HAND_FACE,
   isConstrainedText,
-  textAlignOf,
-  textFaceOf,
   type Shape,
   type TextAlign,
+  textAlignOf,
   type TextFace,
+  textFaceOf,
   type TextGeometry,
   type Transform,
-} from "../model/shapes.ts";
-import { scratchCanvas } from "./canvas.ts";
-import { TEXT_FONT_FAMILIES, loadTextFont } from "./fonts.ts";
+} from '#src/model/shapes.ts';
+import { scratchCanvas } from './canvas.ts';
+import { loadTextFont, TEXT_FONT_FAMILIES } from './fonts.ts';
 
 /** Line advance as a multiple of the font size, shared with every editor's `line-height`. */
 export const TEXT_LINE_HEIGHT = 1.2;
@@ -39,7 +39,7 @@ const MIN_FIT_SIZE = 2;
 
 /** Average advance per character where nothing can measure (no DOM: tests), by face, and how much wider bold sets. Only ever sizes a box; nothing is
  *  painted from it. */
-const ESTIMATED_ADVANCE: Record<TextFace["font"], number> = { hand: 0.5, sans: 0.55, mono: 0.6 };
+const ESTIMATED_ADVANCE: Record<TextFace['font'], number> = { hand: 0.5, sans: 0.55, mono: 0.6 };
 const ESTIMATED_BOLD = 1.05;
 
 function estimatedAdvance(face: TextFace): number {
@@ -49,7 +49,7 @@ function estimatedAdvance(face: TextFace): number {
 /** The canvas font shorthand for a size and face, the one string both the renderer and an
  *  editor set. */
 export function textFont(fontSize: number, face: TextFace = HAND_FACE): string {
-  return `${face.bold ? "bold " : ""}${fontSize}px ${TEXT_FONT_FAMILIES[face.font]}`;
+  return `${face.bold ? 'bold ' : ''}${fontSize}px ${TEXT_FONT_FAMILIES[face.font]}`;
 }
 
 let measurer: CanvasRenderingContext2D | null | undefined;
@@ -59,10 +59,9 @@ function measuringContext(): CanvasRenderingContext2D | null {
   if (measurer !== undefined) return measurer;
   measurer = null;
   try {
-    measurer = scratchCanvas(1, 1)?.getContext("2d") ?? null;
-    if (!measurer && typeof OffscreenCanvas !== "undefined") {
-      measurer = new OffscreenCanvas(1, 1).getContext("2d") as CanvasRenderingContext2D | null;
-    }
+    measurer = scratchCanvas(1, 1)?.getContext('2d') ?? null;
+    if (!measurer && typeof OffscreenCanvas !== 'undefined')
+      measurer = new OffscreenCanvas(1, 1).getContext('2d') as CanvasRenderingContext2D | null;
   } catch {
     measurer = null;
   }
@@ -94,10 +93,10 @@ export function tabStop(x: number, space: number): number {
 
 /** `line` laid out round its tabs: the runs between them and where the line ends. */
 function layTabs(line: string, measure: (s: string) => number): { runs: LineRun[]; width: number } {
-  const space = measure(" ");
+  const space = measure(' ');
   const runs: LineRun[] = [];
   let x = 0;
-  line.split("\t").forEach((text, i) => {
+  line.split('\t').forEach((text, i) => {
     if (i > 0) x = tabStop(x, space);
     if (text.length === 0) return;
     runs.push({ text, x });
@@ -112,22 +111,20 @@ function layTabs(line: string, measure: (s: string) => number): { runs: LineRun[
  * the advance of a string in the font being painted, asked only when there is a tab.
  */
 export function lineRuns(line: string, measure: (s: string) => number): LineRun[] {
-  return line.includes("\t") ? layTabs(line, measure).runs : [{ text: line, x: 0 }];
+  return line.includes('\t') ? layTabs(line, measure).runs : [{ text: line, x: 0 }];
 }
 
 /** How far one line reaches, tabs included ({@link lineRuns}). */
 export function lineWidth(line: string, measure: (s: string) => number): number {
-  return line.includes("\t") ? layTabs(line, measure).width : measure(line);
+  return line.includes('\t') ? layTabs(line, measure).width : measure(line);
 }
 
 /** The widest line of `text` set at `fontSize`, in logical units. */
 export function textWidth(text: string, fontSize: number, face: TextFace = HAND_FACE): number {
-  const lines = text.split("\n");
+  const lines = text.split('\n');
   const ctx = measuringContext();
   if (ctx) ctx.font = textFont(fontSize, face);
-  const measure = ctx
-    ? (s: string) => ctx.measureText(s).width
-    : (s: string) => s.length * fontSize * estimatedAdvance(face);
+  const measure = ctx ? (s: string) => ctx.measureText(s).width : (s: string) => s.length * fontSize * estimatedAdvance(face);
   let widest = 0;
   for (const line of lines) widest = Math.max(widest, lineWidth(line, measure));
   return widest;
@@ -149,20 +146,18 @@ export interface GlyphSpan {
 export function glyphSpans(line: string, fontSize: number, face: TextFace = HAND_FACE): GlyphSpan[] {
   const ctx = measuringContext();
   if (ctx) ctx.font = textFont(fontSize, face);
-  const measure = ctx
-    ? (s: string) => ctx.measureText(s).width
-    : (s: string) => graphemes(s).length * fontSize * estimatedAdvance(face);
+  const measure = ctx ? (s: string) => ctx.measureText(s).width : (s: string) => graphemes(s).length * fontSize * estimatedAdvance(face);
   const out: GlyphSpan[] = [];
   // Where the run being measured starts: a tab restarts it at its stop ({@link lineRuns}).
   let start = 0;
-  let prefix = "";
+  let prefix = '';
   let x0 = 0;
   for (const glyph of graphemes(line)) {
-    if (glyph === "\t") {
-      const x1 = tabStop(x0, measure(" "));
+    if (glyph === '\t') {
+      const x1 = tabStop(x0, measure(' '));
       out.push({ text: glyph, x0, x1 });
       start = x1;
-      prefix = "";
+      prefix = '';
       x0 = x1;
       continue;
     }
@@ -178,7 +173,7 @@ export function glyphSpans(line: string, fontSize: number, face: TextFace = HAND
 /** How far a line is set in from its box's left edge: none left-set, half its spare room
  *  centred, all of it right-set. `free` is the box's width less the line's. */
 export function alignIndent(free: number, align: TextAlign): number {
-  return align === "left" ? 0 : free * (align === "center" ? 0.5 : 1);
+  return align === 'left' ? 0 : free * (align === 'center' ? 0.5 : 1);
 }
 
 /**
@@ -189,17 +184,17 @@ export function alignIndent(free: number, align: TextAlign): number {
 export function lineGlyphs(shape: Shape, fontSize: number, w: number): GlyphSpan[][] {
   const face = textFaceOf(shape.style);
   const align = textAlignOf(shape.style);
-  return (shape.geometry as TextGeometry).text.split("\n").map((line) => {
+  return (shape.geometry as TextGeometry).text.split('\n').map((line) => {
     const spans = glyphSpans(line, fontSize, face);
-    if (align === "left") return spans;
+    if (align === 'left') return spans;
     const at = alignIndent(w - textWidth(line, fontSize, face), align);
     return spans.map((s) => ({ ...s, x0: s.x0 + at, x1: s.x1 + at }));
   });
 }
 
 function graphemes(s: string): string[] {
-  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
-    const seg = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
     return Array.from(seg.segment(s), (part) => part.segment);
   }
   return Array.from(s);
@@ -214,7 +209,7 @@ export function textBox(
   minEm: number = MIN_WIDTH_EM,
   face: TextFace = HAND_FACE,
 ): { w: number; h: number } {
-  const lines = text.split("\n").length;
+  const lines = text.split('\n').length;
   return {
     w: Math.max(textWidth(text, fontSize, face), fontSize * minEm),
     h: lines * fontSize * TEXT_LINE_HEIGHT,
@@ -234,14 +229,8 @@ export function fontSizeOf(shape: Shape): number {
  * `max`. Advance is linear in the size, so the width bound comes from one measurement
  * rather than a search. Lines break only where the text does, here as everywhere else.
  */
-export function fitFontSize(
-  text: string,
-  w: number,
-  h: number,
-  max: number,
-  face: TextFace = HAND_FACE,
-): number {
-  const lines = text.split("\n").length;
+export function fitFontSize(text: string, w: number, h: number, max: number, face: TextFace = HAND_FACE): number {
+  const lines = text.split('\n').length;
   const byHeight = h / (lines * TEXT_LINE_HEIGHT);
   const widest = textWidth(text, max, face);
   const byWidth = widest > 0 ? (max * w) / widest : max;
@@ -330,10 +319,9 @@ export function textEditorBox(shape: Shape): {
   const angle = decompose(layout.pose).rotation;
   const face = textFaceOf(shape.style);
   const align = textAlignOf(shape.style);
-  if (isConstrainedText(shape)) {
-    return { fontSize, w: layout.w * s, h: layout.h * s, angle, face, align, spare: 0 };
-  }
-  const lines = (shape.geometry as TextGeometry).text.split("\n").length;
+  if (isConstrainedText(shape)) return { fontSize, w: layout.w * s, h: layout.h * s, angle, face, align, spare: 0 };
+
+  const lines = (shape.geometry as TextGeometry).text.split('\n').length;
   const w = Math.max(layout.w * s, fontSize * EDITOR_MIN_EM) + fontSize * EDITOR_CARET_EM;
   return {
     fontSize,
@@ -368,14 +356,14 @@ function domBaseline(cssSize: number, face: TextFace): number | null {
   if (seen !== undefined) return seen;
   let found: number | null = null;
   try {
-    if (typeof document !== "undefined" && document.body) {
-      const box = document.createElement("div");
+    if (typeof document !== 'undefined' && document.body != null) {
+      const box = document.createElement('div');
       box.style.cssText =
         `position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre;margin:0;` +
         `padding:0;border:0;font:${key};line-height:${size * TEXT_LINE_HEIGHT}px;`;
-      const probe = document.createElement("span");
-      probe.style.cssText = "display:inline-block;width:0;height:0;";
-      box.append(document.createTextNode("Mg"), probe);
+      const probe = document.createElement('span');
+      probe.style.cssText = 'display:inline-block;width:0;height:0;';
+      box.append(document.createTextNode('Mg'), probe);
       document.body.append(box);
       const at = probe.getBoundingClientRect().top - box.getBoundingClientRect().top;
       box.remove();
@@ -397,15 +385,10 @@ function domBaseline(cssSize: number, face: TextFace): number | null {
  * will lay out at, which is the only answer that agrees with the caret by construction;
  * the canvas's own metrics answer where there is no DOM (tests, `golden.gen.ts`).
  */
-export function baselineOffset(
-  ctx: CanvasRenderingContext2D,
-  fontSize: number,
-  px = 1,
-  face: TextFace = HAND_FACE,
-): number {
+export function baselineOffset(ctx: CanvasRenderingContext2D, fontSize: number, px = 1, face: TextFace = HAND_FACE): number {
   const measured = px > 0 ? domBaseline(fontSize * px, face) : null;
   if (measured !== null) return measured / px;
-  const m = ctx.measureText("Mg");
+  const m = ctx.measureText('Mg');
   const ascent = Number.isFinite(m.fontBoundingBoxAscent) ? m.fontBoundingBoxAscent : fontSize * 0.8;
   const descent = Number.isFinite(m.fontBoundingBoxDescent) ? m.fontBoundingBoxDescent : fontSize * 0.2;
   return (fontSize * TEXT_LINE_HEIGHT - (ascent + descent)) / 2 + ascent;
@@ -421,17 +404,17 @@ export function baselineOffset(
 export function textEntryStyle(
   fontSize: number,
   face: TextFace = HAND_FACE,
-  align: TextAlign = "left",
+  align: TextAlign = 'left',
   spare = 0,
 ): {
   font: string;
   lineHeight: string;
   padding: string;
   border: string;
-  whiteSpace: "pre";
-  overflow: "hidden";
-  boxSizing: "border-box";
-  resize: "none";
+  whiteSpace: 'pre';
+  overflow: 'hidden';
+  boxSizing: 'border-box';
+  resize: 'none';
   tabSize: string;
   textAlign: TextAlign;
 } {
@@ -440,12 +423,12 @@ export function textEntryStyle(
     lineHeight: `${fontSize * TEXT_LINE_HEIGHT}px`,
     // The room past the writing kept out of the lines, so a centred or right-set line sits
     // in the box the canvas sets it in rather than the wider one typed into.
-    padding: align === "left" ? "0" : `0 ${spare}px 0 0`,
-    border: "none",
-    whiteSpace: "pre",
-    overflow: "hidden",
-    boxSizing: "border-box",
-    resize: "none",
+    padding: align === 'left' ? '0' : `0 ${spare}px 0 0`,
+    border: 'none',
+    whiteSpace: 'pre',
+    overflow: 'hidden',
+    boxSizing: 'border-box',
+    resize: 'none',
     tabSize: String(TEXT_TAB_SIZE),
     textAlign: align,
   };

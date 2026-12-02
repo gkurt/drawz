@@ -1,32 +1,32 @@
-import { defaultAction, type DrawingAction } from "./bindings.ts";
-import type { Platform } from "./chord.ts";
-import type { Controller } from "../controller.ts";
-import type { ToolId } from "../tools/tools.ts";
-import { COLORS, ToneCycler } from "../model/palette.ts";
-import { NUDGE_STEP, NUDGE_STRIDE } from "../controller/transform.ts";
-import type { OrderMove } from "../controller/order.ts";
+import type { Controller } from '#src/controller.ts';
+import type { OrderMove } from '#src/controller/order.ts';
+import { NUDGE_STEP, NUDGE_STRIDE } from '#src/controller/transform.ts';
+import { COLORS, ToneCycler } from '#src/model/palette.ts';
+import type { ToolId } from '#src/tools/tools.ts';
+import { defaultAction, type DrawingAction } from './bindings.ts';
+import type { Platform } from './chord.ts';
 
 const TOOL_ACTIONS: Partial<Record<string, ToolId>> = {
-  "tool.select": "select",
-  "tool.pen": "pen",
-  "tool.brush": "brush",
-  "tool.highlighter": "highlighter",
-  "tool.arrow": "arrow",
-  "tool.line": "line",
-  "tool.rect": "rect",
-  "tool.ellipse": "ellipse",
-  "tool.mosaic": "mosaic",
-  "tool.text": "text",
-  "tool.image": "image",
-  "tool.counter": "counter",
-  "tool.spotlight": "spotlight",
-  "tool.callout": "callout",
-  "tool.magnifier": "magnifier",
-  "tool.stamp": "stamp",
-  "tool.comment": "comment",
-  "tool.eraser": "eraser",
-  "tool.deleter": "deleter",
-  "tool.ruler": "ruler",
+  'tool.select': 'select',
+  'tool.pen': 'pen',
+  'tool.brush': 'brush',
+  'tool.highlighter': 'highlighter',
+  'tool.arrow': 'arrow',
+  'tool.line': 'line',
+  'tool.rect': 'rect',
+  'tool.ellipse': 'ellipse',
+  'tool.mosaic': 'mosaic',
+  'tool.text': 'text',
+  'tool.image': 'image',
+  'tool.counter': 'counter',
+  'tool.spotlight': 'spotlight',
+  'tool.callout': 'callout',
+  'tool.magnifier': 'magnifier',
+  'tool.stamp': 'stamp',
+  'tool.comment': 'comment',
+  'tool.eraser': 'eraser',
+  'tool.deleter': 'deleter',
+  'tool.ruler': 'ruler',
 } satisfies Partial<Record<DrawingAction, ToolId>>;
 
 /** The key a press was on, which its release is on too whatever the modifiers made it print. */
@@ -37,19 +37,14 @@ function keyOf(e: KeyboardEvent): string {
 /** Whether the focused element answers Return itself, so `edit.editText` must not take it. */
 function answersReturn(el: HTMLElement | null): boolean {
   if (!el) return false;
-  return (
-    el.tagName === "BUTTON" ||
-    el.tagName === "A" ||
-    el.tagName === "SELECT" ||
-    el.isContentEditable === true
-  );
+  return el.tagName === 'BUTTON' || el.tagName === 'A' || el.tagName === 'SELECT' || el.isContentEditable;
 }
 
 /** Whether the page holds a run of selected writing, which Copy then means: a page that lays
  *  a picture's words out as text makes them a real selection, and a surface can hold marks at
  *  the same time. */
 function textIsSelected(): boolean {
-  if (typeof document === "undefined") return false;
+  if (typeof document === 'undefined') return false;
   const selection = document.getSelection();
   return selection !== null && !selection.isCollapsed;
 }
@@ -57,22 +52,22 @@ function textIsSelected(): boolean {
 /** How far each nudge chord moves the selection, in logical units. Exported so a toolbar in
  *  another window that answers the same action ids moves by the same steps. */
 export const NUDGE_BY_ACTION: Partial<Record<string, [number, number]>> = {
-  "edit.nudgeUp": [0, -NUDGE_STEP],
-  "edit.nudgeDown": [0, NUDGE_STEP],
-  "edit.nudgeLeft": [-NUDGE_STEP, 0],
-  "edit.nudgeRight": [NUDGE_STEP, 0],
-  "edit.nudgeUpFar": [0, -NUDGE_STRIDE],
-  "edit.nudgeDownFar": [0, NUDGE_STRIDE],
-  "edit.nudgeLeftFar": [-NUDGE_STRIDE, 0],
-  "edit.nudgeRightFar": [NUDGE_STRIDE, 0],
+  'edit.nudgeUp': [0, -NUDGE_STEP],
+  'edit.nudgeDown': [0, NUDGE_STEP],
+  'edit.nudgeLeft': [-NUDGE_STEP, 0],
+  'edit.nudgeRight': [NUDGE_STEP, 0],
+  'edit.nudgeUpFar': [0, -NUDGE_STRIDE],
+  'edit.nudgeDownFar': [0, NUDGE_STRIDE],
+  'edit.nudgeLeftFar': [-NUDGE_STRIDE, 0],
+  'edit.nudgeRightFar': [NUDGE_STRIDE, 0],
 } satisfies Partial<Record<DrawingAction, [number, number]>>;
 
 /** Which way each stacking chord moves the selection. Shared, as {@link NUDGE_BY_ACTION} is. */
 export const ORDER_BY_ACTION: Partial<Record<string, OrderMove>> = {
-  "edit.bringForward": "forward",
-  "edit.sendBackward": "backward",
-  "edit.bringToFront": "front",
-  "edit.sendToBack": "back",
+  'edit.bringForward': 'forward',
+  'edit.sendBackward': 'backward',
+  'edit.bringToFront': 'front',
+  'edit.sendToBack': 'back',
 } satisfies Partial<Record<DrawingAction, OrderMove>>;
 
 /** How long a color key must be held before its tones cycle, and the interval; mirrors the pointer tone-picker. */
@@ -111,25 +106,29 @@ export class DrawingKeys {
   constructor(opts: DrawingKeysOptions) {
     this.opts = opts;
     this.slots = opts.colorSlots ?? COLORS;
-    this.cycler = new ToneCycler((color) => {
-      opts.controller.setStyle({ color });
-      opts.onChange?.();
-    }, TONE_HOLD_MS, TONE_STEP_MS);
+    this.cycler = new ToneCycler(
+      (color) => {
+        opts.controller.setStyle({ color });
+        opts.onChange?.();
+      },
+      TONE_HOLD_MS,
+      TONE_STEP_MS,
+    );
   }
 
   keydown(e: KeyboardEvent): boolean {
     const { controller, isEditing } = this.opts;
     if (isEditing?.()) return false;
     const target = e.target as HTMLElement | null;
-    if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return false;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return false;
 
     // Transform-cancel outranks everything, including a rebound Escape → deselect.
-    if (e.key === "Escape" && controller.isTransforming()) {
+    if (e.key === 'Escape' && controller.isTransforming()) {
       controller.cancelStroke();
       return true;
     }
     // Crop mode ends on the keys that end an edit, before either means anything else.
-    const ends = e.key === "Escape" || (e.key === "Enter" && !answersReturn(target));
+    const ends = e.key === 'Escape' || (e.key === 'Enter' && !answersReturn(target));
     if (ends && controller.endCrop()) {
       this.opts.onChange?.();
       return true;
@@ -138,7 +137,7 @@ export class DrawingKeys {
     const action = this.opts.resolve ? this.opts.resolve(e) : defaultAction(e, this.opts.platform);
     if (!action) return false;
 
-    if (action.startsWith("color.")) return this.pressColor(action, keyOf(e));
+    if (action.startsWith('color.')) return this.pressColor(action, keyOf(e));
     this.clearHold();
 
     const tool = TOOL_ACTIONS[action];
@@ -162,74 +161,74 @@ export class DrawingKeys {
       return true;
     }
     switch (action) {
-      case "tool.none": {
+      case 'tool.none': {
         // The Select tool is a tool like any other, so Escape puts it down too, as an app's
         // global chord for the same action would.
-        if (controller.getTool() === "none") return false;
-        controller.setTool("none");
+        if (controller.getTool() === 'none') return false;
+        controller.setTool('none');
         this.opts.onChange?.();
         return true;
       }
-      case "edit.undo":
+      case 'edit.undo':
         controller.undo();
         this.opts.onChange?.();
         return true;
-      case "edit.redo":
+      case 'edit.redo':
         controller.redo();
         this.opts.onChange?.();
         return true;
-      case "edit.clear":
+      case 'edit.clear':
         controller.clear();
         this.opts.onChange?.();
         return true;
-      case "edit.editText":
+      case 'edit.editText':
         // A control Return activates keeps it; otherwise the box opens over held text, and
         // with nothing held Return is the surface's own.
         if (answersReturn(target)) return false;
         return controller.editSelectedText();
-      case "edit.selectAll":
+      case 'edit.selectAll':
         if (!controller.selectAll()) return false;
         this.opts.onChange?.();
         return true;
-      case "edit.copy":
+      case 'edit.copy':
         // Consumed only with marks held and no writing selected, so the same chord stays
         // the words' and then whatever the page around the surface does with it.
         if (textIsSelected()) return false;
         return controller.copySelection() > 0;
-      case "edit.paste":
+      case 'edit.paste':
         if (!controller.canPaste()) return false;
         controller.paste();
         this.opts.onChange?.();
         return true;
-      case "edit.duplicate":
+      case 'edit.duplicate':
         if (controller.duplicateSelection().length === 0) return false;
         this.opts.onChange?.();
         return true;
-      case "edit.pasteInPlace":
+      case 'edit.pasteInPlace':
         if (!controller.canPaste()) return false;
         controller.pasteInPlace();
         this.opts.onChange?.();
         return true;
-      case "edit.copyStyle":
+      case 'edit.copyStyle':
         return controller.copyStyle();
-      case "edit.pasteStyle":
+      case 'edit.pasteStyle':
         if (!controller.pasteStyle()) return false;
         this.opts.onChange?.();
         return true;
-      case "edit.group":
+      case 'edit.group':
         if (!controller.groupSelection()) return false;
         this.opts.onChange?.();
         return true;
-      case "edit.ungroup":
+      case 'edit.ungroup':
         if (!controller.ungroupSelection()) return false;
         this.opts.onChange?.();
         return true;
-      case "style.sizeDown":
-      case "style.sizeUp":
-        if (!controller.stepSize(action === "style.sizeUp" ? 1 : -1)) return false;
+      case 'style.sizeDown':
+      case 'style.sizeUp':
+        if (!controller.stepSize(action === 'style.sizeUp' ? 1 : -1)) return false;
         this.opts.onChange?.();
         return true;
-      case "edit.delete":
+      case 'edit.delete':
         if (!controller.deleteSelection()) return false;
         this.opts.onChange?.();
         return true;
@@ -255,7 +254,7 @@ export class DrawingKeys {
     if (this.held?.action === action) return true;
     this.clearHold();
 
-    const slot = Number(action.slice("color.".length)) - 1;
+    const slot = Number(action.slice('color.'.length)) - 1;
     const base = this.slots[slot];
     if (base === undefined) return false;
 

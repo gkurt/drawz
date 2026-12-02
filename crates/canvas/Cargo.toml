@@ -15,14 +15,7 @@ publish.workspace = true
 # per target, so the binary names the one its target has: `metal` on macOS, `d3d` on Windows.
 # Linux has none: Ganesh with no backend has no prebuilt Skia.
 gpu = ["skia-safe/ganesh"]
-metal = [
-    "gpu",
-    "skia-safe/metal",
-    "dep:objc2",
-    "dep:objc2-foundation",
-    "dep:objc2-io-surface",
-    "dep:objc2-metal",
-]
+metal = ["gpu", "skia-safe/metal", "dep:objc2", "dep:objc2-foundation", "dep:objc2-io-surface", "dep:objc2-metal"]
 d3d = ["gpu", "skia-safe/d3d", "dep:windows"]
 
 # Skia on every target but the browser's, where `canvas2d` is the page's own canvas
@@ -36,39 +29,58 @@ wuff = { version = "0.2", default-features = false, features = ["brotli"] }
 wasm-bindgen = "0.2"
 js-sys = "0.3"
 web-sys = { version = "0.3", features = [
-    "CanvasRenderingContext2d",
-    "OffscreenCanvas",
-    "OffscreenCanvasRenderingContext2d",
-    "ImageBitmap",
-    "ImageData",
-    "TextMetrics",
-    "Path2d",
-    "DomMatrix",
-    "CanvasWindingRule",
-    "CanvasGradient",
-    "ImageData",
-    "Window",
-    "Document",
-    "Element",
-    "HtmlCanvasElement",
-    "HtmlElement",
-    "HtmlImageElement",
-    "Node",
-    "DomRect",
-    "FontFaceSet",
+  "CanvasRenderingContext2d",
+  "OffscreenCanvas",
+  "OffscreenCanvasRenderingContext2d",
+  "ImageBitmap",
+  "ImageData",
+  "TextMetrics",
+  "Path2d",
+  "DomMatrix",
+  "CanvasWindingRule",
+  "CanvasGradient",
+  "ImageData",
+  "Window",
+  "Document",
+  "Element",
+  "HtmlCanvasElement",
+  "HtmlElement",
+  "HtmlImageElement",
+  "Node",
+  "DomRect",
+  "FontFaceSet",
 ] }
 
 # The `metal` feature's device, textures and the IOSurfaces under them.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = { version = "0.6", optional = true }
 objc2-foundation = { version = "0.3", optional = true, default-features = false, features = ["std", "NSDictionary", "NSString", "NSValue"] }
-objc2-io-surface = { version = "0.3", optional = true, default-features = false, features = ["std", "IOSurfaceRef", "objc2-core-foundation"] }
-objc2-metal = { version = "0.3", optional = true, default-features = false, features = ["std", "MTLDevice", "MTLTexture", "MTLPixelFormat", "MTLResource", "MTLAllocation", "MTLTypes", "MTLCommandQueue", "objc2-io-surface"] }
+objc2-io-surface = { version = "0.3", optional = true, default-features = false, features = [
+  "std",
+  "IOSurfaceRef",
+  "objc2-core-foundation",
+] }
+objc2-metal = { version = "0.3", optional = true, default-features = false, features = [
+  "std",
+  "MTLDevice",
+  "MTLTexture",
+  "MTLPixelFormat",
+  "MTLResource",
+  "MTLAllocation",
+  "MTLTypes",
+  "MTLCommandQueue",
+  "objc2-io-surface",
+] }
 
 # The `d3d` feature's device and textures. The `windows` version is the one Skia's
 # and wgpu-hal's D3D types come from, so a device either hands over is the other's.
 [target.'cfg(target_os = "windows")'.dependencies]
-windows = { version = "0.62", optional = true, features = ["Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D12", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }
+windows = { version = "0.62", optional = true, features = [
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D12",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+] }
 
 # It times a GPU context, so it is built only where one can be made.
 [[example]]

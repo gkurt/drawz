@@ -1,15 +1,15 @@
+import { GROUP_INHERITANCE } from '#src/model/frames.ts';
 // Taking a copy of the selection, and putting copies down again.
-import { multiply, translation } from "../model/matrix.ts";
-import { GROUP_INHERITANCE } from "../model/frames.ts";
-import { comparePaint, type CounterGeometry, type Shape } from "../model/shapes.ts";
-import type { OpBatch } from "../sync/ops.ts";
-import { commit, nextId, nextZs, putOf } from "./commit.ts";
-import { record } from "./history.ts";
-import { nextCounterN } from "./place.ts";
-import { setTool } from "./pointer.ts";
-import { type CopiedParam, lookOf, wearLook } from "./params.ts";
-import { getSelectedIds, setSelection } from "./select.ts";
-import type { ControllerState } from "./state.ts";
+import { multiply, translation } from '#src/model/matrix.ts';
+import { comparePaint, type CounterGeometry, type Shape } from '#src/model/shapes.ts';
+import type { OpBatch } from '#src/sync/ops.ts';
+import { commit, nextId, nextZs, putOf } from './commit.ts';
+import { record } from './history.ts';
+import { type CopiedParam, lookOf, wearLook } from './params.ts';
+import { nextCounterN } from './place.ts';
+import { setTool } from './pointer.ts';
+import { getSelectedIds, setSelection } from './select.ts';
+import type { ControllerState } from './state.ts';
 
 /** How far a copy lands from what it was copied from (logical), on both axes. Enough to
  *  read as a second thing at any size, and repeated pastes walk it. */
@@ -34,7 +34,7 @@ export function copiesOf(ctl: ControllerState, ids: string[]): CopiedShape[] {
     const page = ctl.scene.resolvedShape(id);
     // A note is where a conversation stands, and a copy of it would be a second pin on the
     // same thread.
-    if (!stored || !page || stored.type === "note") continue;
+    if (!stored || !page || stored.type === 'note') continue;
     copies.push({ stored: structuredClone(stored), page: structuredClone(page) });
   }
   return copies.sort((p, q) => comparePaint(p.stored, q.stored));
@@ -143,7 +143,7 @@ function place(ctl: ControllerState, copies: CopiedShape[], nudge: number): stri
       deleted: false,
     };
     // Two badges reading the same number is a drawing that cannot be talked about.
-    if (shape.type === "counter") {
+    if (shape.type === 'counter') {
       shape.geometry = { ...(shape.geometry as CounterGeometry), n: counter };
       counter += 1;
     }
@@ -154,10 +154,13 @@ function place(ctl: ControllerState, copies: CopiedShape[], nudge: number): stri
   ctl.run = null;
   ctl.redoStack = [];
   commit(ctl, batch);
-  record(ctl, ids.map((id) => ({ id, prev: { deleted: true }, next: { deleted: false } })));
+  record(
+    ctl,
+    ids.map((id) => ({ id, prev: { deleted: true }, next: { deleted: false } })),
+  );
   // Same reasoning as `selectAll`: shapes are handed over to be acted on, and only the
   // Select tool can act on them.
-  if (ctl.tool !== "select") setTool(ctl, "select");
+  if (ctl.tool !== 'select') setTool(ctl, 'select');
   setSelection(ctl, ids);
   ctl.hooks.onChange();
   return ids;

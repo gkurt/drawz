@@ -1,3 +1,4 @@
+import type { FramePutOp, OpBatch, PutOp, ShapePutOp } from '#src/sync/ops.ts';
 /**
  * The document store: a last-write-wins map of records keyed by id, merged per field
  * group by stamp. Peers that see the same ops in any order converge.
@@ -16,33 +17,33 @@
  * Comment threads and their messages are two more ({@link threads}), kept apart for the
  * same reason as frames: nothing that reads ink ever meets them.
  */
-import { compareStamp, isNewer, type Stamp } from "./clock.ts";
-import { withOpacity } from "./color.ts";
+import { compareStamp, isNewer, type Stamp } from './clock.ts';
+import { withOpacity } from './color.ts';
 import {
-  ENDPOINT_INHERITANCE,
-  GROUP_INHERITANCE,
   effectiveFrameTransform,
-  sameTarget,
+  ENDPOINT_INHERITANCE,
   type EndpointAnchor,
   type EndpointAnchors,
   type FramePose,
   type FrameRect,
   type FrameTarget,
+  GROUP_INHERITANCE,
   type ReferenceFrame,
   type ReferenceFrameFields,
+  sameTarget,
   type TransformInheritance,
-} from "./frames.ts";
-import { apply, equals as transformsEqual, invert, multiply } from "./matrix.ts";
+} from './frames.ts';
+import { apply, equals as transformsEqual, invert, multiply } from './matrix.ts';
 import {
   BARE_MARKERS,
   comparePaint,
   DEFAULT_STYLE,
-  IDENTITY_TRANSFORM,
   type Geometry,
+  IDENTITY_TRANSFORM,
   isNoteType,
   isTransientType,
-  type NoteGeometry,
   NOTE_PIN_PX,
+  type NoteGeometry,
   type Point,
   type SegmentGeometry,
   type Shape,
@@ -50,47 +51,38 @@ import {
   type ShapeType,
   type Style,
   type Transform,
-} from "./shapes.ts";
+} from './shapes.ts';
 import {
-  MESSAGE_FIELD_KEYS,
-  RecordMap,
-  THREAD_FIELD_KEYS,
   liveThreads,
-  notePlace,
+  MESSAGE_FIELD_KEYS,
   type MessageFields,
   type MessageRecordSnapshot,
+  notePlace,
+  RecordMap,
   type Thread,
+  THREAD_FIELD_KEYS,
   type ThreadFields,
   type ThreadRecordSnapshot,
-} from "./threads.ts";
-import type { FramePutOp, OpBatch, PutOp, ShapePutOp } from "#src/sync/ops.ts";
+} from './threads.ts';
 
 type FieldKey = keyof ShapeFields;
 type FrameFieldKey = keyof ReferenceFrameFields;
 
 const FIELD_KEYS: FieldKey[] = [
-  "type",
-  "transform",
-  "geometry",
-  "style",
-  "z",
-  "parentId",
-  "transformInheritance",
-  "anchors",
-  "pivot",
-  "locked",
-  "deleted",
+  'type',
+  'transform',
+  'geometry',
+  'style',
+  'z',
+  'parentId',
+  'transformInheritance',
+  'anchors',
+  'pivot',
+  'locked',
+  'deleted',
 ];
 
-const FRAME_FIELD_KEYS: FrameFieldKey[] = [
-  "pose",
-  "size",
-  "pivot",
-  "target",
-  "parentId",
-  "transformInheritance",
-  "deleted",
-];
+const FRAME_FIELD_KEYS: FrameFieldKey[] = ['pose', 'size', 'pivot', 'target', 'parentId', 'transformInheritance', 'deleted'];
 
 interface Record {
   id: string;
@@ -136,13 +128,13 @@ export interface FrameLink {
 
 /** The shape type older documents use for a line. A line is an arrow wearing nothing
  *  (see {@link BARE_MARKERS}). */
-const LEGACY_LINE: string = "line";
+const LEGACY_LINE: string = 'line';
 
 /** Rewrite a `line` put as the arrow it describes, so the rest of the codebase never
  *  meets the word. Saved drawings, reopened exports and older peers all arrive this way. */
 function adoptLegacyLine(fields: ShapeFields): ShapeFields {
   if ((fields.type as string | undefined) !== LEGACY_LINE) return fields;
-  const next: ShapeFields = { ...fields, type: "arrow" };
+  const next: ShapeFields = { ...fields, type: 'arrow' };
   if (fields.style) next.style = { ...fields.style, markers: fields.style.markers ?? BARE_MARKERS };
   return next;
 }
@@ -154,17 +146,18 @@ function adoptLegacyLine(fields: ShapeFields): ShapeFields {
  * written before this was opaque.
  */
 function adoptLegacyOpacity(fields: ShapeFields): ShapeFields {
+  // oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- it adds `opacity`, which `Style` no longer has; `--fix` drops it.
   const style = fields.style as (Style & { opacity?: unknown }) | undefined;
-  if (!style || typeof style.opacity !== "number" || !Number.isFinite(style.opacity)) return fields;
+  if (!style || typeof style.opacity !== 'number' || !Number.isFinite(style.opacity)) return fields;
   const { opacity, ...rest } = style;
   const folded: Style = { ...rest, color: withOpacity(rest.color, opacity) };
-  if (typeof rest.fill === "string") folded.fill = withOpacity(rest.fill, opacity);
+  if (typeof rest.fill === 'string') folded.fill = withOpacity(rest.fill, opacity);
   return { ...fields, style: folded };
 }
 
 /** Which of the scene's lists a shape is in: ink, an aid, or a note. */
-function kindOf(type: ShapeType): "ink" | "aid" | "note" {
-  return isTransientType(type) ? "aid" : isNoteType(type) ? "note" : "ink";
+function kindOf(type: ShapeType): 'ink' | 'aid' | 'note' {
+  return isTransientType(type) ? 'aid' : isNoteType(type) ? 'note' : 'ink';
 }
 
 export class Scene {
@@ -191,14 +184,14 @@ export class Scene {
    *  op. An untagged op is a shape put. */
   applyPut(op: PutOp): boolean {
     switch (op.kind) {
-      case "frame":
+      case 'frame':
         return this.applyFramePut(op);
-      case "thread":
+      case 'thread':
         return this.noteThreads(this.threadRecords.apply(op.id, op.stamp, op.fields));
-      case "message":
+      case 'message':
         return this.noteThreads(this.messageRecords.apply(op.id, op.stamp, op.fields));
       case undefined:
-      case "shape":
+      case 'shape':
         return this.applyShapePut(op);
       default:
         // A kind from a newer peer: kept off every reader rather than read as a shape.
@@ -278,7 +271,7 @@ export class Scene {
       const prev = record.stamps[key];
       if (prev && !isNewer(op.stamp, prev)) continue;
       // Sound: `key` indexes the matching value type by construction.
-      (record.fields as Record["fields"])[key] = value as never;
+      record.fields[key] = value as never;
       record.stamps[key] = op.stamp;
       changed = true;
     }
@@ -299,7 +292,7 @@ export class Scene {
       const prev = record.stamps[key];
       if (prev && !isNewer(op.stamp, prev)) continue;
       // Sound for the same reason as the shape path.
-      (record.fields as FrameRecord["fields"])[key] = value as never;
+      record.fields[key] = value as never;
       record.stamps[key] = op.stamp;
       changed = true;
     }
@@ -337,21 +330,21 @@ export class Scene {
    * rulers exist. What wants them asks {@link transients} by name.
    */
   shapes(): Shape[] {
-    return this.shapeList("ink");
+    return this.shapeList('ink');
   }
 
   /** The live transient shapes, in paint order: the aids this device placed
    *  ({@link isTransientType}). */
   transients(): Shape[] {
-    return this.shapeList("aid");
+    return this.shapeList('aid');
   }
 
   /** The live notes, in paint order: where the comment threads stand ({@link isNoteType}). */
   notes(): Shape[] {
-    return this.shapeList("note");
+    return this.shapeList('note');
   }
 
-  private shapeList(kind: "ink" | "aid" | "note"): Shape[] {
+  private shapeList(kind: 'ink' | 'aid' | 'note'): Shape[] {
     const out: Shape[] = [];
     for (const record of this.records.values()) {
       const shape = toShape(record);
@@ -371,12 +364,10 @@ export class Scene {
   /** The highest `z` among the drawing's shapes, for appending on top. `null` if empty. */
   topZ(): string | null {
     let top: string | null = null;
-    for (const shape of this.shapes()) {
-      if (top === null || shape.z > top) top = shape.z;
-    }
+    for (const shape of this.shapes()) if (top === null || shape.z > top) top = shape.z;
+
     return top;
   }
-
 
   /** A single reference frame by id, or `null`. Carries the live pose when one is in
    *  effect (see {@link previewFramePoses}). */
@@ -542,9 +533,7 @@ export class Scene {
   isOrphaned(shape: { parentId?: string | null; anchors?: EndpointAnchors | null }): boolean {
     if (this.liveOrphans.size === 0) return false;
     const anchors = shape.anchors;
-    const pinned = [anchors?.a?.frameId, anchors?.b?.frameId].filter(
-      (id): id is string => typeof id === "string",
-    );
+    const pinned = [anchors?.a?.frameId, anchors?.b?.frameId].filter((id): id is string => typeof id === 'string');
     const gone = (id: string) => this.frameChain(id).some((f) => this.liveOrphans.has(f));
     if (pinned.length > 0) return pinned.every(gone);
     return !!shape.parentId && gone(shape.parentId);
@@ -609,9 +598,9 @@ export class Scene {
     const carrier = this.targetFrameOf(frameId);
     const target = carrier === null ? null : this.getFrame(carrier)?.target;
     if (!target) return null;
-    const hash = target.id.indexOf("#");
+    const hash = target.id.indexOf('#');
     if (hash >= 0) return target.id.slice(0, hash);
-    return target.id.startsWith("window:") ? target.id : null;
+    return target.id.startsWith('window:') ? target.id : null;
   }
 
   /** The live frame bound to `target`, or `null`. Two shapes drawn on one window must land
@@ -629,15 +618,15 @@ export class Scene {
    *  read per tick for nothing. */
   boundTargets(): { frameId: string; target: FrameTarget }[] {
     const used = new Set<string>();
-    const use = (frameId: string) => {
+    const mark = (frameId: string) => {
       const carrier = this.targetFrameOf(frameId);
       if (carrier !== null) used.add(carrier);
     };
     // A note follows its window as ink does.
     for (const shape of [...this.shapes(), ...this.notes()]) {
-      if (shape.parentId) use(shape.parentId);
-      if (shape.anchors?.a) use(shape.anchors.a.frameId);
-      if (shape.anchors?.b) use(shape.anchors.b.frameId);
+      if (shape.parentId) mark(shape.parentId);
+      if (shape.anchors?.a) mark(shape.anchors.a.frameId);
+      if (shape.anchors?.b) mark(shape.anchors.b.frameId);
     }
     const out: { frameId: string; target: FrameTarget }[] = [];
     for (const id of used) {
@@ -669,8 +658,7 @@ export class Scene {
     const parentId = record.fields.parentId as string | null | undefined;
     if (!parentId || !this.getFrame(parentId)) return null;
     // A legacy attached shape predating the field defaults to full inheritance.
-    const inheritance =
-      (record.fields.transformInheritance as TransformInheritance | undefined) ?? GROUP_INHERITANCE;
+    const inheritance = record.fields.transformInheritance ?? GROUP_INHERITANCE;
     return { id: parentId, inheritance };
   }
 
@@ -699,9 +687,8 @@ export class Scene {
 
   /** A resolved shape made whole: a pinned segment's ends placed, a note's pin sized. */
   private finished(shape: Shape): Shape {
-    if (shape.type === "note") {
-      return { ...shape, geometry: { ...(shape.geometry as NoteGeometry), pin: this.notePinSide } };
-    }
+    if (shape.type === 'note') return { ...shape, geometry: { ...(shape.geometry as NoteGeometry), pin: this.notePinSide } };
+
     return this.withAnchoredEndpoints(shape);
   }
 
@@ -725,10 +712,7 @@ export class Scene {
   }
 
   private resolveAll(shapes: Shape[], overrides?: Map<string, Transform>): Shape[] {
-    const live =
-      this.orphansShown || this.liveOrphans.size === 0
-        ? shapes
-        : shapes.filter((shape) => !this.isOrphaned(shape));
+    const live = this.orphansShown || this.liveOrphans.size === 0 ? shapes : shapes.filter((shape) => !this.isOrphaned(shape));
     return live.map((shape) => this.finished(withWorld(shape, overrides?.get(shape.id) ?? this.worldTransformOf(shape))));
   }
 
@@ -738,7 +722,7 @@ export class Scene {
   private withAnchoredEndpoints(shape: Shape): Shape {
     const { anchors } = shape;
     if (!anchors) return shape;
-    if (shape.type !== "arrow") return shape;
+    if (shape.type !== 'arrow') return shape;
     const pinnedA = this.anchorPoint(anchors.a);
     const pinnedB = this.anchorPoint(anchors.b);
     if (!pinnedA && !pinnedB) return shape;
@@ -787,9 +771,8 @@ export class Scene {
     const out: { id: string; shape: Shape | null; stamp: Stamp }[] = [];
     for (const record of this.records.values()) {
       const { fields, stamps } = record;
-      if (fields.type === undefined || fields.geometry === undefined || fields.z === undefined) {
-        continue;
-      }
+      if (fields.type === undefined || fields.geometry === undefined || fields.z === undefined) continue;
+
       // Neither an aid nor a note is a mark on the picture, so neither takes an annotation id.
       if (isTransientType(fields.type) || isNoteType(fields.type)) continue;
       const stamp = stamps.type ?? stamps.geometry ?? stamps.z;
@@ -811,7 +794,7 @@ export class Scene {
         const stamp = record.stamps[key];
         const value = record.fields[key];
         if (!stamp || value === undefined) continue;
-        shapeOps.push({ id: record.id, stamp, fields: { [key]: value } as ShapeFields });
+        shapeOps.push({ id: record.id, stamp, fields: { [key]: value } });
       }
     }
     const frameOps: PutOp[] = [];
@@ -821,19 +804,15 @@ export class Scene {
         const value = record.fields[key];
         if (!stamp || value === undefined) continue;
         frameOps.push({
-          kind: "frame",
+          kind: 'frame',
           id: record.id,
           stamp,
-          fields: { [key]: value } as ReferenceFrameFields,
+          fields: { [key]: value },
         });
       }
     }
-    const threadOps: PutOp[] = this.threadRecords
-      .fieldPuts()
-      .map(([id, stamp, fields]) => ({ kind: "thread", id, stamp, fields }));
-    const messageOps: PutOp[] = this.messageRecords
-      .fieldPuts()
-      .map(([id, stamp, fields]) => ({ kind: "message", id, stamp, fields }));
+    const threadOps: PutOp[] = this.threadRecords.fieldPuts().map(([id, stamp, fields]) => ({ kind: 'thread', id, stamp, fields }));
+    const messageOps: PutOp[] = this.messageRecords.fieldPuts().map(([id, stamp, fields]) => ({ kind: 'message', id, stamp, fields }));
     // Deterministic order: kind, id, stamp. Frames lead so a joiner has every parent first.
     shapeOps.sort(byIdThenStamp);
     frameOps.sort(byIdThenStamp);
@@ -854,9 +833,9 @@ export class Scene {
       shapes.push({ id: record.id, fields: { ...record.fields }, stamps: { ...record.stamps } });
     }
     const frames: FrameRecordSnapshot[] = [];
-    for (const record of this.frameRecords.values()) {
+    for (const record of this.frameRecords.values())
       frames.push({ id: record.id, fields: { ...record.fields }, stamps: { ...record.stamps } });
-    }
+
     shapes.sort(byId);
     frames.sort(byId);
     return {
@@ -917,9 +896,8 @@ function byIdThenStamp(a: PutOp, b: PutOp): number {
 function toFrame(record: FrameRecord, live?: FramePose): ReferenceFrame | null {
   const { fields } = record;
   if (fields.deleted === true) return null;
-  if (fields.pose === undefined || fields.size === undefined || fields.pivot === undefined) {
-    return null;
-  }
+  if (fields.pose === undefined || fields.size === undefined || fields.pivot === undefined) return null;
+
   return {
     id: record.id,
     pose: live ?? fields.pose,
@@ -927,8 +905,7 @@ function toFrame(record: FrameRecord, live?: FramePose): ReferenceFrame | null {
     pivot: fields.pivot,
     target: (fields.target as FrameTarget | null | undefined) ?? null,
     parentId: (fields.parentId as string | null | undefined) || null,
-    transformInheritance:
-      (fields.transformInheritance as TransformInheritance | undefined) ?? GROUP_INHERITANCE,
+    transformInheritance: fields.transformInheritance ?? GROUP_INHERITANCE,
     deleted: false,
   };
 }
@@ -945,10 +922,7 @@ function linkOf(frame: ReferenceFrame): string | null {
  * the links alone, so every replica cuts the same one whatever order the ops came in, and
  * the cut link counts again once something else breaks the cycle.
  */
-function brokenLinks(
-  next: Map<string, string>,
-  stampOf: (id: string) => Stamp | undefined,
-): Set<string> {
+function brokenLinks(next: Map<string, string>, stampOf: (id: string) => Stamp | undefined): Set<string> {
   const newer = (a: string, b: string) => {
     const sa = stampOf(a);
     const sb = stampOf(b);
@@ -983,21 +957,19 @@ function withWorld(shape: Shape, world: Transform): Shape {
 function toShape(record: Record): Shape | null {
   const { fields } = record;
   if (fields.deleted === true) return null;
-  if (fields.type === undefined || fields.geometry === undefined || fields.z === undefined) {
-    return null;
-  }
+  if (fields.type === undefined || fields.geometry === undefined || fields.z === undefined) return null;
+
   return {
     id: record.id,
     type: fields.type,
-    transform: (fields.transform as Transform | undefined) ?? IDENTITY_TRANSFORM,
+    transform: fields.transform ?? IDENTITY_TRANSFORM,
     geometry: fields.geometry as Geometry,
-    style: (fields.style as Style | undefined) ?? DEFAULT_STYLE,
+    style: fields.style ?? DEFAULT_STYLE,
     z: fields.z,
     parentId: (fields.parentId as string | null | undefined) ?? null,
-    transformInheritance:
-      (fields.transformInheritance as TransformInheritance | undefined) ?? GROUP_INHERITANCE,
-    anchors: (fields.anchors as EndpointAnchors | null | undefined) ?? null,
-    pivot: (fields.pivot as Point | null | undefined) ?? null,
+    transformInheritance: fields.transformInheritance ?? GROUP_INHERITANCE,
+    anchors: fields.anchors ?? null,
+    pivot: fields.pivot ?? null,
     ...(fields.locked === true ? { locked: true } : {}),
     deleted: false,
   };

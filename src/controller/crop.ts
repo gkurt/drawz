@@ -1,23 +1,23 @@
 // Crop mode: one image held with its whole picture in view, the frame on the part it keeps.
-import { apply, invert, multiply, scaleOf, translation } from "../model/matrix.ts";
+import { apply, invert, multiply, scaleOf, translation } from '#src/model/matrix.ts';
 import {
+  cornerRadius,
   type ImageCrop,
   type ImageGeometry,
+  isWholePicture,
   type Point,
   type Shape,
   type ShapeFields,
   type Transform,
-  cornerRadius,
-  isWholePicture,
-} from "../model/shapes.ts";
-import { type PictureRect, pictureFrame, pointInQuad, scaleFree } from "../render/geometry.ts";
-import type { CropGhost, ResizeGrip, Selection, SelectionControl } from "../render/live.ts";
-import { sourceSize } from "../render/raster.ts";
-import { commit } from "./commit.ts";
-import { type RoundBox, roundKnobs, roundLine } from "./corners.ts";
-import { record } from "./history.ts";
-import { controlAt, grownNow, handleTol, near, setSelection, wearsSides } from "./select.ts";
-import { type ControllerState, type CropDrag, type CropPlacement, controlGrowth } from "./state.ts";
+} from '#src/model/shapes.ts';
+import { pictureFrame, type PictureRect, pointInQuad, scaleFree } from '#src/render/geometry.ts';
+import type { CropGhost, ResizeGrip, Selection, SelectionControl } from '#src/render/live.ts';
+import { sourceSize } from '#src/render/raster.ts';
+import { commit } from './commit.ts';
+import { type RoundBox, roundKnobs, roundLine } from './corners.ts';
+import { record } from './history.ts';
+import { controlAt, grownNow, handleTol, near, setSelection, wearsSides } from './select.ts';
+import { controlGrowth, type ControllerState, type CropDrag, type CropPlacement } from './state.ts';
 
 /** How far a grab may travel and still count as a tap (logical). */
 const TAP_SLOP = 3;
@@ -28,8 +28,8 @@ const MIN_KEPT = 8;
 
 /** Whether `shape` is a picture crop mode can hold: one with pixels, and not locked. */
 export function canCrop(shape: Shape | null | undefined): shape is Shape {
-  if (!shape || shape.type !== "image" || shape.locked) return false;
-  return (shape.geometry as ImageGeometry).src !== "";
+  if (!shape || shape.type !== 'image' || shape.locked) return false;
+  return (shape.geometry as ImageGeometry).src !== '';
 }
 
 /** Hold `id` in crop mode, selected alone. Returns whether it is now being cropped. */
@@ -75,12 +75,7 @@ function naturalOf(ctl: ControllerState, g: ImageGeometry): { w: number; h: numb
 
 /** A rectangle of the picture's frame as page-space corners (TL, TR, BR, BL). */
 function cornersOf(pose: Transform, r: PictureRect): [Point, Point, Point, Point] {
-  return [
-    apply(pose, r.x, r.y),
-    apply(pose, r.x + r.w, r.y),
-    apply(pose, r.x + r.w, r.y + r.h),
-    apply(pose, r.x, r.y + r.h),
-  ];
+  return [apply(pose, r.x, r.y), apply(pose, r.x + r.w, r.y), apply(pose, r.x + r.w, r.y + r.h), apply(pose, r.x, r.y + r.h)];
 }
 
 /** The frame crop mode wears: the kept part's box with a handle on each corner and side. */
@@ -90,7 +85,7 @@ export function cropFrame(ctl: ControllerState): Selection | null {
   const { pose, kept } = pictureFrame(shape, naturalOf(ctl, shape.geometry as ImageGeometry));
   const corners = cornersOf(pose, kept);
   const round = keptRound(shape, pose, kept);
-  const grip = ctl.cropDrag && ctl.cropDrag.grip !== "pan" ? ctl.cropDrag.grip : null;
+  const grip = ctl.cropDrag && ctl.cropDrag.grip !== 'pan' ? ctl.cropDrag.grip : null;
   return {
     corners,
     handles: true,
@@ -176,7 +171,7 @@ export function cropDown(ctl: ControllerState, pt: Point): boolean {
   };
   ctl.cropDrag = {
     id: shape.id,
-    grip: grip ?? "pan",
+    grip: grip ?? 'pan',
     grab: pt,
     moved: false,
     pose,
@@ -191,16 +186,16 @@ export function cropDown(ctl: ControllerState, pt: Point): boolean {
 }
 
 function isResizeGrip(control: SelectionControl): control is ResizeGrip {
-  return control.startsWith("corner") || control.startsWith("side");
+  return control.startsWith('corner') || control.startsWith('side');
 }
 
 /** Which edges of the kept part a grip pulls, as the frame counts corners and sides. */
 function pulls(grip: ResizeGrip): { left: boolean; right: boolean; top: boolean; bottom: boolean } {
   return {
-    left: grip === "corner0" || grip === "corner3" || grip === "side3",
-    right: grip === "corner1" || grip === "corner2" || grip === "side1",
-    top: grip === "corner0" || grip === "corner1" || grip === "side0",
-    bottom: grip === "corner2" || grip === "corner3" || grip === "side2",
+    left: grip === 'corner0' || grip === 'corner3' || grip === 'side3',
+    right: grip === 'corner1' || grip === 'corner2' || grip === 'side1',
+    top: grip === 'corner0' || grip === 'corner1' || grip === 'side0',
+    bottom: grip === 'corner2' || grip === 'corner3' || grip === 'side2',
   };
 }
 
@@ -217,7 +212,7 @@ export function cropTo(drag: CropDrag, pt: Point): { kept: PictureRect; full: Pi
   const dx = now.x - from.x;
   const dy = now.y - from.y;
   const { kept, full } = drag;
-  if (drag.grip === "pan") {
+  if (drag.grip === 'pan') {
     return {
       kept,
       full: {
@@ -228,8 +223,8 @@ export function cropTo(drag: CropDrag, pt: Point): { kept: PictureRect; full: Pi
     };
   }
   const { sx, sy } = scaleOf(drag.pose);
-  const minX = MIN_KEPT / (sx || 1);
-  const minY = MIN_KEPT / (sy || 1);
+  const minX = MIN_KEPT / (sx > 0 ? sx : 1);
+  const minY = MIN_KEPT / (sy > 0 ? sy : 1);
   const edge = pulls(drag.grip);
   let x0 = kept.x;
   let y0 = kept.y;
@@ -317,12 +312,7 @@ function fieldsOf(drag: CropDrag, p: CropPlacement): ShapeFields {
 }
 
 /** Stream the image as the drag has it to peers, or `done`; the committed put supersedes it. */
-function emitCropPreview(
-  ctl: ControllerState,
-  drag: CropDrag,
-  transform: Transform,
-  done: boolean,
-): void {
+function emitCropPreview(ctl: ControllerState, drag: CropDrag, transform: Transform, done: boolean): void {
   ctl.hooks.emitTransform?.({
     author: ctl.hooks.author,
     entries: [{ id: drag.id, transform, geometry: drag.last.geometry }],

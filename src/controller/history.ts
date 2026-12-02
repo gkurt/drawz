@@ -1,13 +1,13 @@
-import type { Stamp } from "../model/clock.ts";
-import type { ReferenceFrameFields } from "../model/frames.ts";
-import type { CounterGeometry, NoteGeometry, Point, Shape, ShapeFields } from "../model/shapes.ts";
-import type { ThreadFields } from "../model/threads.ts";
-import { hitTest } from "../render/geometry.ts";
-import { bandsOnText } from "../render/text-range.ts";
-import type { OpBatch, PutOp } from "../sync/ops.ts";
-import { commit, deletePut } from "./commit.ts";
-import { setSelection } from "./select.ts";
-import { type ControllerState, type FieldPatch, type UndoEntry, controlGrowth, noteHistory } from "./state.ts";
+import type { Stamp } from '#src/model/clock.ts';
+import type { ReferenceFrameFields } from '#src/model/frames.ts';
+import type { CounterGeometry, NoteGeometry, Point, Shape, ShapeFields } from '#src/model/shapes.ts';
+import type { ThreadFields } from '#src/model/threads.ts';
+import { hitTest } from '#src/render/geometry.ts';
+import { bandsOnText } from '#src/render/text-range.ts';
+import type { OpBatch, PutOp } from '#src/sync/ops.ts';
+import { commit, deletePut } from './commit.ts';
+import { setSelection } from './select.ts';
+import { controlGrowth, type ControllerState, type FieldPatch, noteHistory, type UndoEntry } from './state.ts';
 
 /** The Deleter's hit tolerance in logical units (also its indicator disc's radius). */
 export const ERASE_TOL = 6;
@@ -18,7 +18,7 @@ export function undo(ctl: ControllerState): void {
   const entry = ctl.undoStack.pop();
   if (!entry) return;
   ctl.redoStack.push(entry);
-  applyPatches(ctl, entry, "prev");
+  applyPatches(ctl, entry, 'prev');
   noteHistory(ctl);
 }
 
@@ -26,7 +26,7 @@ export function redo(ctl: ControllerState): void {
   const entry = ctl.redoStack.pop();
   if (!entry) return;
   ctl.undoStack.push(entry);
-  applyPatches(ctl, entry, "next");
+  applyPatches(ctl, entry, 'next');
   noteHistory(ctl);
 }
 
@@ -39,20 +39,19 @@ export function redo(ctl: ControllerState): void {
  * to a shape is recorded), so undoing a stroke after undoing its erasure still removes it.
  * Whatever is written is re-tagged so the opposite direction can make the same check.
  */
-export function applyPatches(ctl: ControllerState, patches: UndoEntry, dir: "prev" | "next"): void {
+export function applyPatches(ctl: ControllerState, patches: UndoEntry, dir: 'prev' | 'next'): void {
   const batch: OpBatch = [];
   const applied: FieldPatch[] = [];
   for (const patch of patches) {
-    const fields = (dir === "prev" ? patch.prev : patch.next) as Record<string, unknown>;
+    const fields = (dir === 'prev' ? patch.prev : patch.next) as Record<string, unknown>;
     const wrote: Record<string, Stamp | undefined> = patch.wrote ?? {};
     const keep: Record<string, unknown> = {};
     let any = false;
     for (const key of Object.keys(fields)) {
       const mine = wrote[key];
       const now = stampNow(ctl, patch, key);
-      if (mine && now && now.a !== ctl.hooks.author && (mine.c !== now.c || mine.a !== now.a)) {
-        continue;
-      }
+      if (mine && now && now.a !== ctl.hooks.author && (mine.c !== now.c || mine.a !== now.a)) continue;
+
       keep[key] = fields[key];
       any = true;
     }
@@ -62,18 +61,20 @@ export function applyPatches(ctl: ControllerState, patches: UndoEntry, dir: "pre
   }
   if (batch.length === 0) return;
   commit(ctl, batch);
-  for (const patch of applied) tag(ctl, patch, dir === "prev" ? patch.prev : patch.next);
+  for (const patch of applied) tag(ctl, patch, dir === 'prev' ? patch.prev : patch.next);
 }
 
 /** The put that writes `fields` onto the record `patch` is about. */
 function patchPut(patch: FieldPatch, stamp: Stamp, fields: Record<string, unknown>): PutOp {
   switch (patch.kind) {
-    case "frame":
-      return { kind: "frame", id: patch.id, stamp, fields: fields as ReferenceFrameFields };
-    case "thread":
-      return { kind: "thread", id: patch.id, stamp, fields: fields as ThreadFields };
+    case 'frame':
+      return { kind: 'frame', id: patch.id, stamp, fields: fields };
+    case 'thread':
+      return { kind: 'thread', id: patch.id, stamp, fields: fields };
+    case 'shape':
+    case undefined:
     default:
-      return { id: patch.id, stamp, fields: fields as ShapeFields };
+      return { id: patch.id, stamp, fields: fields };
   }
 }
 
@@ -107,9 +108,9 @@ export function recordOrFold(ctl: ControllerState, undo: UndoEntry, key: string)
     top.length === undo.length;
   if (folds) {
     // Including the stamps, or the next undo would mistake its own later write for a peer's.
-    for (let i = 0; i < top!.length; i++) {
-      Object.assign(top![i]!, { next: undo[i]!.next });
-      tag(ctl, top![i]!, top![i]!.next);
+    for (let i = 0; i < top.length; i++) {
+      Object.assign(top[i]!, { next: undo[i]!.next });
+      tag(ctl, top[i]!, top[i]!.next);
     }
   } else {
     record(ctl, undo);
@@ -131,10 +132,12 @@ export function tag(ctl: ControllerState, patch: FieldPatch, fields: object): vo
 
 function stampNow(ctl: ControllerState, patch: FieldPatch, key: string): Stamp | undefined {
   switch (patch.kind) {
-    case "frame":
+    case 'frame':
       return ctl.scene.frameStampOf(patch.id, key as keyof ReferenceFrameFields);
-    case "thread":
+    case 'thread':
       return ctl.scene.threadStampOf(patch.id, key as keyof ThreadFields);
+    case 'shape':
+    case undefined:
     default:
       return ctl.scene.stampOf(patch.id, key as keyof ShapeFields);
   }
@@ -144,25 +147,31 @@ function stampNow(ctl: ControllerState, patch: FieldPatch, key: string): Stamp |
  *  survivors, and deleting a text node takes the highlights laid on it. Unknown ids are
  *  ignored. */
 export function erase(ctl: ControllerState, ids: string[]): void {
-  const known = withBandsOn(ctl, ids.filter((id) => ctl.scene.has(id)));
+  const known = withBandsOn(
+    ctl,
+    ids.filter((id) => ctl.scene.has(id)),
+  );
   if (known.length === 0) return;
   ctl.redoStack = [];
-  setSelection(ctl, ctl.selectedIds.filter((id) => !known.includes(id)));
+  setSelection(
+    ctl,
+    ctl.selectedIds.filter((id) => !known.includes(id)),
+  );
   const counterNs = known
     .map((id) => ctl.scene.get(id))
-    .filter((s): s is Shape => s?.type === "counter")
+    .filter((s): s is Shape => s?.type === 'counter')
     .map((s) => (s.geometry as CounterGeometry).n);
   // A note deleted is its conversation deleted: a thread with nowhere to stand is not one
   // anybody can find again, and Undo brings both back.
   const threads = threadsOfNotes(ctl, known).filter((id) => ctl.scene.getThread(id));
   commit(ctl, [
     ...known.map((id) => deletePut(ctl, id, true)),
-    ...threads.map((id): PutOp => ({ kind: "thread", id, stamp: ctl.clock.tick(), fields: { deleted: true } })),
+    ...threads.map((id): PutOp => ({ kind: 'thread', id, stamp: ctl.clock.tick(), fields: { deleted: true } })),
   ]);
   const patches = known.map((id) => ({ id, prev: { deleted: false }, next: { deleted: true } }));
   record(ctl, [
     ...patches,
-    ...threads.map((id) => ({ kind: "thread" as const, id, prev: { deleted: false }, next: { deleted: true } })),
+    ...threads.map((id) => ({ kind: 'thread' as const, id, prev: { deleted: false }, next: { deleted: true } })),
     ...renumberCounters(ctl, counterNs),
   ]);
 }
@@ -187,11 +196,11 @@ export function clear(ctl: ControllerState, opts: { keepOpenThreads?: boolean } 
   ctl.redoStack = [];
   commit(ctl, [
     ...ids.map((id) => deletePut(ctl, id, true)),
-    ...threads.map((id): PutOp => ({ kind: "thread", id, stamp: ctl.clock.tick(), fields: { deleted: true } })),
+    ...threads.map((id): PutOp => ({ kind: 'thread', id, stamp: ctl.clock.tick(), fields: { deleted: true } })),
   ]);
   record(ctl, [
     ...ids.map((id) => ({ id, prev: { deleted: false }, next: { deleted: true } })),
-    ...threads.map((id) => ({ kind: "thread" as const, id, prev: { deleted: false }, next: { deleted: true } })),
+    ...threads.map((id) => ({ kind: 'thread' as const, id, prev: { deleted: false }, next: { deleted: true } })),
   ]);
 }
 
@@ -200,7 +209,7 @@ export function threadsOfNotes(ctl: ControllerState, ids: readonly string[]): st
   const out: string[] = [];
   for (const id of ids) {
     const shape = ctl.scene.get(id);
-    if (shape?.type === "note") out.push((shape.geometry as NoteGeometry).thread);
+    if (shape?.type === 'note') out.push((shape.geometry as NoteGeometry).thread);
   }
   return out;
 }
@@ -223,7 +232,7 @@ export function renumberCounters(ctl: ControllerState, deletedNs: number[]): Fie
   if (deletedNs.length === 0) return [];
   const patches: FieldPatch[] = [];
   for (const s of ctl.scene.shapes()) {
-    if (s.type !== "counter") continue;
+    if (s.type !== 'counter') continue;
     const g = s.geometry as CounterGeometry;
     const shift = deletedNs.filter((n) => n < g.n).length;
     if (shift === 0) continue;
@@ -243,8 +252,11 @@ export function eraseAt(ctl: ControllerState, pt: Point): void {
     if (hitTest(shape, pt.x, pt.y, tol)) {
       const gone = withBandsOn(ctl, [shape.id]).filter((id) => !gesture.has(id));
       for (const id of gone) gesture.add(id);
-      if (shape.type === "counter") ctl.erasedCounterNs.push((shape.geometry as CounterGeometry).n);
-      commit(ctl, gone.map((id) => deletePut(ctl, id, true)));
+      if (shape.type === 'counter') ctl.erasedCounterNs.push((shape.geometry as CounterGeometry).n);
+      commit(
+        ctl,
+        gone.map((id) => deletePut(ctl, id, true)),
+      );
     }
   }
 }
@@ -254,7 +266,7 @@ export function eraseAt(ctl: ControllerState, pt: Point): void {
 function withBandsOn(ctl: ControllerState, ids: string[]): string[] {
   const out = [...ids];
   for (const id of ids) {
-    if (ctl.scene.get(id)?.type !== "text") continue;
+    if (ctl.scene.get(id)?.type !== 'text') continue;
     for (const band of bandsOnText(ctl.scene, id)) if (!out.includes(band)) out.push(band);
   }
   return out;

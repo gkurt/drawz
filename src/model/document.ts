@@ -1,3 +1,4 @@
+import type { OpBatch } from '#src/sync/ops.ts';
 /**
  * `drawzee/scene@1`: the portable document form of a {@link Scene}. The op stream is how
  * a drawing travels between peers; this is how one is saved, loaded and merged. Every
@@ -13,18 +14,17 @@
  * Not the annotation export (`../export.ts`), the lossy semantic view handed to a reader
  * such as an agent.
  */
-import type { Stamp } from "./clock.ts";
-import type { ReferenceFrameFields } from "./frames.ts";
-import type { FrameRecordSnapshot, SceneSnapshot, ShapeRecordSnapshot } from "./scene.ts";
-import { LOGICAL_WIDTH, type ShapeFields } from "./shapes.ts";
-import type { MessageFields, MessageRecordSnapshot, ThreadFields, ThreadRecordSnapshot } from "./threads.ts";
-import type { OpBatch } from "#src/sync/ops.ts";
+import type { Stamp } from './clock.ts';
+import type { ReferenceFrameFields } from './frames.ts';
+import type { FrameRecordSnapshot, SceneSnapshot, ShapeRecordSnapshot } from './scene.ts';
+import { LOGICAL_WIDTH, type ShapeFields } from './shapes.ts';
+import type { MessageFields, MessageRecordSnapshot, ThreadFields, ThreadRecordSnapshot } from './threads.ts';
 
 /** The only format tag this module reads or writes. */
-export const SCENE_FORMAT = "drawzee/scene@1";
+export const SCENE_FORMAT = 'drawzee/scene@1';
 
 /** The `src` prefix marking an image as a reference into {@link SceneDocument.assets}: `asset:<sha256>`. */
-export const ASSET_SCHEME = "asset:";
+export const ASSET_SCHEME = 'asset:';
 
 /** One author in the document, named for a human. `id` is what the stamps and ids use. */
 export interface ActorEntry {
@@ -60,7 +60,7 @@ export interface SceneDocument {
 export class SceneFormatError extends Error {
   constructor(reason: string) {
     super(reason);
-    this.name = "SceneFormatError";
+    this.name = 'SceneFormatError';
   }
 }
 
@@ -79,8 +79,8 @@ export function toDocument(
     actors,
     shapes: snapshot.shapes,
     frames: snapshot.frames,
-    ...(snapshot.threads?.length ? { threads: snapshot.threads } : {}),
-    ...(snapshot.messages?.length ? { messages: snapshot.messages } : {}),
+    ...((snapshot.threads?.length ?? 0) > 0 ? { threads: snapshot.threads } : {}),
+    ...((snapshot.messages?.length ?? 0) > 0 ? { messages: snapshot.messages } : {}),
     assets: options.assets ?? {},
   };
 }
@@ -88,17 +88,8 @@ export function toDocument(
 /** Every author id the snapshot's stamps mention, sorted. */
 export function snapshotActors(snapshot: SceneSnapshot): string[] {
   const seen = new Set<string>();
-  const records = [
-    ...snapshot.shapes,
-    ...snapshot.frames,
-    ...(snapshot.threads ?? []),
-    ...(snapshot.messages ?? []),
-  ];
-  for (const record of records) {
-    for (const stamp of Object.values(record.stamps)) {
-      if (stamp) seen.add((stamp as Stamp).a);
-    }
-  }
+  const records = [...snapshot.shapes, ...snapshot.frames, ...(snapshot.threads ?? []), ...(snapshot.messages ?? [])];
+  for (const record of records) for (const stamp of Object.values<Stamp | undefined>(record.stamps)) if (stamp) seen.add(stamp.a);
   return [...seen].sort();
 }
 
@@ -113,10 +104,10 @@ export function documentOps(doc: SceneDocument): OpBatch {
       const stamp = record.stamps[key as keyof ReferenceFrameFields];
       if (!stamp) continue;
       ops.push({
-        kind: "frame",
+        kind: 'frame',
         id: record.id,
         stamp,
-        fields: { [key]: value } as ReferenceFrameFields,
+        fields: { [key]: value },
       });
     }
   }
@@ -124,19 +115,19 @@ export function documentOps(doc: SceneDocument): OpBatch {
     for (const [key, value] of Object.entries(record.fields)) {
       const stamp = record.stamps[key as keyof ShapeFields];
       if (!stamp) continue;
-      ops.push({ id: record.id, stamp, fields: { [key]: value } as ShapeFields });
+      ops.push({ id: record.id, stamp, fields: { [key]: value } });
     }
   }
   for (const record of doc.threads ?? []) {
     for (const [key, value] of Object.entries(record.fields)) {
       const stamp = record.stamps[key as keyof ThreadFields];
-      if (stamp) ops.push({ kind: "thread", id: record.id, stamp, fields: { [key]: value } as ThreadFields });
+      if (stamp) ops.push({ kind: 'thread', id: record.id, stamp, fields: { [key]: value } });
     }
   }
   for (const record of doc.messages ?? []) {
     for (const [key, value] of Object.entries(record.fields)) {
       const stamp = record.stamps[key as keyof MessageFields];
-      if (stamp) ops.push({ kind: "message", id: record.id, stamp, fields: { [key]: value } as MessageFields });
+      if (stamp) ops.push({ kind: 'message', id: record.id, stamp, fields: { [key]: value } });
     }
   }
   return ops;
@@ -151,7 +142,7 @@ export function documentOps(doc: SceneDocument): OpBatch {
 export function remapActors(doc: SceneDocument, mapping: Record<string, string>): SceneDocument {
   const rename = (actor: string) => mapping[actor] ?? actor;
   const renameId = (id: string) => {
-    const cut = id.indexOf(":");
+    const cut = id.indexOf(':');
     if (cut <= 0) return id;
     const actor = id.slice(0, cut);
     const mapped = mapping[actor];
@@ -159,14 +150,13 @@ export function remapActors(doc: SceneDocument, mapping: Record<string, string>)
   };
   const renameStamps = <K extends string>(stamps: { [k in K]?: Stamp }) => {
     const out: { [k in K]?: Stamp } = {};
-    for (const [key, stamp] of Object.entries(stamps) as [K, Stamp | undefined][]) {
-      if (stamp) out[key] = { c: stamp.c, a: rename(stamp.a) };
-    }
+    for (const [key, stamp] of Object.entries(stamps) as [K, Stamp | undefined][]) if (stamp) out[key] = { c: stamp.c, a: rename(stamp.a) };
+
     return out;
   };
   const shapes = doc.shapes.map((record): ShapeRecordSnapshot => {
     const fields = { ...record.fields };
-    if (typeof fields.parentId === "string") fields.parentId = renameId(fields.parentId);
+    if (typeof fields.parentId === 'string') fields.parentId = renameId(fields.parentId);
     if (fields.anchors) {
       const { a, b } = fields.anchors;
       fields.anchors = {
@@ -178,7 +168,7 @@ export function remapActors(doc: SceneDocument, mapping: Record<string, string>)
   });
   const frames = doc.frames.map((record): FrameRecordSnapshot => {
     const fields = { ...record.fields };
-    if (typeof fields.parentId === "string") fields.parentId = renameId(fields.parentId);
+    if (typeof fields.parentId === 'string') fields.parentId = renameId(fields.parentId);
     return { id: renameId(record.id), fields, stamps: renameStamps(record.stamps) };
   });
   const restamp = <R extends { stamps: object }>(record: R): R => ({
@@ -197,16 +187,11 @@ export function remapActors(doc: SceneDocument, mapping: Record<string, string>)
 
 /** A mapping that renames every actor in `doc` that `taken` already uses, by suffixing
  *  it. Actors that don't collide keep their id, so a re-import doesn't churn ids. */
-export function importMapping(
-  doc: SceneDocument,
-  taken: Iterable<string>,
-  suffix: string,
-): Record<string, string> {
+export function importMapping(doc: SceneDocument, taken: Iterable<string>, suffix: string): Record<string, string> {
   const used = new Set(taken);
   const mapping: Record<string, string> = {};
-  for (const actor of doc.actors) {
-    if (used.has(actor.id)) mapping[actor.id] = `${actor.id}~${suffix}`;
-  }
+  for (const actor of doc.actors) if (used.has(actor.id)) mapping[actor.id] = `${actor.id}~${suffix}`;
+
   return mapping;
 }
 
@@ -217,55 +202,48 @@ export function parseDocument(text: string): SceneDocument {
   try {
     raw = JSON.parse(text);
   } catch {
-    throw new SceneFormatError("not valid JSON");
+    throw new SceneFormatError('not valid JSON');
   }
-  if (!isObject(raw)) throw new SceneFormatError("not a JSON object");
+  if (!isObject(raw)) throw new SceneFormatError('not a JSON object');
   if (raw.format !== SCENE_FORMAT) {
     throw new SceneFormatError(
-      typeof raw.format === "string"
-        ? `unsupported format ${raw.format} (expected ${SCENE_FORMAT})`
-        : "not a drawing",
+      typeof raw.format === 'string' ? `unsupported format ${raw.format} (expected ${SCENE_FORMAT})` : 'not a drawing',
     );
   }
   const page = raw.page;
-  if (!isObject(page) || typeof page.width !== "number" || !(page.width > 0)) {
-    throw new SceneFormatError("missing or invalid page width");
-  }
+  if (!isObject(page) || typeof page.width !== 'number' || !(page.width > 0)) throw new SceneFormatError('missing or invalid page width');
+
   return {
     format: SCENE_FORMAT,
     page: { width: page.width },
-    ...(typeof raw.savedAt === "string" ? { savedAt: raw.savedAt } : {}),
+    ...(typeof raw.savedAt === 'string' ? { savedAt: raw.savedAt } : {}),
     actors: parseActors(raw.actors),
-    shapes: parseRecords(raw.shapes, "shapes") as ShapeRecordSnapshot[],
-    frames: parseRecords(raw.frames, "frames") as FrameRecordSnapshot[],
-    ...(raw.threads !== undefined
-      ? { threads: parseRecords(raw.threads, "threads") as ThreadRecordSnapshot[] }
-      : {}),
-    ...(raw.messages !== undefined
-      ? { messages: parseRecords(raw.messages, "messages") as MessageRecordSnapshot[] }
-      : {}),
+    shapes: parseRecords(raw.shapes, 'shapes'),
+    frames: parseRecords(raw.frames, 'frames'),
+    ...(raw.threads !== undefined ? { threads: parseRecords(raw.threads, 'threads') } : {}),
+    ...(raw.messages !== undefined ? { messages: parseRecords(raw.messages, 'messages') } : {}),
     assets: parseAssets(raw.assets),
   };
 }
 
 function parseActors(raw: unknown): ActorEntry[] {
   if (raw === undefined) return [];
-  if (!Array.isArray(raw)) throw new SceneFormatError("actors is not a list");
+  if (!Array.isArray(raw)) throw new SceneFormatError('actors is not a list');
   return raw.flatMap((entry) => {
-    if (!isObject(entry) || typeof entry.id !== "string" || entry.id.length === 0) return [];
-    return [{ id: entry.id, ...(typeof entry.label === "string" ? { label: entry.label } : {}) }];
+    if (!isObject(entry) || typeof entry.id !== 'string' || entry.id.length === 0) return [];
+    return [{ id: entry.id, ...(typeof entry.label === 'string' ? { label: entry.label } : {}) }];
   });
 }
 
 function parseAssets(raw: unknown): Record<string, AssetEntry> {
   if (raw === undefined) return {};
-  if (!isObject(raw)) throw new SceneFormatError("assets is not an object");
+  if (!isObject(raw)) throw new SceneFormatError('assets is not an object');
   const out: Record<string, AssetEntry> = {};
   for (const [hash, entry] of Object.entries(raw)) {
-    if (!isObject(entry) || typeof entry.mime !== "string") continue;
+    if (!isObject(entry) || typeof entry.mime !== 'string') continue;
     out[hash] = {
       mime: entry.mime,
-      ...(typeof entry.bytes === "number" ? { bytes: entry.bytes } : {}),
+      ...(typeof entry.bytes === 'number' ? { bytes: entry.bytes } : {}),
     };
   }
   return out;
@@ -277,35 +255,27 @@ function parseRecords(raw: unknown, what: string): { id: string; fields: object;
   if (raw === undefined) return [];
   if (!Array.isArray(raw)) throw new SceneFormatError(`${what} is not a list`);
   return raw.map((entry) => {
-    if (!isObject(entry) || typeof entry.id !== "string" || entry.id.length === 0) {
+    if (!isObject(entry) || typeof entry.id !== 'string' || entry.id.length === 0)
       throw new SceneFormatError(`a record in ${what} has no id`);
-    }
-    if (!isObject(entry.fields) || !isObject(entry.stamps)) {
-      throw new SceneFormatError(`record ${entry.id} has no fields`);
-    }
+
+    if (!isObject(entry.fields) || !isObject(entry.stamps)) throw new SceneFormatError(`record ${entry.id} has no fields`);
+
     const stamps: Record<string, Stamp> = {};
     for (const [key, stamp] of Object.entries(entry.stamps)) {
       if (!isStamp(stamp)) continue;
       stamps[key] = { c: stamp.c, a: stamp.a };
     }
     const fields: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(entry.fields)) {
-      if (stamps[key] !== undefined) fields[key] = value;
-    }
+    for (const [key, value] of Object.entries(entry.fields)) if (stamps[key] !== undefined) fields[key] = value;
+
     return { id: entry.id, fields, stamps };
   });
 }
 
 function isStamp(value: unknown): value is Stamp {
-  return (
-    isObject(value) &&
-    typeof value.c === "number" &&
-    Number.isFinite(value.c) &&
-    typeof value.a === "string" &&
-    value.a.length > 0
-  );
+  return isObject(value) && typeof value.c === 'number' && Number.isFinite(value.c) && typeof value.a === 'string' && value.a.length > 0;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

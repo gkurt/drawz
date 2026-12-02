@@ -77,15 +77,9 @@ const HIGH_BOUND: EdgeMark = { pos: 1, sign: -1 };
  * Pull whichever of `rect`'s edges are moving toward the nearest matching edge. A resize
  * snaps the moving edge to a boundary that faces it; a move translates the whole rect by the smaller candidate correction, preserving size.
  */
-export function snapRect(
-  field: SnapTargets,
-  rect: NormRect,
-  moving: MovingEdges,
-  options: SnapOptions = {},
-): SnapResult {
+export function snapRect(field: SnapTargets, rect: NormRect, moving: MovingEdges, options: SnapOptions = {}): SnapResult {
   const threshold = options.threshold ?? SNAP_THRESHOLD;
-  const withBounds = (edges: readonly EdgeMark[]) =>
-    options.bounds === false ? [...edges] : [...edges, LOW_BOUND, HIGH_BOUND];
+  const withBounds = (edges: readonly EdgeMark[]) => (options.bounds === false ? [...edges] : [...edges, LOW_BOUND, HIGH_BOUND]);
   const verticals = withBounds(field.verticals);
   const horizontals = withBounds(field.horizontals);
 
@@ -142,12 +136,7 @@ export function snapRect(
 }
 
 /** Nearest edge to `value` within the threshold, matching `wantSign` (0 = either), or null. */
-function nearest(
-  value: number,
-  edges: readonly EdgeMark[],
-  wantSign: number,
-  threshold: number,
-): number | null {
+function nearest(value: number, edges: readonly EdgeMark[], wantSign: number, threshold: number): number | null {
   let best: number | null = null;
   let bestDist = threshold;
   for (const e of edges) {
@@ -162,12 +151,7 @@ function nearest(
 }
 
 /** For a move: the smallest translation that snaps either edge to a boundary facing it, with the guide position. Null if neither is within threshold. */
-function bestTranslate(
-  low: number,
-  high: number,
-  edges: readonly EdgeMark[],
-  threshold: number,
-): { delta: number; pos: number } | null {
+function bestTranslate(low: number, high: number, edges: readonly EdgeMark[], threshold: number): { delta: number; pos: number } | null {
   const lowSnap = nearest(low, edges, +1, threshold);
   const highSnap = nearest(high, edges, -1, threshold);
   const lo = lowSnap === null ? null : { delta: lowSnap - low, pos: lowSnap };

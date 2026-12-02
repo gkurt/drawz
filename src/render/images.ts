@@ -3,8 +3,8 @@
  * ink renderer asks for them by hook during a paint (`drawzee/web`); the eraser bakes
  * from {@link ImageCache.full}.
  */
-import type { ImageBlob, ImageGeometry } from "#src/model/shapes.ts";
-import { asImageSource, scratchCanvas } from "./canvas.ts";
+import type { ImageBlob, ImageGeometry } from '#src/model/shapes.ts';
+import { asImageSource, scratchCanvas } from './canvas.ts';
 
 /** Where an image shape's full pixels are, for a surface that can reach them: a URL for a blob hash, or null. Resolved per paint. */
 export type BlobPictures = (hash: string) => string | null;
@@ -13,10 +13,7 @@ export type BlobPictures = (hash: string) => string | null;
  *  given, is the exact pixel size to decode at; a decoder free to ignore it returns the
  *  picture's own size and nothing breaks but the saving. Injected because {@link ImageCache}
  *  also runs outside a browser, where there is no `Image` constructor. */
-export type PictureDecoder = (
-  src: string,
-  target?: { w: number; h: number },
-) => Promise<CanvasImageSource | null>;
+export type PictureDecoder = (src: string, target?: { w: number; h: number }) => Promise<CanvasImageSource | null>;
 
 /**
  * Longest edge a picture is *painted* from. A drawing shows a picture at a fraction of the
@@ -41,18 +38,15 @@ const SPARE_BELOW_BYTES = 1024 * 1024;
 
 /** Decode straight to `target`, so a picture that large never has to exist. `null` where the
  *  runtime cannot, and the caller falls back to decoding whole. */
-async function decodeBounded(
-  src: string,
-  target: { w: number; h: number },
-): Promise<CanvasImageSource | null> {
-  if (typeof createImageBitmap !== "function" || typeof fetch !== "function") return null;
+async function decodeBounded(src: string, target: { w: number; h: number }): Promise<CanvasImageSource | null> {
+  if (typeof createImageBitmap !== 'function' || typeof fetch !== 'function') return null;
   try {
     const blob = await (await fetch(src)).blob();
     // A bitmap from a blob is same-origin by construction, so a canvas drawing it stays readable.
     return await createImageBitmap(blob, {
       resizeWidth: target.w,
       resizeHeight: target.h,
-      resizeQuality: "high",
+      resizeQuality: 'high',
     });
   } catch {
     return null;
@@ -64,7 +58,7 @@ function decodeElement(src: string): Promise<CanvasImageSource | null> {
     const img = new Image();
     // CORS-clean, or a canvas that draws it is tainted and the eraser cannot read its bake
     // back out. An app serving pictures over its own protocol must send CORS headers; data: and blob: sources are unaffected.
-    img.crossOrigin = "anonymous";
+    img.crossOrigin = 'anonymous';
     // A failed source is remembered failed: `complete` is true of a picture that did not decode, and handing one back throws at worst.
     img.onload = () => settle(img.naturalWidth === 0 ? null : img);
     img.onerror = () => settle(null);
@@ -77,7 +71,7 @@ function decodeElement(src: string): Promise<CanvasImageSource | null> {
  *  whose `createImageBitmap` will not resize, and every runtime has a canvas. */
 function shrink(picture: CanvasImageSource, target: { w: number; h: number }): CanvasImageSource {
   const canvas = scratchCanvas(target.w, target.h);
-  const ctx = canvas?.getContext("2d");
+  const ctx = canvas?.getContext('2d');
   if (!canvas || !ctx) return picture;
   ctx.drawImage(picture, 0, 0, target.w, target.h);
   return asImageSource(canvas);
@@ -121,10 +115,10 @@ function displayTarget(blob: ImageBlob): { w: number; h: number } | undefined {
 /** What holding this picture costs, as RGBA. Zero for anything that will not say its size,
  *  which simply never counts against the budget. */
 function bytesOf(picture: CanvasImageSource): number {
-  const sized = picture as Partial<Record<"naturalWidth" | "naturalHeight" | "width" | "height", unknown>>;
-  const w = typeof sized.naturalWidth === "number" ? sized.naturalWidth : sized.width;
-  const h = typeof sized.naturalHeight === "number" ? sized.naturalHeight : sized.height;
-  if (typeof w !== "number" || typeof h !== "number") return 0;
+  const sized = picture as Partial<Record<'naturalWidth' | 'naturalHeight' | 'width' | 'height', unknown>>;
+  const w = typeof sized.naturalWidth === 'number' ? sized.naturalWidth : sized.width;
+  const h = typeof sized.naturalHeight === 'number' ? sized.naturalHeight : sized.height;
+  if (typeof w !== 'number' || typeof h !== 'number') return 0;
   return Math.max(0, Math.round(w * h * 4));
 }
 

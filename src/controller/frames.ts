@@ -1,39 +1,32 @@
 import {
   ANCHOR_INHERITANCE,
+  anchorBaseOn,
+  anchorPageOn,
+  effectiveFrameTransform,
   type EndpointAnchor,
   type EndpointAnchors,
   type FramePose,
   type FrameRect,
   type FrameSize,
   GROUP_INHERITANCE,
+  isEndpointAnchored,
   type NormalizedPivot,
   type ReferenceFrame,
-  type TransformInheritance,
-  anchorBaseOn,
-  anchorPageOn,
-  effectiveFrameTransform,
-  isEndpointAnchored,
   reposeUnder,
   targetFramePose,
   toFrameLocal,
-} from "../model/frames.ts";
-import { invert, multiply } from "../model/matrix.ts";
-import type { FrameLink } from "../model/scene.ts";
-import {
-  IDENTITY_TRANSFORM,
-  type Point,
-  type SegmentGeometry,
-  type Shape,
-  type ShapeFields,
-  type Transform,
-} from "../model/shapes.ts";
-import { obbCorners, pagePoints } from "../render/geometry.ts";
-import type { PutOp } from "../sync/ops.ts";
-import { commit } from "./commit.ts";
-import { erase, record } from "./history.ts";
-import { setSelection } from "./select.ts";
-import { copySpan } from "./span.ts";
-import type { ControllerState, FieldPatch } from "./state.ts";
+  type TransformInheritance,
+} from '#src/model/frames.ts';
+import { invert, multiply } from '#src/model/matrix.ts';
+import type { FrameLink } from '#src/model/scene.ts';
+import { IDENTITY_TRANSFORM, type Point, type SegmentGeometry, type Shape, type ShapeFields, type Transform } from '#src/model/shapes.ts';
+import { obbCorners, pagePoints } from '#src/render/geometry.ts';
+import type { PutOp } from '#src/sync/ops.ts';
+import { commit } from './commit.ts';
+import { erase, record } from './history.ts';
+import { setSelection } from './select.ts';
+import { copySpan } from './span.ts';
+import type { ControllerState, FieldPatch } from './state.ts';
 
 /**
  * How far a frame target's rect may differ from the anchor before the ladder counts as
@@ -70,7 +63,7 @@ export function addReferenceFrame(
   const id = `${ctl.hooks.author}:frame:${ctl.frameSeq}`;
   commit(ctl, [
     {
-      kind: "frame",
+      kind: 'frame',
       id,
       stamp: ctl.clock.tick(),
       fields: {
@@ -90,19 +83,14 @@ export function addReferenceFrame(
  *  `RangeError` for an unknown frame. */
 export function updateReferenceFrame(ctl: ControllerState, id: string, pose: FramePose): void {
   requireFrame(ctl, id);
-  commit(ctl, [{ kind: "frame", id, stamp: ctl.clock.tick(), fields: { pose: { ...pose } } }]);
+  commit(ctl, [{ kind: 'frame', id, stamp: ctl.clock.tick(), fields: { pose: { ...pose } } }]);
 }
 
 /** Attach shapes to a frame under one inheritance policy, preserving visible geometry:
  *  page-space transforms become frame-local, written with `parentId` and
  *  `transformInheritance` under one stamp. One undo entry. Throws `RangeError` before
  *  mutating if the frame or any shape is unknown. */
-export function attachToReferenceFrame(
-  ctl: ControllerState,
-  shapeIds: string[],
-  frameId: string,
-  inheritance: TransformInheritance,
-): void {
+export function attachToReferenceFrame(ctl: ControllerState, shapeIds: string[], frameId: string, inheritance: TransformInheritance): void {
   const { ops, undo } = homeOps(ctl, shapeIds, frameId, inheritance);
   if (ops.length === 0) return;
   ctl.redoStack = [];
@@ -127,9 +115,8 @@ export function homeOps(
     const shape = ctl.scene.resolvedShape(id);
     if (!shape) throw new RangeError(`unknown shape: ${id}`);
     // Endpoint anchors already say what to follow; a whole-shape binding would fight them.
-    if (isEndpointAnchored(shape)) {
-      throw new RangeError(`shape has endpoint anchors, detach them first: ${id}`);
-    }
+    if (isEndpointAnchored(shape)) throw new RangeError(`shape has endpoint anchors, detach them first: ${id}`);
+
     return shape;
   });
   const policy: TransformInheritance = { ...inheritance };
@@ -174,17 +161,14 @@ export function frameHomeOps(
   inheritance: TransformInheritance,
 ): { ops: PutOp[]; undo: FieldPatch[] } {
   const to: Transform =
-    parentId === null
-      ? IDENTITY_TRANSFORM
-      : (requireFrame(ctl, parentId), ctl.scene.frameTransform(parentId, inheritance)!);
+    parentId === null ? IDENTITY_TRANSFORM : (requireFrame(ctl, parentId), ctl.scene.frameTransform(parentId, inheritance)!);
   const ops: PutOp[] = [];
   const undo: FieldPatch[] = [];
   for (const id of frameIds) {
     const frame = requireFrame(ctl, id);
     if (frame.target) throw new RangeError(`a target's frame is always top-level: ${id}`);
-    if (parentId !== null && ctl.scene.frameChain(parentId).includes(id)) {
-      throw new RangeError(`frame would hang inside itself: ${id}`);
-    }
+    if (parentId !== null && ctl.scene.frameChain(parentId).includes(id)) throw new RangeError(`frame would hang inside itself: ${id}`);
+
     const link = ctl.scene.frameParentOf(id);
     const from = link ? ctl.scene.frameTransform(link.id, link.inheritance)! : IDENTITY_TRANSFORM;
     const next = {
@@ -192,9 +176,9 @@ export function frameHomeOps(
       parentId,
       transformInheritance: { ...inheritance },
     };
-    ops.push({ kind: "frame", id, stamp: ctl.clock.tick(), fields: next });
+    ops.push({ kind: 'frame', id, stamp: ctl.clock.tick(), fields: next });
     undo.push({
-      kind: "frame",
+      kind: 'frame',
       id,
       prev: {
         pose: frame.pose,
@@ -269,7 +253,7 @@ export function deleteReferenceFrame(ctl: ControllerState, id: string): void {
       },
     });
   }
-  ops.push({ kind: "frame", id, stamp: ctl.clock.tick(), fields: { deleted: true } });
+  ops.push({ kind: 'frame', id, stamp: ctl.clock.tick(), fields: { deleted: true } });
   ctl.redoStack = [];
   commit(ctl, ops);
 }
@@ -278,18 +262,11 @@ export function deleteReferenceFrame(ctl: ControllerState, id: string): void {
  *  move independently. `at` is a point in the frame's base box; omit it to pin where the
  *  end is now. Any whole-shape attachment is baked away in the same op. One undo entry.
  *  Throws `RangeError` for an unknown shape or frame, or a non-segment. */
-export function anchorEndpoint(
-  ctl: ControllerState,
-  shapeId: string,
-  end: "a" | "b",
-  frameId: string,
-  at?: Point,
-): void {
+export function anchorEndpoint(ctl: ControllerState, shapeId: string, end: 'a' | 'b', frameId: string, at?: Point): void {
   const stored = ctl.scene.get(shapeId);
   if (!stored) throw new RangeError(`unknown shape: ${shapeId}`);
-  if (stored.type !== "arrow") {
-    throw new RangeError(`endpoint anchors need an arrow, got ${stored.type}`);
-  }
+  if (stored.type !== 'arrow') throw new RangeError(`endpoint anchors need an arrow, got ${stored.type}`);
+
   requireFrame(ctl, frameId);
   const span = resolvedSpan(ctl, shapeId);
   const point = at ?? ctl.scene.toFrameBasePoint(frameId, span[end])!;
@@ -300,7 +277,7 @@ export function anchorEndpoint(
 }
 
 /** Unpin one end, leaving it where it was drawn. Throws `RangeError` for an unknown shape. */
-export function detachEndpoint(ctl: ControllerState, shapeId: string, end: "a" | "b"): void {
+export function detachEndpoint(ctl: ControllerState, shapeId: string, end: 'a' | 'b'): void {
   const stored = ctl.scene.get(shapeId);
   if (!stored) throw new RangeError(`unknown shape: ${shapeId}`);
   if (!currentAnchors(stored)[end]) return;
@@ -324,12 +301,7 @@ export function resolvedSpan(ctl: ControllerState, shapeId: string): SegmentGeom
 /** Write a segment's new anchor set as one op, baking its visible span into `geometry`
  *  under an identity transform as the fallback for an unresolvable frame, and clearing
  *  any whole-shape binding so only one thing places the shape. */
-export function commitAnchors(
-  ctl: ControllerState,
-  stored: Shape,
-  span: SegmentGeometry,
-  anchors: EndpointAnchors | null,
-): void {
+export function commitAnchors(ctl: ControllerState, stored: Shape, span: SegmentGeometry, anchors: EndpointAnchors | null): void {
   const fields: ShapeFields = {
     transform: [...IDENTITY_TRANSFORM],
     geometry: span,
@@ -374,10 +346,7 @@ export function requireFrame(ctl: ControllerState, id: string): ReferenceFrame {
  *  each target shows ({@link Scene.previewFrameClips}); it rides the same call because
  *  a window's position and what covers it are one read, and a frame apart would show
  *  ink clipped to where its window used to be. */
-export function previewFramePoses(
-  ctl: ControllerState,
-  poses: { frameId: string; pose: FramePose; clip?: FrameRect[] | null }[],
-): void {
+export function previewFramePoses(ctl: ControllerState, poses: { frameId: string; pose: FramePose; clip?: FrameRect[] | null }[]): void {
   // The first word on a frame we anchored ourselves is a correction, not motion: applied
   // to the document rather than overriding it.
   const applied = poses.map((entry) => {
@@ -385,9 +354,7 @@ export function previewFramePoses(
     return corrected ? { ...entry, pose: corrected } : entry;
   });
   ctl.scene.previewFramePoses(applied.map(({ frameId, pose }) => [frameId, pose]));
-  ctl.scene.previewFrameClips(
-    poses.filter((p) => p.clip).map(({ frameId, clip }) => [frameId, clip!] as [string, FrameRect[]]),
-  );
+  ctl.scene.previewFrameClips(poses.filter((p) => p.clip).map(({ frameId, clip }) => [frameId, clip!] as [string, FrameRect[]]));
   ctl.hooks.onChange();
 }
 
@@ -403,11 +370,7 @@ export function previewFramePoses(
  * Returns the pose to preview instead of the one passed in, or `null` for an ordinary
  * frame whose poses are motion.
  */
-export function correctAnchor(
-  ctl: ControllerState,
-  frameId: string,
-  pose: FramePose,
-): FramePose | null {
+export function correctAnchor(ctl: ControllerState, frameId: string, pose: FramePose): FramePose | null {
   // Consumed either way: a frame is guessed at once.
   if (!ctl.provisionalFrames.delete(frameId)) return null;
   // No live pose is in effect yet, so this is the stored one.
@@ -428,9 +391,9 @@ export function correctAnchor(
     !off(rect.y, frame.pose.y) &&
     !off(rect.w, frame.size.w * frame.pose.scaleX) &&
     !off(rect.h, frame.size.h * frame.pose.scaleY)
-  ) {
+  )
     return null;
-  }
+
   const size: FrameSize = { w: rect.w, h: rect.h };
   const next: ReferenceFrame = { ...frame, pose: targetFramePose(size, rect), size };
   const ops: PutOp[] = [];
@@ -450,33 +413,26 @@ export function correctAnchor(
         fields.transform = toFrameLocal(next, inheritance, page.transform);
       }
     }
-    if (pinned && anchors) {
+    if (pinned) {
       const move = (end: EndpointAnchor | null): EndpointAnchor | null =>
-        end && end.frameId === frameId
-          ? { frameId, at: anchorBaseOn(next, anchorPageOn(frame, end.at)) }
-          : end;
+        end && end.frameId === frameId ? { frameId, at: anchorBaseOn(next, anchorPageOn(frame, end.at)) } : end;
       fields.anchors = { a: move(anchors.a), b: move(anchors.b) };
     }
-    if (Object.keys(fields).length > 0) {
-      ops.push({ id: shape.id, stamp: ctl.clock.tick(), fields });
-    }
+    if (Object.keys(fields).length > 0) ops.push({ id: shape.id, stamp: ctl.clock.tick(), fields });
   }
   // A group on the frame stays where it is the same way, and carries its own ink with it.
   for (const child of ctl.scene.childFramesOf(frameId)) {
     const inheritance = child.transformInheritance;
-    const delta = multiply(
-      invert(effectiveFrameTransform(next, inheritance)),
-      effectiveFrameTransform(frame, inheritance),
-    );
+    const delta = multiply(invert(effectiveFrameTransform(next, inheritance)), effectiveFrameTransform(frame, inheritance));
     ops.push({
-      kind: "frame",
+      kind: 'frame',
       id: child.id,
       stamp: ctl.clock.tick(),
       fields: { pose: reposeUnder(child.pose, delta) },
     });
   }
   ops.push({
-    kind: "frame",
+    kind: 'frame',
     id: frameId,
     stamp: ctl.clock.tick(),
     fields: { pose: next.pose, size },
@@ -492,7 +448,7 @@ export function settleFramePoses(ctl: ControllerState): void {
   const ops: PutOp[] = [];
   for (const frame of ctl.scene.frames()) {
     const live = ctl.scene.livePoseOf(frame.id);
-    if (live) ops.push({ kind: "frame", id: frame.id, stamp: ctl.clock.tick(), fields: { pose: { ...live } } });
+    if (live) ops.push({ kind: 'frame', id: frame.id, stamp: ctl.clock.tick(), fields: { pose: { ...live } } });
   }
   if (ops.length === 0) return;
   commit(ctl, ops);
@@ -532,8 +488,8 @@ export function flattenOrphans(ctl: ControllerState): void {
     const stored = ctl.scene.get(id);
     if (!stored) continue;
     const anchors = currentAnchors(stored);
-    if (anchors.a) detachEndpoint(ctl, id, "a");
-    if (anchors.b) detachEndpoint(ctl, id, "b");
+    if (anchors.a) detachEndpoint(ctl, id, 'a');
+    if (anchors.b) detachEndpoint(ctl, id, 'b');
     if (stored.parentId) attached.push(id);
   }
   if (attached.length > 0) detachFromReferenceFrame(ctl, attached);
@@ -548,7 +504,7 @@ export function removeOrphans(ctl: ControllerState): void {
 /** One thing a verb on the selection acts on: a group held whole, or a shape on its own,
  *  with where it hangs now. */
 export interface HeldUnit {
-  kind: "frame" | "shape";
+  kind: 'frame' | 'shape';
   id: string;
   parent: FrameLink | null;
 }
@@ -567,16 +523,12 @@ export function heldUnits(ctl: ControllerState, ids: readonly string[]): HeldUni
   for (const id of ids) {
     const shape = ctl.scene.resolvedShape(id);
     if (!shape || isEndpointAnchored(shape)) continue;
-    const whole = ctl.scene
-      .groupsOf(id)
-      .find((g) => ctl.scene.shapesUnder(g).every((s) => held.has(s)));
+    const whole = ctl.scene.groupsOf(id).find((g) => ctl.scene.shapesUnder(g).every((s) => held.has(s)));
     const key = whole ?? id;
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(
-      whole
-        ? { kind: "frame", id: whole, parent: ctl.scene.frameParentOf(whole) }
-        : { kind: "shape", id, parent: ctl.scene.bindingOf(id) },
+      whole ? { kind: 'frame', id: whole, parent: ctl.scene.frameParentOf(whole) } : { kind: 'shape', id, parent: ctl.scene.bindingOf(id) },
     );
   }
   return out;
@@ -589,9 +541,9 @@ export function unitHomeOps(
   frameId: string | null,
   inheritance: TransformInheritance,
 ): { ops: PutOp[]; undo: FieldPatch[] } {
-  const of = (kind: HeldUnit["kind"]) => units.filter((u) => u.kind === kind).map((u) => u.id);
-  const shapes = homeOps(ctl, of("shape"), frameId, inheritance);
-  const frames = frameHomeOps(ctl, of("frame"), frameId, inheritance);
+  const of = (kind: HeldUnit['kind']) => units.filter((u) => u.kind === kind).map((u) => u.id);
+  const shapes = homeOps(ctl, of('shape'), frameId, inheritance);
+  const frames = frameHomeOps(ctl, of('frame'), frameId, inheritance);
   return { ops: [...frames.ops, ...shapes.ops], undo: [...frames.undo, ...shapes.undo] };
 }
 
@@ -600,16 +552,9 @@ export function unitHomeOps(
  * moving: a group held whole goes as the group, so a group taken onto a window stays a
  * group and rides it ({@link heldUnits}). What is already there is left alone.
  */
-export function rehomeHeld(
-  ctl: ControllerState,
-  ids: readonly string[],
-  frameId: string | null,
-  inheritance: TransformInheritance,
-): void {
-  const same = (l: TransformInheritance) =>
-    l.rotation === inheritance.rotation && l.scale === inheritance.scale;
-  const there = (link: FrameLink | null) =>
-    (link?.id ?? null) === frameId && (link === null || same(link.inheritance));
+export function rehomeHeld(ctl: ControllerState, ids: readonly string[], frameId: string | null, inheritance: TransformInheritance): void {
+  const same = (l: TransformInheritance) => l.rotation === inheritance.rotation && l.scale === inheritance.scale;
+  const there = (link: FrameLink | null) => (link?.id ?? null) === frameId && (link === null || same(link.inheritance));
   const units = heldUnits(ctl, ids).filter((u) => !there(u.parent));
   const { ops, undo } = unitHomeOps(ctl, units, frameId, inheritance);
   if (ops.length === 0) return;
@@ -620,7 +565,7 @@ export function rehomeHeld(
 
 /** The shapes `units` stand for. */
 function unitShapes(ctl: ControllerState, units: HeldUnit[]): string[] {
-  return units.flatMap((u) => (u.kind === "frame" ? ctl.scene.shapesUnder(u.id) : [u.id]));
+  return units.flatMap((u) => (u.kind === 'frame' ? ctl.scene.shapesUnder(u.id) : [u.id]));
 }
 
 /**
@@ -638,15 +583,12 @@ export function commonHome(ctl: ControllerState, units: HeldUnit[]): FrameLink |
   }
   const home = shared?.[0];
   if (home === undefined) return null;
-  if (!ctl.scene.getFrame(home)?.target) {
-    return { id: home, inheritance: { ...GROUP_INHERITANCE } };
-  }
+  if (!ctl.scene.getFrame(home)?.target) return { id: home, inheritance: { ...GROUP_INHERITANCE } };
+
   const links = units.map((unit) => {
     const chain = ctl.scene.frameChain(unit.parent!.id);
     const below = chain.indexOf(home) - 1;
-    return below < 0
-      ? unit.parent!.inheritance
-      : ctl.scene.frameParentOf(chain[below]!)!.inheritance;
+    return below < 0 ? unit.parent!.inheritance : ctl.scene.frameParentOf(chain[below]!)!.inheritance;
   });
   const first = links[0]!;
   const agree = links.every((l) => l.rotation === first.rotation && l.scale === first.scale);
@@ -662,13 +604,7 @@ export function newGroup(ctl: ControllerState, corners: Point[], home: FrameLink
   const maxY = Math.max(...corners.map((p) => p.y));
   const page: FramePose = { x: minX, y: minY, scaleX: 1, scaleY: 1, rotation: 0 };
   const space = home ? ctl.scene.frameTransform(home.id, home.inheritance) : null;
-  return addReferenceFrame(
-    ctl,
-    { w: maxX - minX, h: maxY - minY },
-    { x: 0, y: 0 },
-    space ? reposeUnder(page, invert(space)) : page,
-    home,
-  );
+  return addReferenceFrame(ctl, { w: maxX - minX, h: maxY - minY }, { x: 0, y: 0 }, space ? reposeUnder(page, invert(space)) : page, home);
 }
 
 /**
@@ -719,18 +655,32 @@ export function ungroupSelection(ctl: ControllerState): boolean {
     undo.push(...part.undo);
   };
   for (const unit of heldUnits(ctl, ctl.selectedIds)) {
-    const group = unit.kind === "frame" ? unit.id : unit.parent?.id;
+    const group = unit.kind === 'frame' ? unit.id : unit.parent?.id;
     if (!group || ctl.scene.getFrame(group)?.target) continue;
     const out = ctl.scene.frameParentOf(group);
     const to = out?.id ?? null;
     const inheritance = out?.inheritance ?? GROUP_INHERITANCE;
-    if (unit.kind === "shape") {
+    if (unit.kind === 'shape') {
       take(homeOps(ctl, [unit.id], to, inheritance));
       continue;
     }
     const shapes = ctl.scene.shapes().filter((s) => ctl.scene.bindingOf(s.id)?.id === group);
-    take(homeOps(ctl, shapes.map((s) => s.id), to, inheritance));
-    take(frameHomeOps(ctl, ctl.scene.childFramesOf(group).map((f) => f.id), to, inheritance));
+    take(
+      homeOps(
+        ctl,
+        shapes.map((s) => s.id),
+        to,
+        inheritance,
+      ),
+    );
+    take(
+      frameHomeOps(
+        ctl,
+        ctl.scene.childFramesOf(group).map((f) => f.id),
+        to,
+        inheritance,
+      ),
+    );
   }
   if (ops.length === 0) return false;
   ctl.redoStack = [];

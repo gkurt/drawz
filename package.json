@@ -2,10 +2,21 @@
   "name": "drawzee",
   "version": "0.0.0",
   "private": true,
-  "description": "A collaborative drawing engine and its renderer: the ops, the controller, and ink painted by Rust natively or as wasm on a page's canvas.",
-  "license": "MIT",
   "type": "module",
-  "packageManager": "bun@1.4.2",
+  "description": "A collaborative drawing engine and its renderer: the ops, the controller, and ink painted by Rust natively or as wasm on a page's canvas.",
+  "homepage": "https://github.com/gkurt/drawzee",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gkurt/drawzee.git"
+  },
+  "bugs": {
+    "url": "https://github.com/gkurt/drawzee/issues"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Gokhan Kurt"
+  },
+  "packageManager": "bun@1.4.5",
   "engines": {
     "node": ">=20"
   },
@@ -40,8 +51,12 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "typecheck": "tsc",
-    "test": "bun test"
+    "lint": "oxlint && bun fmt --check",
+    "fix": "oxlint --fix && bun fmt",
+    "test": "bun test",
+    "checks": "bun run lint && bun check && bun run test",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "staged": "bun scripts/staged.ts"
   },
   "dependencies": {
     "fractional-indexing": "^4.0.0"
@@ -56,10 +71,13 @@
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.0.9",
+    "@types/bun": "^1.4.5",
     "@types/node": "^26.6.1",
     "@types/react": "^19.3.0",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "react": "^19.3.0",
-    "typescript": "7.0.2",
+    "typescript": "^7.1.0-beta",
     "vite": "^8.3.0"
   }
 }

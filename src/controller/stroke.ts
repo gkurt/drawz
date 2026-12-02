@@ -1,25 +1,18 @@
 // A freehand stroke's hold: read as a shape, or as handwriting.
-import { GROUP_INHERITANCE } from "../model/frames.ts";
-import { written } from "../model/handwriting.ts";
-import { multiply, rotateAbout, translation } from "../model/matrix.ts";
-import { type Recognized, recognize } from "../model/recognize.ts";
-import {
-  BARE_MARKERS,
-  type Bounds,
-  IDENTITY_TRANSFORM,
-  type Point,
-  type Shape,
-  type ShapeFields,
-} from "../model/shapes.ts";
-import { bounds } from "../render/geometry.ts";
-import { styleFor } from "../tools/tools.ts";
-import { aimReadEnd } from "./attach.ts";
-import { commit, deletePut, nextId, nextZ } from "./commit.ts";
-import { normalizeAnchors } from "./frames.ts";
-import { record } from "./history.ts";
-import { LINE_SLACK, spanBoth } from "./ladder.ts";
-import { curveFor } from "./span.ts";
-import type { ControllerState } from "./state.ts";
+import { GROUP_INHERITANCE } from '#src/model/frames.ts';
+import { written } from '#src/model/handwriting.ts';
+import { multiply, rotateAbout, translation } from '#src/model/matrix.ts';
+import { recognize, type Recognized } from '#src/model/recognize.ts';
+import { BARE_MARKERS, type Bounds, IDENTITY_TRANSFORM, type Point, type Shape, type ShapeFields } from '#src/model/shapes.ts';
+import { bounds } from '#src/render/geometry.ts';
+import { styleFor } from '#src/tools/tools.ts';
+import { aimReadEnd } from './attach.ts';
+import { commit, deletePut, nextId, nextZ } from './commit.ts';
+import { normalizeAnchors } from './frames.ts';
+import { record } from './history.ts';
+import { LINE_SLACK, spanBoth } from './ladder.ts';
+import { curveFor } from './span.ts';
+import type { ControllerState } from './state.ts';
 
 /**
  * How long the pen must stand still mid-stroke for the mark to be read as a shape (ms);
@@ -206,7 +199,7 @@ function wordDraft(line: Shape[], text: string): Shape | null {
   if (!set) return null;
   return {
     id: `${first.id}~word`,
-    type: "text",
+    type: 'text',
     transform: translation(set.x, set.y),
     geometry: { text: set.text, w: set.w, h: set.h },
     style: { ...first.style, fontSize: set.fontSize },
@@ -234,7 +227,7 @@ export function sameLine(shapes: Shape[]): Shape[] {
   const line = new Set<string>([anchorId]);
   let top = anchor.minY;
   let bottom = anchor.maxY;
-  for (let joined = true; joined; ) {
+  for (let joined = true; joined;) {
     joined = false;
     for (const id of ids) {
       if (line.has(id)) continue;
@@ -269,7 +262,7 @@ export function landText(ctl: ControllerState, ids: string[], text: string): voi
   if (!set) return;
   const id = nextId(ctl);
   const fields: ShapeFields = {
-    type: "text",
+    type: 'text',
     transform: translation(set.x, set.y),
     geometry: { text: set.text, w: set.w, h: set.h },
     style: { ...first.style, fontSize: set.fontSize },
@@ -279,10 +272,7 @@ export function landText(ctl: ControllerState, ids: string[], text: string): voi
     anchors: normalizeAnchors(first.anchors ?? null),
     deleted: false,
   };
-  commit(ctl, [
-    ...ids.map((gone) => deletePut(ctl, gone, true)),
-    { id, stamp: ctl.clock.tick(), fields },
-  ]);
+  commit(ctl, [...ids.map((gone) => deletePut(ctl, gone, true)), { id, stamp: ctl.clock.tick(), fields }]);
   record(ctl, [
     ...ids.map((gone) => ({ id: gone, prev: { deleted: false }, next: { deleted: true } })),
     { id, prev: { deleted: true }, next: { deleted: false } },
@@ -307,27 +297,25 @@ export function snapShape(ctl: ControllerState, id: string, found: Recognized): 
     transformInheritance: GROUP_INHERITANCE,
     deleted: false,
   } as const;
-  if (found.type === "line" || found.type === "arrow") {
+  if (found.type === 'line' || found.type === 'arrow') {
     const curve = found.via ? curveFor(found.a, found.b, found.via) : null;
     return {
       ...common,
-      type: "arrow",
+      type: 'arrow',
       transform: [...IDENTITY_TRANSFORM],
       geometry: { a: { ...found.a }, b: { ...found.b }, ...(curve ? { curve } : {}) },
       // A line is an arrow wearing nothing; an arrow takes the palette's markers as the Arrow tool does.
-      style: found.type === "line" ? { ...style, markers: { ...BARE_MARKERS } } : style,
+      style: found.type === 'line' ? { ...style, markers: { ...BARE_MARKERS } } : style,
     };
   }
   const place = translation(found.a.x, found.a.y);
   return {
     ...common,
     type: found.type,
-    transform: found.angle
-      ? multiply(
-          rotateAbout((found.a.x + found.b.x) / 2, (found.a.y + found.b.y) / 2, found.angle),
-          place,
-        )
-      : place,
+    transform:
+      found.angle !== undefined && found.angle !== 0
+        ? multiply(rotateAbout((found.a.x + found.b.x) / 2, (found.a.y + found.b.y) / 2, found.angle), place)
+        : place,
     geometry: { w: found.b.x - found.a.x, h: found.b.y - found.a.y },
     style,
   };

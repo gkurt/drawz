@@ -18,12 +18,12 @@ A collaborative drawing engine and its renderer.
 ## A surface
 
 ```ts
-import { createDrawing } from "drawzee/dom";
+import { createDrawing } from 'drawzee/dom';
 
-const drawing = createDrawing({});               // the ControllerHooks the page answers
-const surface = drawing.mount(container, {});    // viewport, keys, cursor, pickImage, ...
+const drawing = createDrawing({}); // the ControllerHooks the page answers
+const surface = drawing.mount(container, {}); // viewport, keys, cursor, pickImage, ...
 drawing.subscribe(() => show(drawing.controller.getTool()));
-toolButton.onclick = () => drawing.controller.setTool("pen");
+toolButton.onclick = () => drawing.controller.setTool('pen');
 ```
 
 The drawing outlives the surface: `mount` again elsewhere and the scene comes too. A page
@@ -38,7 +38,7 @@ ink (`clip`), choose what the scene canvas paints (`scene`), paint over the live
 still takes the press handling (`PointerInput`) and the text box (`TextBox`).
 
 ```tsx
-import { DrawingCanvas, useDrawing, useDrawingState } from "drawzee/react";
+import { DrawingCanvas, useDrawing, useDrawingState } from 'drawzee/react';
 
 const drawing = useDrawing({});
 const tool = useDrawingState(drawing, (c) => c.getTool());

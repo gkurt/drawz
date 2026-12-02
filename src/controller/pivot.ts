@@ -1,11 +1,11 @@
 // The point a selection turns and scales about: moving it, and arming the ring around it.
-import type { Point, Shape } from "../model/shapes.ts";
-import { toLocal } from "../render/geometry.ts";
-import type { PutOp } from "../sync/ops.ts";
-import { commit } from "./commit.ts";
-import { record } from "./history.ts";
-import { near } from "./select.ts";
-import type { ControllerState } from "./state.ts";
+import type { Point, Shape } from '#src/model/shapes.ts';
+import { toLocal } from '#src/render/geometry.ts';
+import type { PutOp } from '#src/sync/ops.ts';
+import { commit } from './commit.ts';
+import { record } from './history.ts';
+import { near } from './select.ts';
+import type { ControllerState } from './state.ts';
 
 /** How far a grab on the pivot may travel and still count as a tap (logical). */
 const TAP_SLOP = 3;

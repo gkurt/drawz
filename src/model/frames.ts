@@ -15,8 +15,8 @@
  * peers re-parenting at once can make one) is broken at its newest link, the one that
  * closed it, on every replica alike ({@link Scene.frameParentOf}).
  */
-import { apply, applyLinear, fromTRS, invert, multiply, translation } from "./matrix.ts";
-import type { Point, Transform } from "./shapes.ts";
+import { apply, applyLinear, fromTRS, invert, multiply, translation } from './matrix.ts';
+import type { Point, Transform } from './shapes.ts';
 
 /** A frame's canonical translate/rotate/scale pose. `x`/`y` place the pivot; `rotation` is radians. */
 export interface FramePose {
@@ -61,7 +61,7 @@ export const ANCHOR_INHERITANCE: TransformInheritance = { rotation: false, scale
  * window's accessibility tree, `window:42#3/1`).
  */
 export interface FrameTarget {
-  kind: "window" | "element";
+  kind: 'window' | 'element';
   id: string;
 }
 
@@ -117,20 +117,14 @@ export interface ReferenceFrame {
 
 /** The mutable field groups of a frame, each carrying its own merge stamp. */
 export type ReferenceFrameFields = Partial<
-  Pick<
-    ReferenceFrame,
-    "pose" | "size" | "pivot" | "target" | "parentId" | "transformInheritance" | "deleted"
-  >
+  Pick<ReferenceFrame, 'pose' | 'size' | 'pivot' | 'target' | 'parentId' | 'transformInheritance' | 'deleted'>
 >;
 
 /** The matrix a child inherits from `frame` under `inheritance`: the pose with non-inherited
  *  components neutralized, re-pinned so its pivot lands at `pose.x/y`. Maps the child into
  *  the space `frame` lives in, which is the page only for a top-level frame;
  *  {@link Scene.frameTransform} chains it through the ancestors. */
-export function effectiveFrameTransform(
-  frame: ReferenceFrame,
-  inheritance: TransformInheritance,
-): Transform {
+export function effectiveFrameTransform(frame: ReferenceFrame, inheritance: TransformInheritance): Transform {
   const scaleX = inheritance.scale ? frame.pose.scaleX : 1;
   const scaleY = inheritance.scale ? frame.pose.scaleY : 1;
   const rotation = inheritance.rotation ? frame.pose.rotation : 0;
@@ -143,11 +137,7 @@ export function effectiveFrameTransform(
 /** The frame-local transform to store on a child so it appears at `worldTransform`, against
  *  `frame` alone: a page-space answer only for a top-level frame, such as a target's. A
  *  nested one goes through {@link Scene.toLocalIn}. */
-export function toFrameLocal(
-  frame: ReferenceFrame,
-  inheritance: TransformInheritance,
-  worldTransform: Transform,
-): Transform {
+export function toFrameLocal(frame: ReferenceFrame, inheritance: TransformInheritance, worldTransform: Transform): Transform {
   return multiply(invert(effectiveFrameTransform(frame, inheritance)), worldTransform);
 }
 

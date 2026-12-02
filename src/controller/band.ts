@@ -24,48 +24,35 @@
  * ({@link nodeBandShape}), is turned and scaled with the node, and is grouped with it
  * ({@link landOnNode}), so the node and its highlights move, turn, scale and go as one.
  */
-import { GROUP_INHERITANCE, targetFramePose } from "../model/frames.ts";
-import type { FrameRect } from "../model/frames.ts";
+import { GROUP_INHERITANCE, targetFramePose } from '#src/model/frames.ts';
+import type { FrameRect } from '#src/model/frames.ts';
 import {
-  type SweepBand,
-  type TextRun,
   bandFor,
   bandsMeet,
   lineAt,
   lineIndexOf,
   linesOf,
+  type SweepBand,
   sweepBands,
+  type TextRun,
   unionBand,
-} from "../model/highlight.ts";
-import { apply, multiply, translation } from "../model/matrix.ts";
-import {
-  type HighlightGeometry,
-  type Point,
-  type Shape,
-  isRedaction,
-} from "../model/shapes.ts";
-import { bounds, obbCorners, toLocal } from "../render/geometry.ts";
-import {
-  type TextRows,
-  boxOn,
-  caretAt,
-  onRows,
-  rangeBox,
-  textIn,
-  textRows,
-} from "../render/text-range.ts";
-import { styleFor } from "../tools/tools.ts";
-import { beginAttachSession, openHoverSession } from "./attach.ts";
-import { commit, commitAdd, deletePut, nextId, nextZ, putOf } from "./commit.ts";
-import { correctAnchor, homeOps, newGroup } from "./frames.ts";
-import { record } from "./history.ts";
-import { bestFitRungIndex, deepestThingIndex, rungForBox } from "./ladder.ts";
-import type { BandAim, BandMark, BandNode, Banding, ControllerState } from "./state.ts";
+} from '#src/model/highlight.ts';
+import { apply, multiply, translation } from '#src/model/matrix.ts';
+import { type HighlightGeometry, isRedaction, type Point, type Shape } from '#src/model/shapes.ts';
+import { bounds, obbCorners, toLocal } from '#src/render/geometry.ts';
+import { boxOn, caretAt, onRows, rangeBox, textIn, type TextRows, textRows } from '#src/render/text-range.ts';
+import { styleFor } from '#src/tools/tools.ts';
+import { beginAttachSession, openHoverSession } from './attach.ts';
+import { commit, commitAdd, deletePut, nextId, nextZ, putOf } from './commit.ts';
+import { correctAnchor, homeOps, newGroup } from './frames.ts';
+import { record } from './history.ts';
+import { bestFitRungIndex, deepestThingIndex, rungForBox } from './ladder.ts';
+import type { BandAim, Banding, BandMark, BandNode, ControllerState } from './state.ts';
 
 /** Whether this gesture could become a band: the Highlighter. Writing in the picture also
  *  needs a surface that can say where it is; the drawing's own needs nothing. */
 export function bandable(ctl: ControllerState): boolean {
-  return ctl.tool === "highlighter";
+  return ctl.tool === 'highlighter';
 }
 
 /** A text node under `at`, as writing a band can be laid on, with `at` in its layout units. */
@@ -81,11 +68,11 @@ interface NodeHit {
  * The one being typed into is not writing yet.
  */
 function nodeAt(ctl: ControllerState, at: Point): NodeHit | null {
-  const reach = styleFor("highlighter", ctl.palette).size / 2;
+  const reach = styleFor('highlighter', ctl.palette).size / 2;
   const shapes = ctl.scene.resolvedShapes();
   for (let i = shapes.length - 1; i >= 0; i--) {
     const shape = shapes[i]!;
-    if (shape.type !== "text" || shape.id === ctl.textEditing) continue;
+    if (shape.type !== 'text' || shape.id === ctl.textEditing) continue;
     // Measuring glyphs is the costly part, and this runs on every hover position.
     const box = bounds(shape);
     if (at.x < box.minX - reach || at.x > box.maxX + reach) continue;
@@ -93,7 +80,7 @@ function nodeAt(ctl: ControllerState, at: Point): NodeHit | null {
     const text = textRows(shape);
     const local = toLocal(text.pose, at.x, at.y);
     if (!onRows(text, local, reach / text.scale)) continue;
-    const line = lineAt(text.rows, "x", local) ?? (local.y < 0 ? 0 : text.rows.length - 1);
+    const line = lineAt(text.rows, 'x', local) ?? (local.y < 0 ? 0 : text.rows.length - 1);
     return { node: { id: shape.id, text }, run: nodeRun(text, line), at: local };
   }
   return null;
@@ -103,7 +90,7 @@ function nodeAt(ctl: ControllerState, at: Point): NodeHit | null {
 function nodeRun(text: TextRows, line: number): TextRun {
   return {
     rect: text.rows[line]!,
-    axis: "x",
+    axis: 'x',
     line: true,
     lines: text.rows,
     lineIndex: line,
@@ -154,13 +141,7 @@ export function askBandAt(ctl: ControllerState, at: Point): void {
 
 /** Begin the sweep on `run` under the id the gesture is already previewing as. `at` is in
  *  the sweep's space ({@link sweepPoint}). */
-function startBand(
-  ctl: ControllerState,
-  run: TextRun,
-  at: Point,
-  id: string,
-  node: BandNode | null = null,
-): void {
+function startBand(ctl: ControllerState, run: TextRun, at: Point, id: string, node: BandNode | null = null): void {
   // A node's every line keeps its place, an empty one included: the index is the line's.
   const lines = node ? node.text.rows : linesOf(run);
   const end = { line: lineAt(lines, run.axis, at) ?? lineIndexOf(run), at };
@@ -234,13 +215,8 @@ export function aimBandAt(ctl: ControllerState, at: Point): void {
   if (!ask || ctl.bandAiming) return;
   const now = performance.now();
   const standing = ctl.bandAim;
-  if (
-    standing &&
-    now - standing.asked < AIM_AGAIN_MS &&
-    Math.hypot(at.x - standing.at.x, at.y - standing.at.y) < AIM_AGAIN_PX
-  ) {
-    return;
-  }
+  if (standing && now - standing.asked < AIM_AGAIN_MS && Math.hypot(at.x - standing.at.x, at.y - standing.at.y) < AIM_AGAIN_PX) return;
+
   ctl.bandAiming = true;
   void ask(at, at).then(
     (run) => {
@@ -262,7 +238,7 @@ export function aimBandAt(ctl: ControllerState, at: Point): void {
  *  surface named one, since that is the box the ladder outlines; the line itself where it
  *  did not, which is what a surface with no ladder draws ({@link Controller.bandAim}). */
 function aimShown(aim: BandAim | null): string {
-  if (!aim) return "";
+  if (!aim) return '';
   if (aim.node) return `${aim.node.id}:${aim.run.lineIndex}`;
   const box = aim.run.ownerRect ?? aim.run.rect;
   return `${box.x},${box.y},${box.w},${box.h}`;
@@ -302,7 +278,7 @@ function onTheAim(ctl: ControllerState, at: Point): TextRun | null {
  */
 export function nodeAim(ctl: ControllerState): [Point, Point, Point, Point] | null {
   const aim = ctl.bandAim;
-  if (!aim?.node || ctl.band || ctl.tool !== "highlighter") return null;
+  if (!aim?.node || ctl.band || ctl.tool !== 'highlighter') return null;
   const { x, y, w, h } = aim.run.rect;
   if (w <= 0) return null;
   const t = aim.node.text.pose;
@@ -323,12 +299,8 @@ export function nodeAim(ctl: ControllerState): [Point, Point, Point, Point] | nu
 async function askNear(ctl: ControllerState, at: Point): Promise<TextRun | null> {
   const ask = ctl.hooks.readTextRun;
   if (!ask) return null;
-  const reach = styleFor("highlighter", ctl.palette).size / 2;
-  const probes: Point[] = [
-    at,
-    { x: at.x, y: at.y - reach },
-    { x: at.x, y: at.y + reach },
-  ];
+  const reach = styleFor('highlighter', ctl.palette).size / 2;
+  const probes: Point[] = [at, { x: at.x, y: at.y - reach }, { x: at.x, y: at.y + reach }];
   let region: TextRun | null = null;
   for (const probe of probes) {
     const found = await ask(probe, probe);
@@ -429,7 +401,7 @@ interface DrawnBand extends SweepBand {
 function drawnBands(ctl: ControllerState, b: Banding): DrawnBand[] {
   const spans = sweepBands(b.lines, b.run.axis, b.anchor, b.head);
   const covered = new Set(spans.map((span) => span.line));
-  for (const [line, mark] of [...b.marks]) {
+  for (const [line, mark] of b.marks) {
     if (!covered.has(line)) {
       retract(ctl, b, line, mark);
       b.marks.delete(line);
@@ -459,7 +431,7 @@ function showBands(ctl: ControllerState): void {
     }
     // Peers keep showing every line: not `done`, because nothing is written for them to
     // keep until the lift.
-    if (shape) ctl.hooks.emitProvisional?.({ kind: "shape", author: ctl.hooks.author, shape });
+    if (shape) ctl.hooks.emitProvisional?.({ kind: 'shape', author: ctl.hooks.author, shape });
     else retract(ctl, b, band.line, band.mark);
   }
   ctl.hooks.onChange();
@@ -468,7 +440,7 @@ function showBands(ctl: ControllerState): void {
 /** Tell every peer to drop its preview of one line's band: a `done` frame of no extent. */
 function retract(ctl: ControllerState, b: Banding, line: number, mark: BandMark): void {
   ctl.hooks.emitProvisional?.({
-    kind: "shape",
+    kind: 'shape',
     author: ctl.hooks.author,
     shape: emptyBand(ctl, b, line, mark),
     done: true,
@@ -500,7 +472,7 @@ function landBand(ctl: ControllerState, b: Banding, band: DrawnBand): void {
   // and hand the band the tool's default rung instead.
   if ((!ctl.attach || ctl.attach.hovering) && ctl.ladder) beginAttachSession(ctl);
   const named = aimAtTheWriting(ctl, shape, run);
-  ctl.hooks.emitProvisional?.({ kind: "shape", author: ctl.hooks.author, shape, done: true });
+  ctl.hooks.emitProvisional?.({ kind: 'shape', author: ctl.hooks.author, shape, done: true });
   const taken = swallowed(ctl, band.mark);
   commitAdd(ctl, shape);
   if (named) homeTheWriting(ctl, shape.id, run);
@@ -550,7 +522,7 @@ function takeOver(ctl: ControllerState, taken: Shape[]): void {
  * Its words were known when it was drawn ({@link nodeBandShape}), so nothing is asked.
  */
 function landOnNode(ctl: ControllerState, node: BandNode, band: DrawnBand, shape: Shape): void {
-  ctl.hooks.emitProvisional?.({ kind: "shape", author: ctl.hooks.author, shape, done: true });
+  ctl.hooks.emitProvisional?.({ kind: 'shape', author: ctl.hooks.author, shape, done: true });
   const taken = swallowed(ctl, band.mark);
   ctl.run = null;
   const text = ctl.scene.get(node.id);
@@ -641,16 +613,14 @@ function markBand(ctl: ControllerState, id: string, band: DrawnBand, taken: Shap
   const ask = ctl.hooks.readTextRun;
   const shape = ctl.scene.get(id);
   if (!ask || !shape || isRedaction(shape)) return;
-  const inherited = taken
-    .map((s) => (s.geometry as HighlightGeometry).marked)
-    .filter((t): t is string => !!t);
+  const inherited = taken.map((s) => (s.geometry as HighlightGeometry).marked).filter((t): t is string => !!t);
   void ask(band.from, band.to).then(
     (run) => {
-      const words = [...inherited, run?.text?.trim() ?? ""].filter((t) => t.length > 0);
-      const marked = words.join(" ");
+      const words = [...inherited, run?.text?.trim() ?? ''].filter((t) => t.length > 0);
+      const marked = words.join(' ');
       if (!marked) return;
       const now = ctl.scene.get(id);
-      if (!now || now.deleted || now.type !== "highlight" || isRedaction(now)) return;
+      if (!now || now.deleted || now.type !== 'highlight' || isRedaction(now)) return;
       const geometry: HighlightGeometry = { ...(now.geometry as HighlightGeometry), marked };
       commit(ctl, [{ id, stamp: ctl.clock.tick(), fields: { geometry } }]);
     },
@@ -675,7 +645,7 @@ function bandShape(ctl: ControllerState, b: Banding, band: DrawnBand): Shape | n
   if (b.node) return nodeBandShape(ctl, b.node, band);
   // The marker's own width, not the palette's number: that is what the size slider means
   // with the Highlighter in hand, and it is what decides how far the band overshoots.
-  const style = styleFor("highlighter", ctl.palette);
+  const style = styleFor('highlighter', ctl.palette);
   const drawn = bandFor(runOn(b, band.line), band.from, band.to, style.size);
   if (!drawn) {
     band.mark.absorbed = [];
@@ -685,7 +655,7 @@ function bandShape(ctl: ControllerState, b: Banding, band: DrawnBand): Shape | n
   const absorbed: string[] = [];
   const ink = style.color;
   for (const other of ctl.scene.resolvedShapes()) {
-    if (other.type !== "highlight" || other.id === band.mark.id) continue;
+    if (other.type !== 'highlight' || other.id === band.mark.id) continue;
     // Only into its own colour: joining a marker to a redaction, or yellow to pink, would
     // throw away the difference the user drew.
     if (other.style.color !== ink) continue;
@@ -700,7 +670,7 @@ function bandShape(ctl: ControllerState, b: Banding, band: DrawnBand): Shape | n
   band.mark.absorbed = absorbed;
   return {
     id: band.mark.id,
-    type: "highlight",
+    type: 'highlight',
     transform: translation(rect.x, rect.y),
     geometry: { w: rect.w, h: rect.h } satisfies HighlightGeometry,
     style,
@@ -730,21 +700,21 @@ function nodeBandShape(ctl: ControllerState, node: BandNode, band: DrawnBand): S
     band.mark.absorbed = [];
     return null;
   }
-  const style = styleFor("highlighter", ctl.palette);
+  const style = styleFor('highlighter', ctl.palette);
   let rect = drawn;
   const absorbed: string[] = [];
   for (const other of ctl.scene.resolvedShapes()) {
-    if (other.type !== "highlight" || other.id === band.mark.id) continue;
+    if (other.type !== 'highlight' || other.id === band.mark.id) continue;
     if (other.style.color !== style.color) continue;
     const box = boxOn(text.pose, other);
-    if (!box || !bandsMeet(drawn, box, "x")) continue;
+    if (!box || !bandsMeet(drawn, box, 'x')) continue;
     absorbed.push(other.id);
     rect = unionBand(rect, box);
   }
   band.mark.absorbed = absorbed;
   const shape: Shape = {
     id: band.mark.id,
-    type: "highlight",
+    type: 'highlight',
     transform: multiply(text.pose, translation(rect.x, rect.y)),
     geometry: { w: rect.w, h: rect.h } satisfies HighlightGeometry,
     style,
@@ -769,12 +739,10 @@ function emptyBand(ctl: ControllerState, b: Banding, line: number, mark: BandMar
   const rect = b.lines[line] ?? b.run.rect;
   return {
     id: mark.id,
-    type: "highlight",
-    transform: b.node
-      ? multiply(b.node.text.pose, translation(rect.x, rect.y))
-      : translation(rect.x, rect.y),
+    type: 'highlight',
+    transform: b.node ? multiply(b.node.text.pose, translation(rect.x, rect.y)) : translation(rect.x, rect.y),
     geometry: { w: 0, h: 0 } satisfies HighlightGeometry,
-    style: styleFor("highlighter", ctl.palette),
+    style: styleFor('highlighter', ctl.palette),
     z: mark.z,
     parentId: null,
     transformInheritance: GROUP_INHERITANCE,

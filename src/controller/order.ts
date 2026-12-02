@@ -1,15 +1,15 @@
 // Paint order: moving the selection up and down the stack.
-import { generateKeyBetween } from "fractional-indexing";
-import { paintBand, type Shape } from "../model/shapes.ts";
-import type { PutOp } from "../sync/ops.ts";
-import { commit } from "./commit.ts";
-import { record } from "./history.ts";
-import { getSelectedIds } from "./select.ts";
-import type { ControllerState, FieldPatch } from "./state.ts";
+import { generateKeyBetween } from 'fractional-indexing';
+import { paintBand, type Shape } from '#src/model/shapes.ts';
+import type { PutOp } from '#src/sync/ops.ts';
+import { commit } from './commit.ts';
+import { record } from './history.ts';
+import { getSelectedIds } from './select.ts';
+import type { ControllerState, FieldPatch } from './state.ts';
 
 /** Where the selection is going. Forward and backward move it one place past the nearest
  *  shape it is behind or in front of; front and back take it the whole way. */
-export type OrderMove = "forward" | "backward" | "front" | "back";
+export type OrderMove = 'forward' | 'backward' | 'front' | 'back';
 
 /**
  * Restack the selection as one undoable action, keeping its own order. The selection moves
@@ -52,9 +52,9 @@ export function restack(ctl: ControllerState, move: OrderMove): boolean {
 function gap(moving: Shape[], rest: Shape[], move: OrderMove): [string | null, string | null] {
   const top = moving[moving.length - 1]!.z;
   const bottom = moving[0]!.z;
-  if (move === "front") return [rest[rest.length - 1]!.z, null];
-  if (move === "back") return [null, rest[0]!.z];
-  if (move === "forward") {
+  if (move === 'front') return [rest[rest.length - 1]!.z, null];
+  if (move === 'back') return [null, rest[0]!.z];
+  if (move === 'forward') {
     const i = rest.findIndex((s) => s.z > top);
     if (i === -1) return [rest[rest.length - 1]!.z, null];
     return [rest[i]!.z, rest[i + 1]?.z ?? null];

@@ -1,5 +1,5 @@
-import { cmdOrCtrlHeld } from "./chord.ts";
-import type { DragMods } from "../controller/place.ts";
+import type { DragMods } from '#src/controller/place.ts';
+import { cmdOrCtrlHeld } from './chord.ts';
 
 /** What the keyboard is saying while a gesture runs. Which key snaps differs by platform,
  *  so all three surfaces read it from here. */
@@ -14,11 +14,6 @@ export interface GestureMods extends DragMods {
  * pivot instead of the opposite corner. Shift held from the press draws a square, having no
  * ratio to keep yet.
  */
-export function gestureMods(e: {
-  shiftKey: boolean;
-  ctrlKey: boolean;
-  metaKey: boolean;
-  altKey: boolean;
-}): GestureMods {
+export function gestureMods(e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean }): GestureMods {
   return { aspect: e.shiftKey, snap: cmdOrCtrlHeld(e), fromPivot: e.altKey };
 }

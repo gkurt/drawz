@@ -1,3 +1,5 @@
+import { equals as transformsEqual } from '#src/model/matrix.ts';
+import type { Point, Shape } from '#src/model/shapes.ts';
 /**
  * A resolved scene handed to a renderer a change at a time: what `render/handoff.rs` keeps on
  * the other side. Each frame it is given the shapes to paint and says what changed since the
@@ -14,13 +16,11 @@
  * since the last frame, and a stroke being drawn with the points past those already sent,
  * and the other side keeps the rest.
  */
-import { type PointerEvent, type PointerHistory } from "../pointer/history.ts";
-import { equals as transformsEqual } from "#src/model/matrix.ts";
-import type { Point, Shape } from "#src/model/shapes.ts";
-import type { LiveLayer, LivePointer } from "./live.ts";
+import { type PointerEvent, type PointerHistory } from '#src/pointer/history.ts';
+import type { LiveLayer, LivePointer } from './live.ts';
 
 /** The fields the renderer reads: a resolved shape is already in page space. */
-const FIELDS = ["type", "transform", "geometry", "style", "z"] as const;
+const FIELDS = ['type', 'transform', 'geometry', 'style', 'z'] as const;
 
 type Field = (typeof FIELDS)[number];
 
@@ -74,17 +74,12 @@ export class SceneHandoff {
 /** Whether the point sent at `i` is `p`. */
 function samePoint(values: readonly number[], i: number, p: Point): boolean {
   const at = i * FIELDS_PER_POINT;
-  return (
-    values[at] === p.x &&
-    values[at + 1] === p.y &&
-    Object.is(values[at + 2], p.p ?? NaN) &&
-    Object.is(values[at + 3], p.t ?? NaN)
-  );
+  return values[at] === p.x && values[at + 1] === p.y && Object.is(values[at + 2], p.p ?? NaN) && Object.is(values[at + 3], p.t ?? NaN);
 }
 
 function same(field: Field, a: Shape, b: Shape): boolean {
   if (a[field] === b[field]) return true;
-  return field === "transform" && transformsEqual(a.transform, b.transform);
+  return field === 'transform' && transformsEqual(a.transform, b.transform);
 }
 
 function whole(shape: Shape): ShapePatch {
@@ -119,7 +114,7 @@ export interface TrailPatch {
 }
 
 /** One frame's live layer as handed over. */
-export type LiveFrame = Omit<LiveLayer, "pointers"> & {
+export type LiveFrame = Omit<LiveLayer, 'pointers'> & {
   pointers: PointerPatch[];
   trails: TrailPatch[];
 };
@@ -147,7 +142,7 @@ export class LiveHandoff {
     const sent = new Map<string, SentTrail>();
     const frame: LiveFrame = { ...rest, pointers: pointers.map((p) => this.pointer(p)), trails };
     if (draft !== undefined) {
-      const points = draft && "points" in draft.geometry ? draft.geometry.points : undefined;
+      const points = draft && 'points' in draft.geometry ? draft.geometry.points : undefined;
       if (draft && points) {
         const { patch, tail } = this.trail(sent, `draft:${draft.id}`, points);
         trails.push(patch);
@@ -175,11 +170,7 @@ export class LiveHandoff {
 
   /** `points` as the points past what was sent of the trail named `key`, which goes into
    *  `sent` as it now stands. */
-  private trail(
-    sent: Map<string, SentTrail>,
-    key: string,
-    points: readonly Point[],
-  ): { patch: TrailPatch; tail: Point[] } {
+  private trail(sent: Map<string, SentTrail>, key: string, points: readonly Point[]): { patch: TrailPatch; tail: Point[] } {
     const was = this.trails.get(key) ?? { id: this.nextId++, values: [] };
     const { values } = was;
     const held = Math.min(values.length / FIELDS_PER_POINT, points.length);

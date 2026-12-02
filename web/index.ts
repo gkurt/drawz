@@ -15,30 +15,25 @@
  * behind a mosaic, paint a pointer it alone knows ({@link setPointerPainter}) — the renderer
  * asks for during the paint.
  */
+// oxlint-disable-next-line typescript/triple-slash-reference -- the only way a consumer's checker sees the ambient `?url` module
 /// <reference path="./wasm-url.d.ts" />
 import {
-  LiveHandoff,
-  MOSAIC_PUNCH,
-  SceneHandoff,
   type ImageCache,
   type ImageGeometry,
+  LiveHandoff,
   type LiveLayer,
   type LivePointer,
+  MOSAIC_PUNCH,
   type MosaicSource,
+  SceneHandoff,
   type Shape,
   type ShapeClip,
   type Viewport,
-} from "#src/index.ts";
+} from '#src/index.ts';
 
 /** `wasm/src/lib.rs`'s `InkCanvas`, as the bindings build it. */
 interface InkCanvas {
-  paint_scene(
-    ctx: Context,
-    viewport: Float64Array,
-    clips: string | null,
-    mosaic: number,
-    hooks: Hooks,
-  ): boolean;
+  paint_scene(ctx: Context, viewport: Float64Array, clips: string | null, mosaic: number, hooks: Hooks): boolean;
   paint_live(ctx: Context, viewport: Float64Array, mosaic: number, hooks: Hooks): void;
   update_scene(handoff: string): void;
   update_live(frame: string): void;
@@ -73,8 +68,10 @@ export function loadInk(): Promise<void> {
     // browser canvas (a test under Bun), never fetches it. `dist/` is the build's output
     // (`scripts/build.mjs`), typed by `Glue` above so an unbuilt checkout still typechecks.
     // @ts-ignore
-    const module = (await import("../dist/drawzee_web.js")) as Glue;
-    const { default: url } = await import("../dist/drawzee_web_bg.wasm?url");
+    // oxlint-disable-next-line no-restricted-imports -- `drawzee/vite` swaps in an app's own crate by this `../dist/` prefix
+    const module = (await import('../dist/drawzee_web.js')) as Glue;
+    // oxlint-disable-next-line no-restricted-imports -- `drawzee/vite` swaps in an app's own crate by this `../dist/` prefix
+    const { default: url } = await import('../dist/drawzee_web_bg.wasm?url');
     await module.default({ module_or_path: url });
     glue = module;
     const asked = [...waiting.values()];
@@ -90,7 +87,7 @@ export function inkLoaded(): boolean {
 }
 
 /** Whether this runtime can paint with the module at all: a page with a browser canvas. */
-const canLoad = typeof window !== "undefined" && typeof OffscreenCanvas !== "undefined";
+const canLoad = typeof window !== 'undefined' && typeof OffscreenCanvas !== 'undefined';
 
 /**
  * Paints a live pointer the module does not, in the page, answering whether it did: one
@@ -98,11 +95,7 @@ const canLoad = typeof window !== "undefined" && typeof OffscreenCanvas !== "und
  * draw at one canvas pixel a unit): a pointer is aimed with, so it stays the same size however
  * far the drawing is zoomed.
  */
-export type PagePointerPainter = (
-  ctx: CanvasRenderingContext2D,
-  pointer: LivePointer,
-  v: Viewport,
-) => boolean;
+export type PagePointerPainter = (ctx: CanvasRenderingContext2D, pointer: LivePointer, v: Viewport) => boolean;
 
 let pagePointers: PagePointerPainter | null = null;
 
@@ -190,13 +183,7 @@ export function drawScene(
   const change = painter.scene.next(shapes);
   if (change) painter.ink.update_scene(JSON.stringify(change));
   painter.kept = null;
-  painter.ink.paint_scene(
-    ctx,
-    new Float64Array(v),
-    clipsOf(shapes, clipOf),
-    mosaicOf(mosaic),
-    hooks(shapes, images, mosaic, v, null),
-  );
+  painter.ink.paint_scene(ctx, new Float64Array(v), clipsOf(shapes, clipOf), mosaicOf(mosaic), hooks(shapes, images, mosaic, v, null));
 }
 
 /** A rectangle of the page's clip, in the coordinates the context draws in. */
@@ -251,9 +238,9 @@ export function keepScene(
     kept.images === images &&
     kept.mosaic === mosaic &&
     sameAnswers(kept.pictures, pictures, images)
-  ) {
+  )
     return;
-  }
+
   const asked = new Map<string, CanvasImageSource | null>();
   const answers = hooks(shapes, images, mosaic, v, null, pictures, asked);
   let settled: boolean;
@@ -283,10 +270,7 @@ export function forgetScene(ctx: CanvasRenderingContext2D): void {
 
 /** The shapes' clips as the renderer takes them, a JSON map of id to rects, or `null` for
  *  none. */
-function clipsOf(
-  shapes: readonly Shape[],
-  clipOf: ((shape: Shape) => ShapeClip | null) | undefined,
-): string | null {
+function clipsOf(shapes: readonly Shape[], clipOf: ((shape: Shape) => ShapeClip | null) | undefined): string | null {
   if (!clipOf) return null;
   let clips: Record<string, ShapeClip> | null = null;
   for (const shape of shapes) {
@@ -301,7 +285,7 @@ function clipsOf(
 function picturesOf(shapes: readonly Shape[]): Map<string, ImageGeometry> {
   const pictures = new Map<string, ImageGeometry>();
   for (const shape of shapes) {
-    if (shape.type !== "image") continue;
+    if (shape.type !== 'image') continue;
     const g = shape.geometry as ImageGeometry;
     pictures.set(g.blob?.hash ?? g.src, g);
   }
@@ -323,27 +307,12 @@ function sameAnswers(
 }
 
 /** Clear the canvas and paint the transient layer over an already-drawn scene. */
-export function drawLive(
-  ctx: CanvasRenderingContext2D,
-  v: Viewport,
-  live: LiveLayer,
-  images?: ImageCache,
-  mosaic?: MosaicSource,
-): void {
+export function drawLive(ctx: CanvasRenderingContext2D, v: Viewport, live: LiveLayer, images?: ImageCache, mosaic?: MosaicSource): void {
   const painter = painterFor(ctx, () => drawLive(ctx, v, live, images, mosaic));
   if (!painter) return;
   painter.ink.update_live(JSON.stringify(painter.live.next(live)));
-  const drafts = [
-    ...(live.draft ? [live.draft] : []),
-    ...(live.drafts ?? []),
-    ...(live.crop ? [live.crop.picture] : []),
-  ];
-  painter.ink.paint_live(
-    ctx,
-    new Float64Array(v),
-    mosaicOf(mosaic),
-    hooks(drafts, images, mosaic, v, live),
-  );
+  const drafts = [...(live.draft ? [live.draft] : []), ...(live.drafts ?? []), ...(live.crop ? [live.crop.picture] : [])];
+  painter.ink.paint_live(ctx, new Float64Array(v), mosaicOf(mosaic), hooks(drafts, images, mosaic, v, live));
 }
 
 /** `wasm/src/lib.rs` `MOSAIC_*`. */
@@ -371,7 +340,7 @@ function hooks(
       return picture;
     },
     backdrop(ctx) {
-      return typeof mosaic === "object" ? mosaic.paint(ctx as CanvasRenderingContext2D) : false;
+      return typeof mosaic === 'object' ? mosaic.paint(ctx as CanvasRenderingContext2D) : false;
     },
     pointer(ctx, index) {
       const pointer = live?.pointers?.[index];
@@ -380,4 +349,4 @@ function hooks(
   };
 }
 
-export { inkFrame } from "./ink-frame.ts";
+export { inkFrame } from './ink-frame.ts';

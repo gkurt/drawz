@@ -1,3 +1,4 @@
+import { describe, it } from 'bun:test';
 /**
  * Half of the cross-language guard: this package against
  * {@link ./parity.fixtures.json}. `crates/draw/src/render/parity.rs` holds the other half
@@ -8,15 +9,14 @@
  * `bun run src/render/parity.fixtures.gen.ts` and port the change to
  * `crates/draw`, which its half will now be failing for.
  */
-import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { describe, it } from "node:test";
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-import { GROUP_INHERITANCE } from "#src/model/frames.ts";
-import { RULER_UNITS, type RulerUnit, type Shape, type Transform } from "#src/model/shapes.ts";
-import { GRID_CONSTANTS, gridPlan, minus, type GridPlan, type GridScope } from "./grid.ts";
-import { lineRuns, lineWidth, type LineRun } from "./measure.ts";
+import { GROUP_INHERITANCE } from '#src/model/frames.ts';
+import { RULER_UNITS, type RulerUnit, type Shape, type Transform } from '#src/model/shapes.ts';
+import { GRID_CONSTANTS, type GridPlan, gridPlan, type GridScope, minus } from './grid.ts';
+import { type LineRun, lineRuns, lineWidth } from './measure.ts';
 import {
   logicalPer,
   niceStep,
@@ -31,8 +31,8 @@ import {
   rulerUnitTag,
   sizingDepth,
   type SourcePixels,
-} from "./ruler.ts";
-import { toLogical, toScreen, viewportForRect, viewportScale, type Viewport } from "./viewport.ts";
+} from './ruler.ts';
+import { toLogical, toScreen, type Viewport, viewportForRect, viewportScale } from './viewport.ts';
 
 type Box = { x0: number; y0: number; x1: number; y1: number };
 
@@ -81,9 +81,7 @@ interface Fixtures {
   };
 }
 
-const fixtures: Fixtures = JSON.parse(
-  readFileSync(fileURLToPath(new URL("./parity.fixtures.json", import.meta.url)), "utf8"),
-);
+const fixtures: Fixtures = JSON.parse(readFileSync(fileURLToPath(new URL('./parity.fixtures.json', import.meta.url)), 'utf8'));
 
 /** Tighter than any difference that would matter on a screen, looser than the last bit. */
 const EPSILON = 1e-9;
@@ -92,12 +90,12 @@ function close(actual: number, expected: number, why: string) {
   assert.ok(Math.abs(actual - expected) < EPSILON, `${why}: ${actual} is not ${expected}`);
 }
 
-describe("parity fixtures", () => {
-  it("holds every constant the Rust twin also holds", () => {
+describe('parity fixtures', () => {
+  it('holds every constant the Rust twin also holds', () => {
     assert.deepEqual(GRID_CONSTANTS, fixtures.constants);
   });
 
-  it("plans every case the way the fixture records", () => {
+  it('plans every case the way the fixture records', () => {
     for (const c of fixtures.gridPlan) {
       const plan = gridPlan({
         step: c.step,
@@ -124,13 +122,11 @@ describe("parity fixtures", () => {
     }
   });
 
-  it("wipes the same rectangles when the wake shrinks", () => {
-    for (const c of fixtures.minus) {
-      assert.deepEqual(minus(c.outer, c.inner), c.out, c.why);
-    }
+  it('wipes the same rectangles when the wake shrinks', () => {
+    for (const c of fixtures.minus) assert.deepEqual(minus(c.outer, c.inner), c.out, c.why);
   });
 
-  it("maps every point through every viewport the same way", () => {
+  it('maps every point through every viewport the same way', () => {
     for (const c of fixtures.viewports) {
       const v: Viewport = viewportForRect({ left: c.left, top: c.top, width: c.width });
       assert.deepEqual([...v], c.v, c.why);
@@ -146,16 +142,16 @@ describe("parity fixtures", () => {
     }
   });
 
-  it("lays every line out round its tabs the way the fixture records", () => {
+  it('lays every line out round its tabs the way the fixture records', () => {
     const { glyph, space } = fixtures.advance;
-    const advance = (s: string) => [...s].reduce((sum, c) => sum + (c === " " ? space : glyph), 0);
+    const advance = (s: string) => Array.from(s).reduce((sum, c) => sum + (c === ' ' ? space : glyph), 0);
     for (const c of fixtures.tabs) {
       assert.deepEqual(lineRuns(c.line, advance), c.runs, c.why);
       close(lineWidth(c.line, advance), c.width, `${c.why}: width`);
     }
   });
 
-  it("marks every ruler the way the fixture records", () => {
+  it('marks every ruler the way the fixture records', () => {
     const { sources, depths, steps, written, rulers } = fixtures.ruler;
     for (const c of sources) {
       const per = Object.fromEntries(RULER_UNITS.map((u) => [u, logicalPer(u, c.source)]));
@@ -170,12 +166,12 @@ describe("parity fixtures", () => {
     for (const c of written) assert.equal(rulerLabel(c.value, c.decimals), c.text, `${c.value}`);
     for (const { why, transform, w, h, unit, source, glyph, ...theirs } of rulers) {
       const shape: Shape = {
-        id: "r",
-        type: "ruler",
+        id: 'r',
+        type: 'ruler',
         transform,
         geometry: { w, h },
-        style: { color: "#000", size: 2, fill: null },
-        z: "a0",
+        style: { color: '#000', size: 2, fill: null },
+        z: 'a0',
         parentId: null,
         transformInheritance: GROUP_INHERITANCE,
         deleted: false,

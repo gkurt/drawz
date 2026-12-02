@@ -9,8 +9,8 @@
  * The grid also says what is armed: while an attachment is in effect the reveal is
  * confined to the target's box ({@link GridReveal.setScope}), fine and faint where small.
  */
-import { asImageSource, scratchCanvas, type ScratchCanvas } from "./canvas.ts";
-import { toScreen, viewportScale, type Viewport } from "./viewport.ts";
+import { asImageSource, type ScratchCanvas, scratchCanvas } from './canvas.ts';
+import { toScreen, type Viewport, viewportScale } from './viewport.ts';
 
 /** The one accent everything drawn over the screen wears, Heather: the grid, the edge
  *  frame, the attachment outline, any outline the app draws round a region it is working on,
@@ -19,11 +19,11 @@ import { toScreen, viewportScale, type Viewport } from "./viewport.ts";
  *  faint against solid with handles), not hue. Its own hue, not the destructive colour: "the
  *  surface is armed" is not "this will delete something". Deep enough to hold 3:1 over a
  *  white window and a dark one alike, since it cannot know which it is drawn over. */
-export const GRID_ACCENT = "#8369B8";
+export const GRID_ACCENT = '#8369B8';
 /** Ink on a fill of {@link GRID_ACCENT}: the lit rung, the armed chip, the scroll arrow. */
-export const GRID_ACCENT_INK = "#FFFFFF";
+export const GRID_ACCENT_INK = '#FFFFFF';
 /** The same as `r,g,b`, for rgba() strings. */
-const GRID_ACCENT_RGB = "131,105,184";
+const GRID_ACCENT_RGB = '131,105,184';
 
 /** Screen-px radius of the reveal blob, before per-stamp size jitter. */
 const REVEAL_RADIUS = 120;
@@ -212,7 +212,7 @@ export class GridReveal {
   /** The wake's box in {@link WAKE_SLICES} slices, newest first, bounding everything the mask
    *  may still reveal, so a frame decays, strokes and composites only where it can show.
    *  Sliced so it shrinks again as the trail dies; see {@link WAKE_SLICES}. */
-  private slices: (Wake | null)[] = new Array(WAKE_SLICES).fill(null);
+  private slices: (Wake | null)[] = Array.from({ length: WAKE_SLICES }, () => null);
   /** When the newest slice began, ms. */
   private sliceAt = 0;
   /** The density the mask was made at, so a wipe in screen px can reach its pixels. */
@@ -244,7 +244,7 @@ export class GridReveal {
 
   /** Step the fades; true while anything is still animating. */
   advance(now: number): boolean {
-    if (!this.last) this.last = now;
+    if (this.last === 0) this.last = now;
     this.dt = Math.min(64, now - this.last);
     this.last = now;
     const k = 1 - Math.pow(0.0001, this.dt / 1000);
@@ -268,7 +268,7 @@ export class GridReveal {
     if (!(viewportScale(v) > 0)) return;
 
     const t = ctx.getTransform();
-    const dpr = t.a || 1;
+    const dpr = t.a !== 0 ? t.a : 1;
     const mask = this.ensureMask(canvas, dpr);
     const m = this.maskCtx;
     if (!mask || !m) return;
@@ -277,7 +277,7 @@ export class GridReveal {
     // Half-life decay over the frame's dt.
     m.setTransform(1, 0, 0, 1, 0, 0);
     if (this.dt > 0) {
-      m.globalCompositeOperation = "destination-out";
+      m.globalCompositeOperation = 'destination-out';
       m.fillStyle = `rgba(0,0,0,${1 - Math.pow(0.5, this.dt / TRAIL_HALF_LIFE)})`;
       m.fillRect(0, 0, mask.width, mask.height);
       this.dt = 0;
@@ -285,14 +285,13 @@ export class GridReveal {
 
     // Re-stamp along the cursor's path. A resting cursor restamps in place (see `jitter`),
     // holding its pool against the decay.
-    m.globalCompositeOperation = "source-over";
+    m.globalCompositeOperation = 'source-over';
     const c = toScreen(v, this.px, this.py);
     const dist = this.hasLast ? Math.hypot(c.x - this.lastX, c.y - this.lastY) : 0;
     if (dist > STAMP_SPACING) {
       const steps = Math.min(MAX_STAMPS, Math.ceil(dist / STAMP_SPACING));
-      for (let i = 1; i <= steps; i++) {
+      for (let i = 1; i <= steps; i++)
         this.stamp(m, t, this.lastX + ((c.x - this.lastX) * i) / steps, this.lastY + ((c.y - this.lastY) * i) / steps);
-      }
     } else {
       this.stamp(m, t, c.x, c.y);
     }
@@ -348,7 +347,7 @@ export class GridReveal {
     ctx.stroke(major);
 
     // destination-in multiplies alpha by mask x fade in one pass.
-    ctx.globalCompositeOperation = "destination-in";
+    ctx.globalCompositeOperation = 'destination-in';
     ctx.globalAlpha = this.alpha;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(asImageSource(mask), 0, 0);
@@ -397,20 +396,15 @@ export class GridReveal {
     const m = this.maskCtx;
     if (!before || !m) return;
     const gone = after ? minus(before, after) : [before];
-    if (!gone.length) return;
+    if (gone.length === 0) return;
     m.save();
     m.setTransform(1, 0, 0, 1, 0, 0);
-    m.globalCompositeOperation = "destination-out";
-    m.fillStyle = "rgba(0,0,0,1)";
+    m.globalCompositeOperation = 'destination-out';
+    m.fillStyle = 'rgba(0,0,0,1)';
     const d = this.maskDpr;
-    for (const b of gone) {
-      m.fillRect(
-        Math.floor(b.x0 * d),
-        Math.floor(b.y0 * d),
-        Math.ceil((b.x1 - b.x0) * d) + 1,
-        Math.ceil((b.y1 - b.y0) * d) + 1,
-      );
-    }
+    for (const b of gone)
+      m.fillRect(Math.floor(b.x0 * d), Math.floor(b.y0 * d), Math.ceil((b.x1 - b.x0) * d) + 1, Math.ceil((b.y1 - b.y0) * d) + 1);
+
     m.restore();
   }
 
@@ -420,7 +414,7 @@ export class GridReveal {
     if (!this.mask) {
       this.mask = scratchCanvas(canvas.width, canvas.height);
       if (!this.mask) return null;
-      this.maskCtx = this.mask.getContext("2d");
+      this.maskCtx = this.mask.getContext('2d');
     }
     if (this.mask.width !== canvas.width || this.mask.height !== canvas.height) {
       this.mask.width = canvas.width;
@@ -441,37 +435,35 @@ export class GridReveal {
     this.stampSprites = [];
     for (let i = 0; i < STAMP_VARIANTS; i++) {
       const sprite = scratchCanvas(size, size);
-      const g = sprite?.getContext("2d");
+      const g = sprite?.getContext('2d');
       if (!sprite || !g) continue;
       const rnd = lcg(0x9e3779b9 + i * 0x85ebca6b);
       const r = size / 2;
       const grad = g.createRadialGradient(r, r, 0, r, r, r);
-      grad.addColorStop(0, "rgba(255,255,255,1)");
-      grad.addColorStop(SOLID_FRACTION, "rgba(255,255,255,1)");
-      grad.addColorStop(0.65, "rgba(255,255,255,0.55)");
-      grad.addColorStop(1, "rgba(255,255,255,0)");
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(SOLID_FRACTION, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.65, 'rgba(255,255,255,0.55)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = grad;
       g.fillRect(0, 0, size, size);
-      g.globalCompositeOperation = "destination-out";
+      g.globalCompositeOperation = 'destination-out';
       const bite = (dist: number, radius: number, strength: number) => {
         const a = rnd() * Math.PI * 2;
         const bx = r + Math.cos(a) * dist;
         const by = r + Math.sin(a) * dist;
         const cut = g.createRadialGradient(bx, by, 0, bx, by, radius);
         cut.addColorStop(0, `rgba(0,0,0,${strength})`);
-        cut.addColorStop(1, "rgba(0,0,0,0)");
+        cut.addColorStop(1, 'rgba(0,0,0,0)');
         g.fillStyle = cut;
         g.fillRect(bx - radius, by - radius, radius * 2, radius * 2);
       };
       // Ragged rim…
       const rimBites = 5 + Math.floor(rnd() * 3);
-      for (let bi = 0; bi < rimBites; bi++) {
-        bite(r * (0.62 + rnd() * 0.42), r * (0.16 + rnd() * 0.22), 0.9);
-      }
+      for (let bi = 0; bi < rimBites; bi++) bite(r * (0.62 + rnd() * 0.42), r * (0.16 + rnd() * 0.22), 0.9);
+
       // …and a mottled interior.
-      for (let bi = 0; bi < 3; bi++) {
-        bite(r * (0.15 + rnd() * 0.4), r * (0.18 + rnd() * 0.2), 0.35);
-      }
+      for (let bi = 0; bi < 3; bi++) bite(r * (0.15 + rnd() * 0.4), r * (0.18 + rnd() * 0.2), 0.35);
+
       this.stampSprites.push(sprite);
     }
   }
@@ -483,7 +475,7 @@ export class GridReveal {
     this.sliceAt = 0;
     if (this.mask && this.maskCtx) {
       this.maskCtx.setTransform(1, 0, 0, 1, 0, 0);
-      this.maskCtx.globalCompositeOperation = "source-over";
+      this.maskCtx.globalCompositeOperation = 'source-over';
       this.maskCtx.clearRect(0, 0, this.mask.width, this.mask.height);
     }
   }

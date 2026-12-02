@@ -7,10 +7,11 @@
  * long stroke's remaining points at pointer rate and mint a fresh id each time, and the
  * log that replays to every joiner would carry all of it.
  */
-import { type OutlineCut, cutsCoverAll, mergeCuts } from "../model/cuts.ts";
-import { type ErasedTrail, discMeetsBox, erasedCoversAll, erasedOf } from "../model/erased.ts";
-import { apply, invert } from "../model/matrix.ts";
-import type { CounterGeometry, ImageGeometry, MosaicGeometry, Point, Shape } from "../model/shapes.ts";
+import { cutsCoverAll, mergeCuts, type OutlineCut } from '#src/model/cuts.ts';
+import { discMeetsBox, erasedCoversAll, erasedOf, type ErasedTrail } from '#src/model/erased.ts';
+import { apply, invert } from '#src/model/matrix.ts';
+import type { CounterGeometry, ImageGeometry, MosaicGeometry, Point, Shape } from '#src/model/shapes.ts';
+import { asImageSource } from '#src/render/canvas.ts';
 import {
   bandPieces,
   carvePolyline,
@@ -24,37 +25,27 @@ import {
   strokePiece,
   sweep,
   textPieces,
-} from "../render/erase.ts";
-import { asImageSource } from "../render/canvas.ts";
-import { hitTest } from "../render/geometry.ts";
-import {
-  EMBEDDED_PX,
-  PREVIEW_PX,
-  type Raster,
-  openRaster,
-  pixelDiscs,
-  pngBytes,
-  pngDataUrl,
-  punch,
-} from "../render/raster.ts";
-import type { OpBatch } from "../sync/ops.ts";
-import { commit, deletePut, nextId, putOf } from "./commit.ts";
-import { record, renumberCounters } from "./history.ts";
-import { setSelection } from "./select.ts";
-import type { ControllerState, FieldPatch } from "./state.ts";
+} from '#src/render/erase.ts';
+import { hitTest } from '#src/render/geometry.ts';
+import { EMBEDDED_PX, openRaster, pixelDiscs, pngBytes, pngDataUrl, PREVIEW_PX, punch, type Raster } from '#src/render/raster.ts';
+import type { OpBatch } from '#src/sync/ops.ts';
+import { commit, deletePut, nextId, putOf } from './commit.ts';
+import { record, renumberCounters } from './history.ts';
+import { setSelection } from './select.ts';
+import type { ControllerState, FieldPatch } from './state.ts';
 
 /** What the gesture has made of one shape so far. */
 export type Carved =
   /** Pieces standing in for it, in page space with placeholder ids: a split stroke, a cut word. */
-  | { kind: "pieces"; pieces: Shape[] }
+  | { kind: 'pieces'; pieces: Shape[] }
   /** The shape itself, wearing these cuts. */
-  | { kind: "cuts"; cuts: OutlineCut[] }
+  | { kind: 'cuts'; cuts: OutlineCut[] }
   /** A picture with the pixels under the sweep gone, on a canvas its size (`render/raster.ts`). */
-  | { kind: "raster"; raster: Raster }
+  | { kind: 'raster'; raster: Raster }
   /** A mosaic with these paths taken out of it, its own and the gesture's (`model/erased.ts`). */
-  | { kind: "erased"; trails: ErasedTrail[] }
+  | { kind: 'erased'; trails: ErasedTrail[] }
   /** Nothing left of it. */
-  | { kind: "gone" };
+  | { kind: 'gone' };
 
 export interface CarveGesture {
   /** The disc's radius, fixed at the press. */
@@ -103,15 +94,15 @@ function carveDiscs(ctl: ControllerState, discs: Point[], from: Point | null): v
   g.step += 1;
   for (const shape of ctl.scene.resolvedShapes()) {
     const state = g.touched.get(shape.id);
-    if (state?.kind === "gone") continue;
+    if (state?.kind === 'gone') continue;
     if (shape.locked) continue;
     if (!nearShape(shape, discs, g.r)) continue;
     switch (shape.type) {
-      case "stroke": {
+      case 'stroke': {
         // Carved incrementally: taking the new discs out of the current pieces is the same
         // set as taking every disc out of the original, and a piece already trimmed at a
         // cut is left with that end where it is.
-        const current = state?.kind === "pieces" ? state.pieces : [shape];
+        const current = state?.kind === 'pieces' ? state.pieces : [shape];
         const next: Shape[] = [];
         let changed = false;
         for (const piece of current) {
@@ -126,10 +117,10 @@ function carveDiscs(ctl: ControllerState, discs: Point[], from: Point | null): v
         if (changed) g.touched.set(shape.id, withPreviewIds(shape.id, next));
         break;
       }
-      case "highlight": {
+      case 'highlight': {
         // Carved incrementally, like a stroke: each sweep takes its discs out of the bands
         // left standing, so an earlier cut is not undone by a later one.
-        const current = state?.kind === "pieces" ? state.pieces : [shape];
+        const current = state?.kind === 'pieces' ? state.pieces : [shape];
         const next: Shape[] = [];
         let changed = false;
         for (const piece of current) {
@@ -144,21 +135,21 @@ function carveDiscs(ctl: ControllerState, discs: Point[], from: Point | null): v
         if (changed) g.touched.set(shape.id, withPreviewIds(shape.id, next));
         break;
       }
-      case "rect":
-      case "ellipse":
-      case "arrow": {
+      case 'rect':
+      case 'ellipse':
+      case 'arrow': {
         const outline = paramOutline(shape);
         if (!outline) break;
         const spans = coveredSpans(outline.pts, outline.u, discs, g.r);
         if (spans.length === 0) break;
-        const prior = state?.kind === "cuts" ? state.cuts : shapeCuts(shape);
+        const prior = state?.kind === 'cuts' ? state.cuts : shapeCuts(shape);
         const cuts = mergeCuts([...prior, ...spans]);
         // An outline wholly erased leaves nothing to see, unless a fill is still there.
-        const filled = shape.type !== "arrow" && !!shape.style.fill;
-        g.touched.set(shape.id, cutsCoverAll(cuts) && !filled ? { kind: "gone" } : { kind: "cuts", cuts });
+        const filled = shape.type !== 'arrow' && !!shape.style.fill;
+        g.touched.set(shape.id, cutsCoverAll(cuts) && !filled ? { kind: 'gone' } : { kind: 'cuts', cuts });
         break;
       }
-      case "text": {
+      case 'text': {
         const hits = g.textHits.get(shape.id) ?? new Set<string>();
         const before = hits.size;
         for (const key of hitGlyphs(shape, discs, g.r)) hits.add(key);
@@ -167,55 +158,58 @@ function carveDiscs(ctl: ControllerState, discs: Point[], from: Point | null): v
         g.touched.set(shape.id, withPreviewIds(shape.id, textPieces(shape, hits)));
         break;
       }
-      case "image": {
+      case 'image': {
         // The pixels under the disc go, on a canvas that stands in for the picture until
         // the release bakes it. Only from the full picture: a peer still waiting for the
         // bytes has the preview alone, and baking that would throw the resolution away.
         const keeper = ctl.hooks.pictures;
         const images = keeper?.images();
         if (!keeper || !images) break;
-        let raster = state?.kind === "raster" ? state.raster : null;
+        let raster = state?.kind === 'raster' ? state.raster : null;
         if (!raster) {
           const full = images.full(shape.geometry as ImageGeometry);
           raster = full ? openRaster(full) : null;
           if (!raster) break;
-          g.touched.set(shape.id, { kind: "raster", raster });
+          g.touched.set(shape.id, { kind: 'raster', raster });
           images.hold(previewKey(shape.id), asImageSource(raster.canvas));
         }
         punch(raster, pixelDiscs(shape, raster, discs, g.r));
         break;
       }
-      case "mosaic": {
+      case 'mosaic': {
         // What the disc runs over is taken out of the redaction, and the picture shows there:
         // whatever redacts the picture leaves those pixels when it destroys the rest
         // (`model/erased.ts`).
         const box = boxFractions(shape, g.r);
         if (!box) break;
         if (!discs.some((d) => discMeetsBox(...box.at(d), box.rx, box.ry))) break;
-        const trails = state?.kind === "erased" ? state.trails : [...erasedOf(shape.geometry as MosaicGeometry)];
+        const trails = state?.kind === 'erased' ? state.trails : [...erasedOf(shape.geometry as MosaicGeometry)];
         const to = box.at(discs[discs.length - 1]!);
         const newest = trails[trails.length - 1];
-        if (from && newest && g.reached.get(shape.id) === g.step - 1) {
+        if (from && newest && g.reached.get(shape.id) === g.step - 1)
           trails[trails.length - 1] = { ...newest, points: [...newest.points, to] };
-        } else {
-          trails.push({ rx: box.rx, ry: box.ry, points: from ? [box.at(from), to] : [to] });
-        }
+        else trails.push({ rx: box.rx, ry: box.ry, points: from ? [box.at(from), to] : [to] });
+
         g.reached.set(shape.id, g.step);
-        g.touched.set(shape.id, { kind: "erased", trails });
+        g.touched.set(shape.id, { kind: 'erased', trails });
         break;
       }
       // A badge is a few units across, and a stamp, a lens or a spotlight is a rule with
       // nothing to split: any touch is the whole touch.
-      case "counter":
-      case "stamp":
-      case "magnifier":
-      case "spotlight": {
+      case 'counter':
+      case 'stamp':
+      case 'magnifier':
+      case 'spotlight': {
         if (discs.some((d) => hitTest(shape, d.x, d.y, g.r))) {
-          g.touched.set(shape.id, { kind: "gone" });
-          if (shape.type === "counter") g.counterNs.push((shape.geometry as CounterGeometry).n);
+          g.touched.set(shape.id, { kind: 'gone' });
+          if (shape.type === 'counter') g.counterNs.push((shape.geometry as CounterGeometry).n);
         }
         break;
       }
+      // Notes and rulers stand in lists of their own, never among the ink walked here.
+      case 'note':
+      case 'ruler':
+        break;
     }
   }
 }
@@ -229,10 +223,7 @@ const FRACTION_STEPS = 1e5;
  * corner), and the eraser's disc of radius `r` in the same fractions: across and down its
  * own axes, as the box is scaled along them. Null for a box with no extent.
  */
-function boxFractions(
-  shape: Shape,
-  r: number,
-): { at: (p: Point) => [number, number]; rx: number; ry: number } | null {
+function boxFractions(shape: Shape, r: number): { at: (p: Point) => [number, number]; rx: number; ry: number } | null {
   const { w, h } = shape.geometry as MosaicGeometry;
   const t = shape.transform;
   const sx = Math.hypot(t[0], t[1]) * Math.abs(w);
@@ -252,8 +243,8 @@ function boxFractions(
 
 /** Pieces named for the renderer's benefit only; the release mints real ids. */
 function withPreviewIds(id: string, pieces: Shape[]): Carved {
-  if (pieces.length === 0) return { kind: "gone" };
-  return { kind: "pieces", pieces: pieces.map((p, i) => ({ ...p, id: `${id}~${i}` })) };
+  if (pieces.length === 0) return { kind: 'gone' };
+  return { kind: 'pieces', pieces: pieces.map((p, i) => ({ ...p, id: `${id}~${i}` })) };
 }
 
 /** The `src` a touched picture is shown under while the gesture runs. */
@@ -261,19 +252,19 @@ function previewKey(id: string): string {
   return `${PREVIEW_PREFIX}${id}`;
 }
 
-const PREVIEW_PREFIX = "carve:";
+const PREVIEW_PREFIX = 'carve:';
 
 /** Whether `shape` is a picture the eraser has in hand: its pixels are a canvas on this page
  *  alone, so a painter anywhere else would show it as it was before the gesture. */
 export function isCarvePreview(shape: Shape): boolean {
-  return shape.type === "image" && (shape.geometry as ImageGeometry).src.startsWith(PREVIEW_PREFIX);
+  return shape.type === 'image' && (shape.geometry as ImageGeometry).src.startsWith(PREVIEW_PREFIX);
 }
 
 /** The canvases lent to the renderer are taken back. */
 function releaseRasters(ctl: ControllerState, g: CarveGesture): void {
   const images = ctl.hooks.pictures?.images();
   if (!images) return;
-  for (const [id, state] of g.touched) if (state.kind === "raster") images.forget(previewKey(id));
+  for (const [id, state] of g.touched) if (state.kind === 'raster') images.forget(previewKey(id));
 }
 
 /** Drop the gesture with nothing written. */
@@ -302,13 +293,12 @@ export function finishCarve(ctl: ControllerState): void {
     if (!stored || stored.deleted) continue;
     // Asked once, at the release: a mosaic with nothing left standing goes the way a cut-through
     // outline does.
-    const result: Carved =
-      touched.kind === "erased" && erasedCoversAll(touched.trails) ? { kind: "gone" } : touched;
-    if (result.kind === "cuts" || result.kind === "raster" || result.kind === "erased") {
+    const result: Carved = touched.kind === 'erased' && erasedCoversAll(touched.trails) ? { kind: 'gone' } : touched;
+    if (result.kind === 'cuts' || result.kind === 'raster' || result.kind === 'erased') {
       const geometry =
-        result.kind === "cuts"
+        result.kind === 'cuts'
           ? { ...stored.geometry, cuts: result.cuts }
-          : result.kind === "erased"
+          : result.kind === 'erased'
             ? { ...stored.geometry, erased: result.trails }
             : bakedGeometry(ctl, stored.geometry as ImageGeometry, result.raster);
       // A picture that would not bake stays as it was; the rest of the sweep still lands.
@@ -319,7 +309,7 @@ export function finishCarve(ctl: ControllerState): void {
     }
     batch.push(deletePut(ctl, id, true));
     patches.push({ id, prev: { deleted: false }, next: { deleted: true } });
-    if (result.kind === "gone") continue;
+    if (result.kind === 'gone') continue;
     for (const piece of result.pieces) {
       const placed: Shape = {
         ...piece,
@@ -336,7 +326,10 @@ export function finishCarve(ctl: ControllerState): void {
     }
   }
   if (batch.length === 0) return;
-  setSelection(ctl, ctl.selectedIds.filter((id) => !g.touched.has(id)));
+  setSelection(
+    ctl,
+    ctl.selectedIds.filter((id) => !g.touched.has(id)),
+  );
   // A run whose ink was cut is over; the next stroke starts its own.
   if (ctl.run?.ids.some((id) => g.touched.has(id))) ctl.run = null;
   commit(ctl, batch);
@@ -353,7 +346,7 @@ export function finishCarve(ctl: ControllerState): void {
 function bakedGeometry(ctl: ControllerState, g: ImageGeometry, raster: Raster): ImageGeometry | null {
   const { blob: _old, ...rest } = g;
   const keeper = ctl.hooks.pictures;
-  const type = "image/png";
+  const type = 'image/png';
   let bytes: Uint8Array;
   try {
     bytes = pngBytes(raster);
@@ -375,18 +368,18 @@ export function withCarve(ctl: ControllerState, shapes: Shape[]): Shape[] {
     const state = g.touched.get(shape.id);
     if (!state) return [shape];
     switch (state.kind) {
-      case "gone":
+      case 'gone':
         return [];
-      case "cuts":
+      case 'cuts':
         return [{ ...shape, geometry: { ...shape.geometry, cuts: state.cuts } }];
-      case "erased":
+      case 'erased':
         return [{ ...shape, geometry: { ...shape.geometry, erased: state.trails } }];
-      case "raster": {
+      case 'raster': {
         // Drawn from the canvas the gesture lent the cache, under a `src` only it knows.
         const { blob: _blob, ...g } = shape.geometry as ImageGeometry;
         return [{ ...shape, geometry: { ...g, src: previewKey(shape.id) } }];
       }
-      case "pieces":
+      case 'pieces':
         return state.pieces;
     }
   });

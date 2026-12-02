@@ -11,14 +11,14 @@
  * strokes stream separately as {@link Provisional} frames on the low-latency channel and
  * are superseded by the committed put.
  */
-import type { Stamp } from "#src/model/clock.ts";
-import type { ReferenceFrameFields } from "#src/model/frames.ts";
-import type { MessageFields, ThreadFields } from "#src/model/threads.ts";
-import type { Geometry, Point, Shape, ShapeFields, Transform } from "#src/model/shapes.ts";
+import type { Stamp } from '#src/model/clock.ts';
+import type { ReferenceFrameFields } from '#src/model/frames.ts';
+import type { Geometry, Point, Shape, ShapeFields, Transform } from '#src/model/shapes.ts';
+import type { MessageFields, ThreadFields } from '#src/model/threads.ts';
 
 /** Create-or-patch one shape's fields. `kind` defaults to a shape, so every op serialized before reference frames is still a valid shape put. */
 export interface ShapePutOp {
-  kind?: "shape";
+  kind?: 'shape';
   id: string;
   stamp: Stamp;
   fields: ShapeFields;
@@ -26,7 +26,7 @@ export interface ShapePutOp {
 
 /** Create-or-patch one reference frame's fields. Frames live in their own keyspace. */
 export interface FramePutOp {
-  kind: "frame";
+  kind: 'frame';
   id: string;
   stamp: Stamp;
   fields: ReferenceFrameFields;
@@ -34,7 +34,7 @@ export interface FramePutOp {
 
 /** Create-or-patch one comment thread's fields. */
 export interface ThreadPutOp {
-  kind: "thread";
+  kind: 'thread';
   id: string;
   stamp: Stamp;
   fields: ThreadFields;
@@ -42,7 +42,7 @@ export interface ThreadPutOp {
 
 /** Create-or-patch one message in a comment thread. */
 export interface MessagePutOp {
-  kind: "message";
+  kind: 'message';
   id: string;
   stamp: Stamp;
   fields: MessageFields;
@@ -54,12 +54,11 @@ export type PutOp = ShapePutOp | FramePutOp | ThreadPutOp | MessagePutOp;
 /** Whether `op` puts a shape: untagged, or tagged `shape`. Everything that reads ink asks this,
  *  so a kind it has never heard of is passed over rather than read as a stroke. */
 export function isShapePut(op: { kind?: string }): op is ShapePutOp {
-  return op.kind === undefined || op.kind === "shape";
+  return op.kind === undefined || op.kind === 'shape';
 }
 
 /** One user action's worth of puts, applied, relayed and undone together. */
 export type OpBatch = PutOp[];
-
 
 /** A live placement streamed while a Select-tool gesture runs (move / resize / rotate, or
  *  an arrow's end being dragged): the transform analogue of {@link Provisional}. Never part
@@ -86,7 +85,7 @@ export type Provisional = StrokeProvisional | ShapeProvisional;
 /** A live freehand stroke preview (see {@link Provisional}). */
 export interface StrokeProvisional {
   /** Absent (or `"stroke"`) for a freehand stroke. */
-  kind?: "stroke";
+  kind?: 'stroke';
   /** The eventual shape id, so the committed `put` supersedes this frame cleanly. */
   id: string;
   /** Author who is drawing, so a peer keeps concurrent live strokes apart. */
@@ -107,7 +106,7 @@ export interface StrokeProvisional {
 
 /** A live drag-shape preview (see {@link Provisional}). `shape.id` is the eventual committed id. */
 export interface ShapeProvisional {
-  kind: "shape";
+  kind: 'shape';
   /** Author who is drawing. */
   author: string;
   /** The draft shape at its current geometry. */

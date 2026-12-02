@@ -1,37 +1,30 @@
-// Peers' live state and what the renderer reads each frame.
-import { PointerHistory } from "../pointer/history.ts";
-import { REMOTE_BEHIND_SECS } from "../pointer/style.ts";
 import {
+  comparePaint,
   type Geometry,
-  type Shape,
   type ImageGeometry,
+  paintBand,
+  type Shape,
   type TextGeometry,
   type Transform,
-  comparePaint,
-  paintBand,
-} from "../model/shapes.ts";
-import type { LiveLayer, LivePointer } from "../render/live.ts";
-import { eraserRadius } from "../render/erase.ts";
-import type { OpBatch, Provisional, TransformPreview } from "../sync/ops.ts";
-import { ATTACH_HOVER_MS, ATTACH_LINGER_MS, runOpen } from "./attach.ts";
-import { absorbedByBand, laidBandShapes, nodeAim, reofferBand } from "./band.ts";
-import { withCarve } from "./carve.ts";
-import { cropGhost } from "./crop.ts";
-import { adoptId, closeEditorOverNothing } from "./commit.ts";
-import { ERASE_TOL } from "./history.ts";
-import { cancelStroke, readHeld } from "./pointer.ts";
-import { placeSlop } from "./place.ts";
-import { markedOut } from "./threads.ts";
-import {
-  hoverForRender,
-  marqueeRect,
-  fadesRunning,
-  selectionForRender,
-  setSelection,
-  syncFades,
-} from "./select.ts";
-import { type ControllerState, type PreviewPlacement, controlGrowth, pointerStyleOf } from "./state.ts";
-import { SNAP_HOLD_MS, heldFor, snap } from "./stroke.ts";
+} from '#src/model/shapes.ts';
+// Peers' live state and what the renderer reads each frame.
+import { PointerHistory } from '#src/pointer/history.ts';
+import { REMOTE_BEHIND_SECS } from '#src/pointer/style.ts';
+import { eraserRadius } from '#src/render/erase.ts';
+import type { LiveLayer, LivePointer } from '#src/render/live.ts';
+import type { OpBatch, Provisional, TransformPreview } from '#src/sync/ops.ts';
+import { ATTACH_HOVER_MS, ATTACH_LINGER_MS, runOpen } from './attach.ts';
+import { absorbedByBand, laidBandShapes, nodeAim, reofferBand } from './band.ts';
+import { withCarve } from './carve.ts';
+import { adoptId, closeEditorOverNothing } from './commit.ts';
+import { cropGhost } from './crop.ts';
+import { ERASE_TOL } from './history.ts';
+import { placeSlop } from './place.ts';
+import { cancelStroke, readHeld } from './pointer.ts';
+import { fadesRunning, hoverForRender, marqueeRect, selectionForRender, setSelection, syncFades } from './select.ts';
+import { controlGrowth, type ControllerState, pointerStyleOf, type PreviewPlacement } from './state.ts';
+import { heldFor, snap, SNAP_HOLD_MS } from './stroke.ts';
+import { markedOut } from './threads.ts';
 
 /** How long a remote cursor stays lit after its last sample (ms). */
 const CURSOR_TTL_MS = 900;
@@ -66,21 +59,16 @@ export function applyRemoteOps(ctl: ControllerState, batch: OpBatch): void {
   const changed = ctl.scene.applyBatch(batch);
   closeEditorOverNothing(ctl);
   // A committed op supersedes any live preview for the same shape (covers a lost `done`).
-  if (ctl.remoteTransforms.size > 0) {
-    for (const op of batch) {
-      for (const m of ctl.remoteTransforms.values()) m.delete(op.id);
-    }
-  }
+  if (ctl.remoteTransforms.size > 0) for (const op of batch) for (const m of ctl.remoteTransforms.values()) m.delete(op.id);
   // Likewise for a live drag-shape draft.
-  if (ctl.remoteDrafts.size > 0) {
-    for (const op of batch) ctl.remoteDrafts.delete(op.id);
-  }
+  if (ctl.remoteDrafts.size > 0) for (const op of batch) ctl.remoteDrafts.delete(op.id);
+
   if (changed) ctl.hooks.onChange();
 }
 
 export function applyRemoteProvisional(ctl: ControllerState, p: Provisional): void {
   if (p.author === ctl.hooks.author) return;
-  if (p.kind === "shape") {
+  if (p.kind === 'shape') {
     if (p.done) ctl.remoteDrafts.delete(p.shape.id);
     else ctl.remoteDrafts.set(p.shape.id, p.shape);
   } else if (p.done || (p.from === undefined && p.points.length === 0)) {
@@ -120,22 +108,20 @@ export function applyRemoteCursor(
   const held = ctl.remoteCursors.get(author) ?? {
     x,
     y,
-    color: "",
+    color: '',
     kind: style.id,
     down: false,
     at: now,
     history: new PointerHistory(),
   };
   const secs = now / 1000;
-  if (down !== held.down) {
-    held.history.push({ at: secs, kind: down ? "down" : "up", x, y, button: "primary", mods: [] });
-  } else {
-    held.history.push({ at: secs, kind: "move", x, y, pressure });
-  }
+  if (down !== held.down) held.history.push({ at: secs, kind: down ? 'down' : 'up', x, y, button: 'primary', mods: [] });
+  else held.history.push({ at: secs, kind: 'move', x, y, pressure });
+
   held.x = x;
   held.y = y;
   held.kind = style.id;
-  held.color = opts?.color || "";
+  held.color = opts?.color || '';
   held.down = down;
   held.at = now;
   ctl.remoteCursors.set(author, held);
@@ -163,7 +149,10 @@ export function applyRemoteTransform(ctl: ControllerState, frame: TransformPrevi
  *  In-flight drafts that paint with the scene come along in paint position ({@link paintsWithScene}). */
 export function shapesForRender(ctl: ControllerState): Shape[] {
   if (ctl.remoteTransforms.size === 0) {
-    return withBandDrafts(ctl, withSceneDrafts(ctl, withCarve(ctl, withoutAbsorbed(ctl, withoutHeldWord(ctl, ctl.scene.resolvedShapes())))));
+    return withBandDrafts(
+      ctl,
+      withSceneDrafts(ctl, withCarve(ctl, withoutAbsorbed(ctl, withoutHeldWord(ctl, ctl.scene.resolvedShapes())))),
+    );
   }
   const override = new Map<string, Transform>();
   const spans = new Map<string, Geometry>();
@@ -173,15 +162,21 @@ export function shapesForRender(ctl: ControllerState): Shape[] {
       if (placement.geometry) spans.set(id, placement.geometry);
     }
   }
-  const shapes = withoutAbsorbed(
-    ctl,
-    withoutHeldWord(ctl, ctl.scene.resolvedShapes(override.size > 0 ? override : undefined)),
-  );
+  const shapes = withoutAbsorbed(ctl, withoutHeldWord(ctl, ctl.scene.resolvedShapes(override.size > 0 ? override : undefined)));
   if (spans.size === 0) return withBandDrafts(ctl, withSceneDrafts(ctl, withCarve(ctl, shapes)));
-  return withBandDrafts(ctl, withSceneDrafts(ctl, withCarve(ctl, shapes.map((s) => {
-    const geometry = spans.get(s.id);
-    return geometry ? { ...s, geometry } : s;
-  }))));
+  return withBandDrafts(
+    ctl,
+    withSceneDrafts(
+      ctl,
+      withCarve(
+        ctl,
+        shapes.map((s) => {
+          const geometry = spans.get(s.id);
+          return geometry ? { ...s, geometry } : s;
+        }),
+      ),
+    ),
+  );
 }
 
 /**
@@ -214,11 +209,11 @@ export function withBandDrafts(ctl: ControllerState, shapes: Shape[]): Shape[] {
  * show and shows nothing, which is the behaviour this matches.
  */
 function markedArea(ctl: ControllerState): Shape | null {
-  const drafting = ctl.draft?.type === "text" || ctl.draft?.type === "image" ? ctl.draft : null;
+  const drafting = ctl.draft?.type === 'text' || ctl.draft?.type === 'image' ? ctl.draft : null;
   const writing = ctl.textEditing ? ctl.scene.resolvedShape(ctl.textEditing) : null;
-  const shape = drafting ?? (writing?.type === "text" ? writing : null);
+  const shape = drafting ?? (writing?.type === 'text' ? writing : null);
   if (!shape) return null;
-  if (shape.type === "image") {
+  if (shape.type === 'image') {
     const g = shape.geometry as ImageGeometry;
     return g.constrained && g.src.length === 0 ? shape : null;
   }
@@ -249,16 +244,15 @@ export function withSceneDrafts(ctl: ControllerState, shapes: Shape[]): Shape[] 
  * the dim the scene's spotlights already paint.
  */
 export function paintsWithScene(draft: Shape): boolean {
-  return draft.type === "mosaic" || draft.type === "magnifier" || paintBand(draft) < 2;
+  return draft.type === 'mosaic' || draft.type === 'magnifier' || paintBand(draft) < 2;
 }
 
 /** In-flight drafts that paint with the scene, local first; see {@link shapesForRender}. */
 export function sceneDrafts(ctl: ControllerState): Shape[] {
   const out: Shape[] = [];
   if (ctl.draft && paintsWithScene(ctl.draft)) out.push(ctl.draft);
-  for (const draft of ctl.remoteDrafts.values()) {
-    if (paintsWithScene(draft)) out.push(draft);
-  }
+  for (const draft of ctl.remoteDrafts.values()) if (paintsWithScene(draft)) out.push(draft);
+
   return out;
 }
 
@@ -269,8 +263,9 @@ export function liveLayer(ctl: ControllerState): LiveLayer {
   const secs = now / 1000;
   const pointers: LivePointer[] = [];
   for (const [author, c] of ctl.remoteCursors) {
-    if (now - c.at > CURSOR_TTL_MS) ctl.remoteCursors.delete(author);
-    else {
+    if (now - c.at > CURSOR_TTL_MS) {
+      ctl.remoteCursors.delete(author);
+    } else {
       const style = pointerStyleOf(ctl, c.kind);
       c.history.trim(secs, style.keepSecs);
       // Drawn a little behind its latest sample, interpolated: a hand over a network
@@ -287,8 +282,8 @@ export function liveLayer(ctl: ControllerState): LiveLayer {
       });
     }
   }
-    // The user's own chosen pointer, drawn as everyone watching sees it, over their
-    // real OS pointer.
+  // The user's own chosen pointer, drawn as everyone watching sees it, over their
+  // real OS pointer.
   const own = ctl.hooks.drawsOwnPointer === false ? null : ctl.pointer;
   if (own) {
     const style = pointerStyleOf(ctl, own);
@@ -309,10 +304,10 @@ export function liveLayer(ctl: ControllerState): LiveLayer {
   // The aids this device placed, the one in hand on top: never with the scene, which is
   // what a still export and a video export bake ({@link isTransientType}).
   const rulers = ctl.scene.resolvedTransients();
-  if (ctl.draft?.type === "ruler") rulers.push(ctl.draft);
+  if (ctl.draft?.type === 'ruler') rulers.push(ctl.draft);
   return {
     // Mosaic and spotlight drafts paint with the scene; a ruler draft with the rulers.
-    draft: !ctl.draft || paintsWithScene(ctl.draft) || ctl.draft.type === "ruler" ? null : ctl.draft,
+    draft: !ctl.draft || paintsWithScene(ctl.draft) || ctl.draft.type === 'ruler' ? null : ctl.draft,
     drafts: [...ctl.remoteDrafts.values()].filter((s) => !paintsWithScene(s)),
     provisional: [...ctl.remoteProvisional.values()],
     // The Deleter's reach is fixed; the Eraser's is the size slider's.
@@ -320,7 +315,7 @@ export function liveLayer(ctl: ControllerState): LiveLayer {
       ? {
           x: ctl.eraserAt.x,
           y: ctl.eraserAt.y,
-          r: ctl.tool === "deleter" ? ERASE_TOL * controlGrowth(ctl) : ctl.carve?.r ?? eraserRadius(ctl.palette.size),
+          r: ctl.tool === 'deleter' ? ERASE_TOL * controlGrowth(ctl) : (ctl.carve?.r ?? eraserRadius(ctl.palette.size)),
         }
       : null,
     pointers,
@@ -395,8 +390,7 @@ export function advanceTransient(ctl: ControllerState): boolean {
   const waitingOnAHold = ctl.strokePoints !== null && !ctl.snapTried;
   // An open run's outline lapses on the clock too, and a hover offers no event to hide it on.
   const offeringRun = ctl.attach?.hovering === true && runOpen(ctl);
-  const lingering =
-    ctl.attachStepAt !== null || ctl.penAt !== null || waitingOnAHold || offeringRun;
+  const lingering = ctl.attachStepAt !== null || ctl.penAt !== null || waitingOnAHold || offeringRun;
   const own = ctl.pointer;
   const ownAnimating = own !== null && pointerStyleOf(ctl, own).animating(ctl.localHistory, secs);
   // The frame's controls grow and the ring comes up on the clock, so they ask for frames too.

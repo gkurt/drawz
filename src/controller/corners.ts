@@ -1,19 +1,19 @@
 // Where a selected box's corners round, as its frame shows them: the rounded line, the
 // corner knobs on it, and the knobs either side of one corner that set its radius. Rounded
 // all the way a box is an ellipse, which wears the same knobs to be pulled back square.
-import { translation } from "../model/matrix.ts";
+import { translation } from '#src/model/matrix.ts';
 import {
   type BoxGeometry,
-  type Point,
-  type Shape,
-  type Transform,
   cornerRadius,
   lensHalf,
   lensShapeOf,
+  type Point,
+  type Shape,
   spotOf,
-} from "../model/shapes.ts";
-import { applyTransform, pagePoints, scaleFree } from "../render/geometry.ts";
-import type { RoundHandle } from "../render/live.ts";
+  type Transform,
+} from '#src/model/shapes.ts';
+import { applyTransform, pagePoints, scaleFree } from '#src/render/geometry.ts';
+import type { RoundHandle } from '#src/render/live.ts';
 
 /** How far each rounding knob stands from its corner's knob, along the line (logical). */
 export const ROUND_RUN = 18;
@@ -51,28 +51,29 @@ export function roundingOf(shape: Shape): Rounding {
 /** Whether a shape is an ellipse where it could be a box: an ellipse, or an elliptical
  *  spotlight or lens. */
 function isOval(shape: Shape): boolean {
-  if (shape.type === "ellipse") return true;
-  if (shape.type === "spotlight") return spotOf(shape.style) === "ellipse";
-  if (shape.type === "magnifier") return lensShapeOf(shape.style) === "ellipse";
+  if (shape.type === 'ellipse') return true;
+  if (shape.type === 'spotlight') return spotOf(shape.style) === 'ellipse';
+  if (shape.type === 'magnifier') return lensShapeOf(shape.style) === 'ellipse';
   return false;
 }
 
 /** Whether rounding a shape all the way makes it an ellipse: every box that has an
  *  elliptical form. A picture's and a mosaic's corners stop at a pill. */
 export function roundsToOval(shape: Shape): boolean {
-  return shape.type === "rect" || shape.type === "ellipse" || shape.type === "spotlight" || shape.type === "magnifier";
+  return shape.type === 'rect' || shape.type === 'ellipse' || shape.type === 'spotlight' || shape.type === 'magnifier';
 }
 
 /** How far a magnifier's lens is drawn enlarged from its own units: the transform's x
  *  scale, both ways, about its upright page point. */
 export function lensScale(shape: Shape): number {
-  return Math.hypot(shape.transform[0], shape.transform[1]) || 1;
+  const k = Math.hypot(shape.transform[0], shape.transform[1]);
+  return k > 0 ? k : 1;
 }
 
 /** Page units to one unit of a shape's corner radius: a lens's are its own, every other
  *  box's the page's. */
 export function roundUnit(shape: Shape): number {
-  return shape.type === "magnifier" ? lensScale(shape) : 1;
+  return shape.type === 'magnifier' ? lensScale(shape) : 1;
 }
 
 /** The box a shape's corners round on, or null where it has none to round: a rectangle or
@@ -80,20 +81,20 @@ export function roundUnit(shape: Shape): number {
  *  for a drag trying roundings out. */
 export function roundBox(shape: Shape, rounding = roundingOf(shape)): RoundBox | null {
   switch (shape.type) {
-    case "rect":
-    case "ellipse":
-    case "spotlight":
-    case "mosaic":
-    case "image": {
+    case 'rect':
+    case 'ellipse':
+    case 'spotlight':
+    case 'mosaic':
+    case 'image': {
       // Corners are page units, so the box is laid out at its page size.
       const g = shape.geometry as BoxGeometry;
       const { pose, sx, sy } = scaleFree(shape.transform);
       const w = g.w * sx;
       const h = g.h * sy;
-      const oval = rounding.oval && shape.type !== "image";
+      const oval = rounding.oval && shape.type !== 'image';
       return { x: 0, y: 0, w, h, r: held(rounding.radius, w, h), oval, t: pose };
     }
-    case "magnifier": {
+    case 'magnifier': {
       const [, b] = pagePoints(shape);
       if (!b) return null;
       const k = lensScale(shape);
@@ -103,6 +104,14 @@ export function roundBox(shape: Shape, rounding = roundingOf(shape)): RoundBox |
       const r = held(rounding.radius * roundUnit(shape), w, h);
       return { x: b.x - w / 2, y: b.y - h / 2, w, h, r, oval: rounding.oval, t: translation(0, 0) };
     }
+    case 'stroke':
+    case 'highlight':
+    case 'arrow':
+    case 'text':
+    case 'counter':
+    case 'stamp':
+    case 'note':
+    case 'ruler':
     default:
       return null;
   }
@@ -138,8 +147,10 @@ function cornerArc(b: RoundBox, i: number) {
   const c = cs[i]!;
   const prev = cs[(i + 3) % 4]!;
   const next = cs[(i + 1) % 4]!;
-  const lin = Math.hypot(prev.x - c.x, prev.y - c.y) || 1;
-  const lout = Math.hypot(next.x - c.x, next.y - c.y) || 1;
+  const toPrev = Math.hypot(prev.x - c.x, prev.y - c.y);
+  const toNext = Math.hypot(next.x - c.x, next.y - c.y);
+  const lin = toPrev > 0 ? toPrev : 1;
+  const lout = toNext > 0 ? toNext : 1;
   const uin = { x: (prev.x - c.x) / lin, y: (prev.y - c.y) / lin };
   const uout = { x: (next.x - c.x) / lout, y: (next.y - c.y) / lout };
   const rin = b.oval ? lin / 2 : b.r;
@@ -160,7 +171,8 @@ export function cornerInward(b: RoundBox, corner: number): { at: Point; into: Po
   const dy = uin.y + uout.y;
   const x = t[0] * dx + t[2] * dy;
   const y = t[1] * dx + t[3] * dy;
-  const len = Math.hypot(x, y) || 1;
+  const run = Math.hypot(x, y);
+  const len = run > 0 ? run : 1;
   return { at: applyTransform(t, c.x, c.y), into: { x: x / len, y: y / len } };
 }
 

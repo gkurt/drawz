@@ -4,8 +4,8 @@
  * the app with the recognizer reads it directly, and a remote surface sends the same PNG to
  * whichever peer has a recognizer.
  */
-import { bounds, scaleTranslate, type Bounds, type Shape } from "#src/index.ts";
-import { drawScene, loadInk } from "./index.ts";
+import { type Bounds, bounds, scaleTranslate, type Shape } from '#src/index.ts';
+import { drawScene, loadInk } from './index.ts';
 
 /**
  * How tall the ink is drawn for the recognizer, in pixels. A word may be 30 logical units
@@ -64,10 +64,10 @@ export async function inkFrame(ink: Shape[]): Promise<string | null> {
   const pad = READ_AT_PX * MARGIN;
   const width = Math.ceil(wide * scale + 2 * pad);
   const height = Math.ceil(tall * scale + 2 * pad);
-  const canvas = document.createElement("canvas");
+  const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
   // Painted at once below, and read straight back: the renderer must be there first.
   await loadInk();
@@ -87,5 +87,5 @@ export async function inkFrame(ink: Shape[]): Promise<string | null> {
     data[i + 3] = 255;
   }
   ctx.putImageData(pixels, 0, 0);
-  return canvas.toDataURL("image/png").split(",")[1] ?? null;
+  return canvas.toDataURL('image/png').split(',')[1] ?? null;
 }

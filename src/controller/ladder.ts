@@ -1,9 +1,9 @@
 // Rung and ladder arithmetic for the attachment ladder: pure, stateless.
-import type { FrameRect } from "../model/frames.ts";
-import type { Bounds, Point } from "../model/shapes.ts";
-import { type ToolId, shapeTypeFor } from "../tools/tools.ts";
-import type { AttachChoice } from "./state.ts";
-import type { AttachRung } from "./types.ts";
+import type { FrameRect } from '#src/model/frames.ts';
+import type { Bounds, Point } from '#src/model/shapes.ts';
+import { shapeTypeFor, type ToolId } from '#src/tools/tools.ts';
+import type { AttachChoice } from './state.ts';
+import type { AttachRung } from './types.ts';
 
 /**
  * The tools that aim at a control rather than a region, and so start on the deepest rung
@@ -12,13 +12,7 @@ import type { AttachRung } from "./types.ts";
  * the window is the honest answer. Only where the guess starts; a chosen rung outlives
  * the tool ({@link AttachChoice}).
  */
-const DEPTH_FIRST_TOOLS: ReadonlySet<ToolId> = new Set<ToolId>([
-  "highlighter",
-  "arrow",
-  "line",
-  "counter",
-  "comment",
-]);
+const DEPTH_FIRST_TOOLS: ReadonlySet<ToolId> = new Set<ToolId>(['highlighter', 'arrow', 'line', 'counter', 'comment']);
 
 /**
  * The gate on letting the mark choose a rung ({@link fitAttachToMark}). A
@@ -120,7 +114,7 @@ export function writingZone(box: Bounds, tall: number): Bounds {
  * the user asked for, so this is the one place it has to be said.
  */
 export function choosesRung(tool: ToolId): boolean {
-  return tool !== "highlighter";
+  return tool !== 'highlighter';
 }
 
 /** Whether a point is close enough to a box to be continuing the mark in it. */
@@ -132,11 +126,11 @@ export function within(mark: Bounds, pt: Point, reach: number): boolean {
 
 /** The axis a mark runs along, or `null` where it is a region and {@link overlapFit}
  *  is the right question. */
-function markAxis(mark: Bounds): "x" | "y" | null {
+function markAxis(mark: Bounds): 'x' | 'y' | null {
   const w = mark.maxX - mark.minX;
   const h = mark.maxY - mark.minY;
-  if (w >= h * MARK_LINE_RATIO) return "x";
-  if (h >= w * MARK_LINE_RATIO) return "y";
+  if (w >= h * MARK_LINE_RATIO) return 'x';
+  if (h >= w * MARK_LINE_RATIO) return 'y';
   return null;
 }
 
@@ -173,8 +167,8 @@ function overlapFit(rect: FrameRect, mark: Bounds): number {
  * height is a pen width, so by area it fits nothing; along its length it says what it
  * marks, and across its thickness the question is nearness.
  */
-function lineFit(rect: FrameRect, mark: Bounds, axis: "x" | "y"): number {
-  if (axis === "x") {
+function lineFit(rect: FrameRect, mark: Bounds, axis: 'x' | 'y'): number {
+  if (axis === 'x') {
     if (spanGap(mark.minY, mark.maxY, rect.y, rect.y + rect.h) > MARK_ASIDE_SLOP) return 0;
     return spanFit(mark.minX, mark.maxX, rect.x, rect.x + rect.w);
   }
@@ -197,7 +191,7 @@ export function bestFitRungIndex(rungs: AttachRung[], mark: Bounds, fallback: nu
   let score = MARK_FIT_MIN;
   for (let i = 0; i < rungs.length; i++) {
     // Ink fits things, not other ink.
-    if (rungs[i]!.kind === "mark") continue;
+    if (rungs[i]!.kind === 'mark') continue;
     const rect = rungs[i]!.rect;
     const fit = axis ? lineFit(rect, mark, axis) : overlapFit(rect, mark);
     if (fit > score) {
@@ -224,11 +218,10 @@ export function rungForBox(rungs: AttachRung[], box: FrameRect): number {
   let nearest = Infinity;
   for (let i = 0; i < rungs.length; i++) {
     const rung = rungs[i]!;
-    if (rung.kind !== "element") continue;
+    if (rung.kind !== 'element') continue;
     const { rect } = rung;
-    if (Math.abs(rect.w - box.w) > SAME_SIZE_TOLERANCE || Math.abs(rect.h - box.h) > SAME_SIZE_TOLERANCE) {
-      continue;
-    }
+    if (Math.abs(rect.w - box.w) > SAME_SIZE_TOLERANCE || Math.abs(rect.h - box.h) > SAME_SIZE_TOLERANCE) continue;
+
     const away = Math.hypot(rect.x - box.x, rect.y - box.y);
     if (away < nearest) {
       nearest = away;
@@ -253,9 +246,8 @@ export function defaultRungIndex(rungs: AttachRung[], tool: ToolId): number {
 
 /** The deepest rung that is a thing rather than ink; mark rungs hang below every thing. */
 export function deepestThingIndex(rungs: AttachRung[]): number {
-  for (let i = rungs.length - 1; i >= 0; i--) {
-    if (rungs[i]!.kind !== "mark") return i;
-  }
+  for (let i = rungs.length - 1; i >= 0; i--) if (rungs[i]!.kind !== 'mark') return i;
+
   return -1;
 }
 
@@ -265,9 +257,8 @@ export function deepestThingIndex(rungs: AttachRung[]): number {
  * default: "the ink belongs to that button" is a claim the user must be able to check.
  */
 export function windowRungIndex(rungs: AttachRung[]): number {
-  for (let i = rungs.length - 1; i >= 0; i--) {
-    if (rungs[i]!.kind === "window") return i;
-  }
+  for (let i = rungs.length - 1; i >= 0; i--) if (rungs[i]!.kind === 'window') return i;
+
   return 0;
 }
 
@@ -309,11 +300,7 @@ function commonAncestorIndex(prev: AttachRung[], prevIndex: number, next: Attach
  * The rung claim is a floor, never a ceiling: hovering a toolbar decays the answer to the
  * toolbar, and pinning there would trap the pointer moving back onto a button inside it.
  */
-export function carriedRungIndex(
-  prev: AttachChoice | null,
-  next: AttachRung[],
-  unchosen: number,
-): number {
+export function carriedRungIndex(prev: AttachChoice | null, next: AttachRung[], unchosen: number): number {
   if (!prev) return unchosen;
   const held = prev.rungs[prev.index];
   // -1 when gone, which `Math.max` ignores.
@@ -340,5 +327,5 @@ export function distanceToRect(pt: Point, rect: FrameRect): number {
  *  laser, Select and hand act on ink that already belongs somewhere. A comment is no shape,
  *  but its pin belongs to a thing as a counter does. */
 export function placesShape(tool: ToolId): boolean {
-  return shapeTypeFor(tool) !== undefined || tool === "comment";
+  return shapeTypeFor(tool) !== undefined || tool === 'comment';
 }

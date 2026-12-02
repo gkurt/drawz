@@ -6,10 +6,10 @@
  * ({@link inkTallness}), never its bounding box. The attachment ladder offers marks as
  * rungs and the Select tool selects them, so both read the same clusters from here.
  */
-import type { Scene } from "../model/scene.ts";
-import type { Bounds, Shape } from "../model/shapes.ts";
-import { bounds, pagePoints } from "../render/geometry.ts";
-import { spanBoth, writingZone } from "./ladder.ts";
+import type { Scene } from '#src/model/scene.ts';
+import type { Bounds, Shape } from '#src/model/shapes.ts';
+import { bounds, pagePoints } from '#src/render/geometry.ts';
+import { spanBoth, writingZone } from './ladder.ts';
 
 /** One mark: the shapes in it and the page-space box holding them. */
 export interface Mark {
@@ -83,7 +83,7 @@ export function boxesNear(a: Bounds, b: Bounds, reach: number): boolean {
  *  word is its letters, but an arrow laid beside a box was placed as one thing and stays
  *  one, and a marker's stroke is a mark over words rather than a word ({@link Style.marker}). */
 function runsTogether(shape: Shape): boolean {
-  return shape.type === "stroke" && !shape.style.marker;
+  return shape.type === 'stroke' && !shape.style.marker;
 }
 
 /** Whether `box` reaches into the room `mark` has to grow ({@link writingZone}). */
@@ -119,7 +119,7 @@ export function marks(scene: Scene): Mark[] {
       writing: seed.runs,
       tall: inkTallness(ink),
     };
-    for (let grew = seed.runs; grew; ) {
+    for (let grew = seed.runs; grew;) {
       grew = false;
       for (let i = pool.length - 1; i >= 0; i--) {
         const m = pool[i]!;

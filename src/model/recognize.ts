@@ -13,15 +13,15 @@
  * Every threshold is a fraction of the stroke's own length or box, never logical units:
  * a circle round a button and one round a window are the same drawing.
  */
-import { snapAngle } from "./matrix.ts";
-import type { Point } from "./shapes.ts";
+import { snapAngle } from './matrix.ts';
+import type { Point } from './shapes.ts';
 
 /**
  * What a stroke turned out to be. The two points are the shape's diagonal (`rect`,
  * `ellipse`) or its ends (`line`, `arrow`): the pair the drag tools are given.
  */
 export interface Recognized {
-  type: "line" | "arrow" | "rect" | "ellipse";
+  type: 'line' | 'arrow' | 'rect' | 'ellipse';
   a: Point;
   b: Point;
   /** Segments only: where the ink passes halfway along, when it bows. Absent for straight, as `SegmentGeometry.curve` says it. */
@@ -141,7 +141,6 @@ export function recognize(points: Point[]): Recognized | null {
   return closed ? asClosed(points) : asOpen(points);
 }
 
-
 /** How well one frame's box fits, both ways: the two mean errors and the box itself. */
 interface Fit {
   angle: number;
@@ -162,11 +161,8 @@ function asClosed(points: Point[]): Recognized | null {
   const upright = fitClosed(points, 0);
   if (!upright) return null;
   const tilted = bestTilt(points);
-  const better =
-    !!tilted &&
-    tilted.error * TILT_EDGE < upright.error &&
-    upright.error - tilted.error > TILT_GAIN;
-  const pick = better && tilted ? tilted : upright;
+  const better = !!tilted && tilted.error * TILT_EDGE < upright.error && upright.error - tilted.error > TILT_GAIN;
+  const pick = better ? tilted : upright;
   if (pick.error > CLOSED_ERROR) return null;
   const round = roundness(points, pick) >= ROUND_CORNER;
   // Only now to the grid: everything above was asked of the frame that fits. Fitting at
@@ -175,7 +171,7 @@ function asClosed(points: Point[]): Recognized | null {
   const angle = snapAngle(pick.angle);
   const half = { x: pick.box.w / 2, y: pick.box.h / 2 };
   return {
-    type: round ? "ellipse" : "rect",
+    type: round ? 'ellipse' : 'rect',
     a: { x: pick.center.x - half.x, y: pick.center.y - half.y },
     b: { x: pick.center.x + half.x, y: pick.center.y + half.y },
     ...(angle === 0 ? {} : { angle }),
@@ -190,8 +186,7 @@ function asClosed(points: Point[]): Recognized | null {
 function roundness(points: Point[], fit: Fit): number {
   const upright = bounds(points);
   const pivot = { x: upright.x + upright.w / 2, y: upright.y + upright.h / 2 };
-  const turned =
-    fit.angle === 0 ? points : points.map((p) => turnAbout(p, pivot, -fit.angle));
+  const turned = fit.angle === 0 ? points : points.map((p) => turnAbout(p, pivot, -fit.angle));
   const { box } = fit;
   const rx = box.w / 2;
   const ry = box.h / 2;
@@ -282,13 +277,12 @@ function fitClosed(points: Point[], angle: number): Fit | null {
   };
 }
 
-
 /** An open stroke: an arrow if it caps off, else the segment it draws, else nothing. */
 function asOpen(points: Point[]): Recognized | null {
   const arrow = asArrow(points);
   if (arrow) return arrow;
   const segment = asSegment(points);
-  return segment ? { type: "line", ...segment } : null;
+  return segment ? { type: 'line', ...segment } : null;
 }
 
 /**
@@ -349,7 +343,7 @@ function asArrow(points: Point[]): Recognized | null {
   tips.sort((one, two) => dist(first, points[two]!) - dist(first, points[one]!));
   for (const j of tips) {
     const shaft = asSegment(points.slice(0, j + 1));
-    if (shaft) return { type: "arrow", ...shaft };
+    if (shaft) return { type: 'arrow', ...shaft };
   }
   return null;
 }
@@ -398,7 +392,6 @@ function straight(points: Point[], path: number): boolean {
   for (const p of points) bow = Math.max(bow, offChord(a, b, p));
   return bow / chord <= LINE_BOW;
 }
-
 
 interface Box {
   x: number;

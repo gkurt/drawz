@@ -1,12 +1,8 @@
-// The controller's state, which every module under here works on.
-import { PointerHistory } from "../pointer/history.ts";
-import { plainPointer, type PointerStyle } from "../pointer/style.ts";
-import { Clock, type Stamp } from "../model/clock.ts";
-import type { FrameRect, ReferenceFrameFields } from "../model/frames.ts";
-import type { SweepEnd, TextRun } from "../model/highlight.ts";
-import type { Recognized } from "../model/recognize.ts";
-import type { Author, ThreadFields } from "../model/threads.ts";
-import { Scene } from "../model/scene.ts";
+import { Clock, type Stamp } from '#src/model/clock.ts';
+import type { FrameRect, ReferenceFrameFields } from '#src/model/frames.ts';
+import type { SweepEnd, TextRun } from '#src/model/highlight.ts';
+import type { Recognized } from '#src/model/recognize.ts';
+import { Scene } from '#src/model/scene.ts';
 import {
   type Bounds,
   DEFAULT_STYLE,
@@ -19,17 +15,21 @@ import {
   type ShapeType,
   type Style,
   type Transform,
-} from "../model/shapes.ts";
-import type { PictureRect } from "../render/geometry.ts";
-import type { ResizeGrip, SelectionControl } from "../render/live.ts";
-import type { TextRows } from "../render/text-range.ts";
-import type { StrokeProvisional } from "../sync/ops.ts";
-import type { ToolId } from "../tools/tools.ts";
-import type { CarveGesture } from "./carve.ts";
-import type { CopiedShape, CopiedStyle } from "./clipboard.ts";
-import { MARK_FITS } from "./ladder.ts";
-import type { AttachRung, ControllerHooks, Instrument } from "./types.ts";
-import type { SnapGuides } from "./snapping.ts";
+} from '#src/model/shapes.ts';
+import type { Author, ThreadFields } from '#src/model/threads.ts';
+// The controller's state, which every module under here works on.
+import { PointerHistory } from '#src/pointer/history.ts';
+import { plainPointer, type PointerStyle } from '#src/pointer/style.ts';
+import type { PictureRect } from '#src/render/geometry.ts';
+import type { ResizeGrip, SelectionControl } from '#src/render/live.ts';
+import type { TextRows } from '#src/render/text-range.ts';
+import type { StrokeProvisional } from '#src/sync/ops.ts';
+import type { ToolId } from '#src/tools/tools.ts';
+import type { CarveGesture } from './carve.ts';
+import type { CopiedShape, CopiedStyle } from './clipboard.ts';
+import { MARK_FITS } from './ladder.ts';
+import type { SnapGuides } from './snapping.ts';
+import type { AttachRung, ControllerHooks, Instrument } from './types.ts';
 
 /**
  * Where the pen has been standing still: the sample the pause began on. The ink after
@@ -165,7 +165,7 @@ export type FieldPatch = ShapePatch | FramePatch | ThreadPatch;
 
 /** A shape's part of an undoable action ({@link FieldPatch}). */
 export interface ShapePatch {
-  kind?: "shape";
+  kind?: 'shape';
   id: string;
   prev: ShapeFields;
   next: ShapeFields;
@@ -178,7 +178,7 @@ export interface ShapePatch {
 /** A reference frame's part of an undoable action: re-parenting a group is the user's
  *  edit, where a frame's pose following its window is not. */
 export interface FramePatch {
-  kind: "frame";
+  kind: 'frame';
   id: string;
   prev: ReferenceFrameFields;
   next: ReferenceFrameFields;
@@ -189,7 +189,7 @@ export interface FramePatch {
  *  its pin. What is said in it is not undone: a message is written, edited and deleted on
  *  its own, as in a chat. */
 export interface ThreadPatch {
-  kind: "thread";
+  kind: 'thread';
   id: string;
   prev: ThreadFields;
   next: ThreadFields;
@@ -251,7 +251,7 @@ export interface ReadEnd {
 /** In-flight Select-tool gesture. A `move` drags every selected shape; `resize`/`rotate`
  *  act on a single shape. Previewed locally each move; committed as one undo entry on release. */
 export interface XformDrag {
-  mode: "move" | "resize" | "rotate";
+  mode: 'move' | 'resize' | 'rotate';
   /** Every selected shape for a move, the one grabbed shape for a resize/rotate. */
   ids: string[];
   /** Page-space transform at grab, per id: the space the gesture math and preview run in. */
@@ -280,7 +280,7 @@ export interface XformDrag {
   /** Which corner or side was grabbed (resize): the control the frame draws as held. */
   grip?: ResizeGrip;
   /** The one axis a side grip scales along; a corner scales both. */
-  axis?: "x" | "y";
+  axis?: 'x' | 'y';
   /** The point opposite the grabbed one, in local space (resize): what a plain resize holds still. */
   oppLocal?: Point;
   /** That corner in page space at grab, the point the resize keeps pinned. */
@@ -344,7 +344,7 @@ export interface PivotDrag {
  *  arrow's bend, a callout's tail, a magnifier's size knobs, or a corner's rounding knobs. */
 /** What a span drag pulls: an arrow's end or bend, a callout's tail, a magnifier's detail or
  *  lens moved (`a`, `b`) or sized (`detail`, `lens`), or one of a corner's rounding knobs. */
-export type SpanPart = "a" | "b" | "bend" | "tail" | "detail" | "lens" | "round-a" | "round-b";
+export type SpanPart = 'a' | 'b' | 'bend' | 'tail' | 'detail' | 'lens' | 'round-a' | 'round-b';
 
 /** In-flight span drag: one of a selected arrow's handles being pulled. Its own gesture,
  *  not an {@link XformDrag}, because it rewrites `geometry`, not `transform`. */
@@ -394,7 +394,7 @@ export interface CropPlacement {
  *  slid under it (`pan`). Committed as one undo entry on release. */
 export interface CropDrag {
   id: string;
-  grip: ResizeGrip | "pan";
+  grip: ResizeGrip | 'pan';
   /** Where it was taken hold of, and whether the pointer has travelled far enough to mean it. */
   grab: Point;
   moved: boolean;
@@ -682,7 +682,7 @@ export function createState(hooks: ControllerHooks): ControllerState {
       },
     },
     clock: new Clock(hooks.author),
-    tool: "brush",
+    tool: 'brush',
     palette: { ...DEFAULT_STYLE },
     seq: 0,
     frameSeq: 0,
@@ -735,7 +735,7 @@ export function createState(hooks: ControllerHooks): ControllerState {
     groupFrame: null,
     lastFoldEntry: null,
     lastFoldAt: 0,
-    lastFoldKey: "",
+    lastFoldKey: '',
     eraseGesture: null,
     erasedCounterNs: [],
     carve: null,
@@ -756,7 +756,7 @@ export function createState(hooks: ControllerHooks): ControllerState {
     attachAt: null,
     attachLeftAt: null,
     heldLadder: null,
-    instrument: "mouse",
+    instrument: 'mouse',
     viewScale: 1,
     attachStepAt: null,
     penAt: null,

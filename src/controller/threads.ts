@@ -6,25 +6,25 @@
  * moved, sized, attached and deleted the way every node is, and undone with it. What is said
  * in a thread is a chat's (written, edited and deleted on its own, never by Undo).
  */
-import { compareStamp, type Stamp } from "../model/clock.ts";
-import type { SceneDocument } from "../model/document.ts";
-import { ANCHOR_INHERITANCE, GROUP_INHERITANCE, toFrameLocal } from "../model/frames.ts";
-import { translation } from "../model/matrix.ts";
-import type { NoteGeometry, Point, Shape } from "../model/shapes.ts";
+import { compareStamp, type Stamp } from '#src/model/clock.ts';
+import type { SceneDocument } from '#src/model/document.ts';
+import { ANCHOR_INHERITANCE, GROUP_INHERITANCE, toFrameLocal } from '#src/model/frames.ts';
+import { translation } from '#src/model/matrix.ts';
+import type { NoteGeometry, Point, Shape } from '#src/model/shapes.ts';
 import {
-  hasContent,
-  mintId,
   type Author,
+  hasContent,
   type MessageFields,
   type MessagePart,
+  mintId,
   type ThreadArea,
   type ThreadFields,
-} from "../model/threads.ts";
-import type { OpBatch, PutOp } from "../sync/ops.ts";
-import { frameAsShown } from "./attach.ts";
-import { commit, deletePut, nextId, nextZ, putOf } from "./commit.ts";
-import { record } from "./history.ts";
-import type { ControllerState } from "./state.ts";
+} from '#src/model/threads.ts';
+import type { OpBatch, PutOp } from '#src/sync/ops.ts';
+import { frameAsShown } from './attach.ts';
+import { commit, deletePut, nextId, nextZ, putOf } from './commit.ts';
+import { record } from './history.ts';
+import type { ControllerState } from './state.ts';
 
 /** What a thread is started with. */
 export interface NewThread {
@@ -66,14 +66,14 @@ export function markedOut(start: Point, cur: Point, slop: number): ThreadArea | 
  *  the message would say nothing. */
 export function addThread(ctl: ControllerState, input: NewThread): { thread: string; message: string } | null {
   if (!hasContent(input.parts)) return null;
-  const thread = input.threadId ?? mintId("t");
-  const message = input.messageId ?? mintId("m");
+  const thread = input.threadId ?? mintId('t');
+  const message = input.messageId ?? mintId('m');
   const created = now();
   const note = input.at ? noteShape(ctl, thread, input.at, input.area ?? null, input.frame ?? null) : null;
   ctl.redoStack = [];
   commit(ctl, [
     {
-      kind: "thread",
+      kind: 'thread',
       id: thread,
       stamp: ctl.clock.tick(),
       fields: { author: input.author, created, resolved: false, deleted: false },
@@ -90,7 +90,7 @@ export function addThread(ctl: ControllerState, input: NewThread): { thread: str
     ...(note ? [putOf(ctl, note, false)] : []),
   ]);
   record(ctl, [
-    { kind: "thread", id: thread, prev: { deleted: true }, next: { deleted: false } },
+    { kind: 'thread', id: thread, prev: { deleted: true }, next: { deleted: false } },
     ...(note ? [{ id: note.id, prev: { deleted: true }, next: { deleted: false } }] : []),
   ]);
   return { thread, message };
@@ -100,20 +100,12 @@ export function addThread(ctl: ControllerState, input: NewThread): { thread: str
  * A thread's note: the point its pin stands on, or the area. On a frame, it is kept in the frame's space the way an attached counter is, so it
  * follows the window it was put on.
  */
-function noteShape(
-  ctl: ControllerState,
-  thread: string,
-  at: Point,
-  area: ThreadArea | null,
-  frame: string | null,
-): Shape {
-  const geometry: NoteGeometry = area
-    ? { w: area.w, h: area.h, thread, area: true }
-    : { w: 0, h: 0, thread, area: false };
+function noteShape(ctl: ControllerState, thread: string, at: Point, area: ThreadArea | null, frame: string | null): Shape {
+  const geometry: NoteGeometry = area ? { w: area.w, h: area.h, thread, area: true } : { w: 0, h: 0, thread, area: false };
   const transform = area ? translation(area.x, area.y) : translation(at.x, at.y);
   const shape: Shape = {
     id: nextId(ctl),
-    type: "note",
+    type: 'note',
     transform,
     geometry,
     style: { ...ctl.palette },
@@ -135,7 +127,7 @@ function noteShape(
 export function reply(ctl: ControllerState, threadId: string, input: NewReply): string | null {
   if (!hasContent(input.parts) || !ctl.scene.getThread(threadId)) return null;
   const replyTo = input.replyTo && ctl.scene.messageFields(input.replyTo)?.thread === threadId ? input.replyTo : null;
-  const id = input.messageId ?? mintId("m");
+  const id = input.messageId ?? mintId('m');
   commit(ctl, [
     messagePut(ctl, id, {
       thread: threadId,
@@ -194,7 +186,7 @@ export function retitleThread(ctl: ControllerState, id: string, title: string): 
   if (!fields || fields.deleted) return false;
   const next = title.trim() || null;
   if ((fields.title ?? null) === next) return false;
-  commit(ctl, [{ kind: "thread", id, stamp: ctl.clock.tick(), fields: { title: next } }]);
+  commit(ctl, [{ kind: 'thread', id, stamp: ctl.clock.tick(), fields: { title: next } }]);
   return true;
 }
 
@@ -202,20 +194,22 @@ export function retitleThread(ctl: ControllerState, id: string, title: string): 
  *  deleted takes its note with it. */
 function patchThreads(ctl: ControllerState, ids: string[], next: ThreadFields): boolean {
   const batch: OpBatch = [];
-  const patches: ({ kind: "thread"; id: string; prev: ThreadFields; next: ThreadFields } | {
-    id: string;
-    prev: { deleted: boolean };
-    next: { deleted: boolean };
-  })[] = [];
+  const patches: (
+    | { kind: 'thread'; id: string; prev: ThreadFields; next: ThreadFields }
+    | {
+        id: string;
+        prev: { deleted: boolean };
+        next: { deleted: boolean };
+      }
+  )[] = [];
   for (const id of ids) {
     const fields = ctl.scene.threadFields(id);
     if (!fields || fields.deleted) continue;
     const prev: ThreadFields = {};
-    for (const key of Object.keys(next) as (keyof ThreadFields)[]) {
-      (prev as Record<string, unknown>)[key] = fields[key] ?? defaultOf(key);
-    }
-    batch.push({ kind: "thread", id, stamp: ctl.clock.tick(), fields: next });
-    patches.push({ kind: "thread", id, prev, next });
+    for (const key of Object.keys(next) as (keyof ThreadFields)[]) (prev as Record<string, unknown>)[key] = fields[key] ?? defaultOf(key);
+
+    batch.push({ kind: 'thread', id, stamp: ctl.clock.tick(), fields: next });
+    patches.push({ kind: 'thread', id, prev, next });
     const note = next.deleted ? ctl.scene.noteOf(id) : null;
     if (note) {
       batch.push(deletePut(ctl, note.id, true));
@@ -231,16 +225,19 @@ function patchThreads(ctl: ControllerState, ids: string[], next: ThreadFields): 
 
 function defaultOf(key: keyof ThreadFields): unknown {
   switch (key) {
-    case "resolved":
-    case "deleted":
+    case 'resolved':
+    case 'deleted':
       return false;
+    case 'title':
+    case 'author':
+    case 'created':
     default:
       return null;
   }
 }
 
 function messagePut(ctl: ControllerState, id: string, fields: MessageFields): PutOp {
-  return { kind: "message", id, stamp: ctl.clock.tick(), fields };
+  return { kind: 'message', id, stamp: ctl.clock.tick(), fields };
 }
 
 /**
@@ -253,27 +250,24 @@ export function loadThreadOps(ctl: ControllerState, doc: SceneDocument): OpBatch
   const kept = new Set<string>();
   for (const record of inCreationOrder(doc.threads ?? [])) {
     kept.add(record.id);
-    batch.push({ kind: "thread", id: record.id, stamp: ctl.clock.tick(), fields: { resolved: false, deleted: false, ...record.fields } });
+    batch.push({ kind: 'thread', id: record.id, stamp: ctl.clock.tick(), fields: { resolved: false, deleted: false, ...record.fields } });
   }
   for (const record of inCreationOrder(doc.messages ?? [])) {
     batch.push({
-      kind: "message",
+      kind: 'message',
       id: record.id,
       stamp: ctl.clock.tick(),
       fields: { replyTo: null, edited: null, deleted: false, ...record.fields },
     });
   }
-  for (const thread of ctl.scene.threads()) {
-    if (!kept.has(thread.id)) {
-      batch.push({ kind: "thread", id: thread.id, stamp: ctl.clock.tick(), fields: { deleted: true } });
-    }
-  }
+  for (const thread of ctl.scene.threads())
+    if (!kept.has(thread.id)) batch.push({ kind: 'thread', id: thread.id, stamp: ctl.clock.tick(), fields: { deleted: true } });
   return batch;
 }
 
 /** Records oldest first by the stamp `created` was written with, so fresh stamps handed out
  *  in this order keep the thread's order ({@link liveThreads} sorts by them). */
 function inCreationOrder<R extends { id: string; stamps: { created?: Stamp } }>(records: R[]): R[] {
-  const never: Stamp = { c: Number.MAX_SAFE_INTEGER, a: "" };
+  const never: Stamp = { c: Number.MAX_SAFE_INTEGER, a: '' };
   return [...records].sort((p, q) => compareStamp(p.stamps.created ?? never, q.stamps.created ?? never));
 }

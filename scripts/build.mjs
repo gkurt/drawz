@@ -11,51 +11,48 @@
 // version `wasm/Cargo.toml` pins:
 //   cargo install wasm-bindgen-cli --version 0.2.121
 // `WASM_BINDGEN` names the CLI when the one on PATH is another version.
-import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** This package's own module: every pointer the page does not paint is the plain dot. */
-export const OWN_CRATE = join(root, "wasm");
-export const OWN_DIST = join(root, "dist");
-const PINNED = "0.2.121";
+export const OWN_CRATE = join(root, 'wasm');
+export const OWN_DIST = join(root, 'dist');
+const PINNED = '0.2.121';
 /** The name every module is bound under, whichever crate it was built from, which is what
  *  `web/index.ts` imports. */
-const OUT_NAME = "drawzee_web";
+const OUT_NAME = 'drawzee_web';
 
 /** Windows refuses a command line past 32K characters, and `web-sys` with this crate's
  *  features is one. Cargo passes rustc an argument file when the line is too long; a
  *  `RUSTC_WRAPPER` (CI's sccache) spawns rustc itself with the whole line and fails with
  *  "The filename or extension is too long". So no wrapper here, on Windows. */
-const env =
-  process.platform === "win32" ? { ...process.env, RUSTC_WRAPPER: "" } : process.env;
+const env = process.platform === 'win32' ? { ...process.env, RUSTC_WRAPPER: '' } : process.env;
 
 function run(cmd, args, cwd) {
   return new Promise((done, fail) => {
-    const child = spawn(cmd, args, { stdio: "inherit", cwd, env });
-    child.on("error", fail);
-    child.on("exit", (code) => (code === 0 ? done() : fail(new Error(`${cmd} exited with ${code}`))));
+    const child = spawn(cmd, args, { stdio: 'inherit', cwd, env });
+    child.on('error', fail);
+    child.on('exit', (code) => (code === 0 ? done() : fail(new Error(`${cmd} exited with ${code}`))));
   });
 }
 
 function bindgen() {
-  const found = [process.env.WASM_BINDGEN, "wasm-bindgen", join(homedir(), ".cargo", "bin", "wasm-bindgen")]
-    .filter(Boolean)
-    .find((cli) => {
-      try {
-        return execFileSync(cli, ["--version"], { encoding: "utf8" }).trim().endsWith(PINNED);
-      } catch {
-        return false;
-      }
-    });
+  const found = [process.env.WASM_BINDGEN, 'wasm-bindgen', join(homedir(), '.cargo', 'bin', 'wasm-bindgen')].filter(Boolean).find((cli) => {
+    try {
+      return execFileSync(cli, ['--version'], { encoding: 'utf8' }).trim().endsWith(PINNED);
+    } catch {
+      return false;
+    }
+  });
   if (!found) {
     throw new Error(
       `drawzee: wasm-bindgen ${PINNED} not found. Install it with\n` +
         `  cargo install wasm-bindgen-cli --version ${PINNED}\n` +
-        "or name one with WASM_BINDGEN.",
+        'or name one with WASM_BINDGEN.',
     );
   }
   return found;
@@ -63,9 +60,9 @@ function bindgen() {
 
 /** The file cargo names a crate's module after: its package name, as an identifier. */
 function artifactOf(crate) {
-  const name = /^name\s*=\s*"([^"]+)"/m.exec(readFileSync(join(crate, "Cargo.toml"), "utf8"))?.[1];
+  const name = /^name\s*=\s*"([^"]+)"/m.exec(readFileSync(join(crate, 'Cargo.toml'), 'utf8'))?.[1];
   if (!name) throw new Error(`drawzee: no package name in ${crate}/Cargo.toml`);
-  return `${name.replaceAll("-", "_")}.wasm`;
+  return `${name.replaceAll('-', '_')}.wasm`;
 }
 
 /**
@@ -75,38 +72,42 @@ function artifactOf(crate) {
 export async function build({ dev = false, crate = OWN_CRATE, dist = OWN_DIST } = {}) {
   crate = resolve(crate);
   dist = resolve(dist);
-  const profile = dev ? "web-dev" : "release";
-  await run("cargo", ["build", "--profile", profile, "--target", "wasm32-unknown-unknown"], crate);
-  const target = process.env.CARGO_TARGET_DIR || join(crate, "target");
-  const built = join(target, "wasm32-unknown-unknown", profile, artifactOf(crate));
+  const profile = dev ? 'web-dev' : 'release';
+  await run('cargo', ['build', '--profile', profile, '--target', 'wasm32-unknown-unknown'], crate);
+  const target = process.env.CARGO_TARGET_DIR || join(crate, 'target');
+  const built = join(target, 'wasm32-unknown-unknown', profile, artifactOf(crate));
   /** What was bound last: the module's profile and when cargo wrote it. */
-  const stamp = join(dist, ".built");
+  const stamp = join(dist, '.built');
   const now = `${profile}:${statSync(built).mtimeMs}`;
-  if (existsSync(stamp) && readFileSync(stamp, "utf8") === now) return false;
+  if (existsSync(stamp) && readFileSync(stamp, 'utf8') === now) return false;
   mkdirSync(dist, { recursive: true });
-  await run(bindgen(), [built, "--out-dir", dist, "--out-name", OUT_NAME, "--target", "web"], crate);
+  await run(bindgen(), [built, '--out-dir', dist, '--out-name', OUT_NAME, '--target', 'web'], crate);
   if (!dev) {
     const bound = join(dist, `${OUT_NAME}_bg.wasm`);
     // The features are the ones rustc's wasm32 target emits by default.
-    await run("wasm-opt", [
-      "-Oz",
-      "--enable-bulk-memory",
-      "--enable-nontrapping-float-to-int",
-      "--enable-sign-ext",
-      "--enable-mutable-globals",
-      "--enable-reference-types",
-      "--enable-multivalue",
-      bound,
-      "-o",
-      bound,
-    ], crate).catch(() => console.warn("drawzee: no wasm-opt, so the module ships unoptimised (brew install binaryen)"));
+    await run(
+      'wasm-opt',
+      [
+        '-Oz',
+        '--enable-bulk-memory',
+        '--enable-nontrapping-float-to-int',
+        '--enable-sign-ext',
+        '--enable-mutable-globals',
+        '--enable-reference-types',
+        '--enable-multivalue',
+        bound,
+        '-o',
+        bound,
+      ],
+      crate,
+    ).catch(() => console.warn('drawzee: no wasm-opt, so the module ships unoptimised (brew install binaryen)'));
   }
   writeFileSync(stamp, now);
   return true;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  build({ dev: process.argv.includes("--dev") }).catch((err) => {
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  build({ dev: process.argv.includes('--dev') }).catch((err) => {
     console.error(err.message);
     process.exit(1);
   });

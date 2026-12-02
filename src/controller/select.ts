@@ -1,27 +1,24 @@
-import { isEndpointAnchored } from "../model/frames.ts";
-import { grabsSelection, picksUp } from "../tools/tools.ts";
-import { equals as transformsEqual, translation } from "../model/matrix.ts";
+import { isEndpointAnchored } from '#src/model/frames.ts';
+import { equals as transformsEqual, translation } from '#src/model/matrix.ts';
 import {
+  backgroundOf,
+  defaultTail,
   type Geometry,
+  lensHalf,
+  mosaicOf,
   type MosaicStyle,
   type NoteGeometry,
+  plateOf,
   type Point,
   type SegmentGeometry,
   type Shape,
   type Style,
   type TextGeometry,
   type Transform,
-  backgroundOf,
-  defaultTail,
-  lensHalf,
-  mosaicOf,
-  plateOf,
   zoomOf,
-} from "../model/shapes.ts";
-import { fontSizeOf } from "../render/measure.ts";
+} from '#src/model/shapes.ts';
 import {
   applyTransform,
-  pinHit,
   controlScale,
   curveVia,
   hitTest,
@@ -31,36 +28,25 @@ import {
   pagePivot,
   pagePoints,
   pageSegment,
+  pinHit,
   pointInQuad,
-} from "../render/geometry.ts";
-import type {
-  DetailGrip,
-  InnerFrame,
-  SegmentEnds,
-  Selection,
-  SelectionControl,
-  SpinRing,
-} from "../render/live.ts";
-import { ROUND_RUN, fitsRound, isCurved, lensScale, roundBox, roundHandle, roundKnobs, roundLine } from "./corners.ts";
-import type { PutOp } from "../sync/ops.ts";
-import { markLevels, markOf } from "./cluster.ts";
-import { commit } from "./commit.ts";
-import { erase, record, recordOrFold } from "./history.ts";
-import { TEXT_SIZE_FACTOR, refitText } from "./place.ts";
-import { beginPivotDrag, finishPivotDrag, groupPivotLocal } from "./pivot.ts";
-import { setTool } from "./pointer.ts";
-import { beginSpanDrag, finishSpanDrag } from "./span.ts";
-import { beginCrop, canCrop, cropControlAt, cropFrame, endCrop } from "./crop.ts";
-import { type ControllerState, type Fade, type FieldPatch, type Marquee, controlGrowth } from "./state.ts";
-import {
-  beginGroupResize,
-  beginGroupRotate,
-  beginMove,
-  beginResize,
-  beginRotate,
-  emitTransformPreview,
-} from "./transform.ts";
-import type { FieldSummary, SelectionStyle } from "./types.ts";
+} from '#src/render/geometry.ts';
+import type { DetailGrip, InnerFrame, SegmentEnds, Selection, SelectionControl, SpinRing } from '#src/render/live.ts';
+import { fontSizeOf } from '#src/render/measure.ts';
+import type { PutOp } from '#src/sync/ops.ts';
+import { grabsSelection, picksUp } from '#src/tools/tools.ts';
+import { markLevels, markOf } from './cluster.ts';
+import { commit } from './commit.ts';
+import { fitsRound, isCurved, lensScale, ROUND_RUN, roundBox, roundHandle, roundKnobs, roundLine } from './corners.ts';
+import { beginCrop, canCrop, cropControlAt, cropFrame, endCrop } from './crop.ts';
+import { erase, record, recordOrFold } from './history.ts';
+import { beginPivotDrag, finishPivotDrag, groupPivotLocal } from './pivot.ts';
+import { refitText, TEXT_SIZE_FACTOR } from './place.ts';
+import { setTool } from './pointer.ts';
+import { beginSpanDrag, finishSpanDrag } from './span.ts';
+import { controlGrowth, type ControllerState, type Fade, type FieldPatch, type Marquee } from './state.ts';
+import { beginGroupResize, beginGroupRotate, beginMove, beginResize, beginRotate, emitTransformPreview } from './transform.ts';
+import type { FieldSummary, SelectionStyle } from './types.ts';
 
 /** Select-tool hit tolerance (logical). */
 const SELECT_TOL = 6;
@@ -77,7 +63,7 @@ const HAND_HANDLE_TOL = 15;
 /** How far a press may be from a frame control and still be that control's, for the hand
  *  in flight. */
 export function handleTol(ctl: ControllerState): number {
-  return (ctl.instrument === "mouse" ? HANDLE_TOL : HAND_HANDLE_TOL) * controlGrowth(ctl);
+  return (ctl.instrument === 'mouse' ? HANDLE_TOL : HAND_HANDLE_TOL) * controlGrowth(ctl);
 }
 
 /** How far the rotation ring stands outside the farthest corner (logical). */
@@ -161,15 +147,15 @@ function nearestCorner(p: Point, corners: Point[], tol: number): number {
 }
 
 /** An arrow's handles: its ends and its bend. */
-type ArrowHandle = "a" | "b" | "bend";
+type ArrowHandle = 'a' | 'b' | 'bend';
 
 /** Which of a selected arrow's handles the pointer grabbed, or null. An end pinned by an
  *  anchor has no handle. */
 export function grabbedHandle(p: Point, ends: SegmentEnds, tol: number = HANDLE_TOL): ArrowHandle | null {
   const reach: [ArrowHandle, number][] = [
-    ["a", ends.a ? Math.hypot(p.x - ends.span[0].x, p.y - ends.span[0].y) : Infinity],
-    ["b", ends.b ? Math.hypot(p.x - ends.span[1].x, p.y - ends.span[1].y) : Infinity],
-    ["bend", ends.bend ? Math.hypot(p.x - ends.bend.x, p.y - ends.bend.y) : Infinity],
+    ['a', ends.a ? Math.hypot(p.x - ends.span[0].x, p.y - ends.span[0].y) : Infinity],
+    ['b', ends.b ? Math.hypot(p.x - ends.span[1].x, p.y - ends.span[1].y) : Infinity],
+    ['bend', ends.bend ? Math.hypot(p.x - ends.bend.x, p.y - ends.bend.y) : Infinity],
   ];
   let best: ArrowHandle | null = null;
   let bestD = tol;
@@ -199,14 +185,8 @@ function spanNormal(a: Point, b: Point): Point {
  * paint a frame nobody can touch.
  */
 export function deselect(ctl: ControllerState): void {
-  const held =
-    ctl.selectedIds.length > 0 ||
-    ctl.xform ||
-    ctl.spanDrag ||
-    ctl.pivotDrag ||
-    ctl.marquee ||
-    ctl.cropId;
-  if (!held) return;
+  const held = ctl.selectedIds.length > 0 || ctl.xform !== null || ctl.spanDrag !== null || ctl.pivotDrag !== null || ctl.marquee !== null;
+  if (!held && !ctl.cropId) return;
   // A ladder about the held ink goes without applying: this is the selection ending.
   if (ctl.attach?.selection) {
     ctl.attach = null;
@@ -267,7 +247,7 @@ export function selectAll(ctl: ControllerState): boolean {
   // Taking hold of everything is a prelude to doing something to it, so it reaches for
   // the tool that can: the frame is otherwise an outline with nothing on it, and with an
   // empty hand it would not be painted at all.
-  if (ctl.tool !== "select") setTool(ctl, "select");
+  if (ctl.tool !== 'select') setTool(ctl, 'select');
   setSelection(ctl, ids);
   // Holding everything opens no note's thread, even where a note is everything.
   ctl.openNote = null;
@@ -304,10 +284,7 @@ export function selectedShapes(ctl: ControllerState): Shape[] {
  * orphan census, this author's own ops coming back round the sync path) leaves it alone.
  * Changing the selection is the other way out, and {@link setSelection} owns that.
  */
-export function groupFrameOf(
-  ctl: ControllerState,
-  shapes: Shape[],
-): { w: number; h: number; transform: Transform } {
+export function groupFrameOf(ctl: ControllerState, shapes: Shape[]): { w: number; h: number; transform: Transform } {
   if (ctl.groupFrame && standsOn(ctl.groupFrame.poses, shapes)) return ctl.groupFrame;
   let minX = Infinity;
   let minY = Infinity;
@@ -363,41 +340,46 @@ export function selectionStyle(ctl: ControllerState): SelectionStyle | null {
     value: vals[0]!,
     mixed: vals.some((v) => v !== vals[0]),
   });
-  const mosaics = shapes.filter((s) => s.type === "mosaic").map((s) => mosaicOf(s.style));
+  const mosaics = shapes.filter((s) => s.type === 'mosaic').map((s) => mosaicOf(s.style));
   return {
     color: summarize(shapes.map((s) => s.style.color)),
     background: summarize(shapes.map((s) => backgroundOf(s.style))),
     size: summarize(shapes.map((s) => styleSizeOf(s))),
     // Per option, never over the non-mosaics: `mosaicOf`'s fallback reads any shape's
     // `size` and would report a disagreement with a pen stroke that has no opinion.
-    mosaic: mosaics.length
-      ? {
-          effect: summarize(mosaics.map((m) => m.effect)),
-          strength: summarize(mosaics.map((m) => m.strength)),
-          scrim: summarize(mosaics.map((m) => m.scrim ?? 0)),
-        }
-      : null,
+    mosaic:
+      mosaics.length > 0
+        ? {
+            effect: summarize(mosaics.map((m) => m.effect)),
+            strength: summarize(mosaics.map((m) => m.strength)),
+            scrim: summarize(mosaics.map((m) => m.scrim ?? 0)),
+          }
+        : null,
     mosaicOnly: mosaics.length === shapes.length,
   };
 }
 
 /** The size the inspector edits for a shape: a text node's font size, else the stroke width. */
 export function styleSizeOf(shape: Shape): number {
-  if (shape.type === "text" && shape.style.fontSize) {
-    return Math.round(shape.style.fontSize / TEXT_SIZE_FACTOR);
-  }
+  const fontSize = shape.style.fontSize;
+  if (shape.type === 'text' && fontSize !== undefined && fontSize !== 0 && !Number.isNaN(fontSize))
+    return Math.round(fontSize / TEXT_SIZE_FACTOR);
+
   return shape.style.size;
 }
 
 /** Restyle the selection as one undoable action, the palette inspector's edit path. A
  *  text node's `fontSize` tracks the size; mosaic options reach mosaics only. Leaves the
  *  global palette untouched. */
-export function styleSelection(ctl: ControllerState, patch: {
-  color?: string;
-  background?: string;
-  size?: number;
-  mosaic?: Partial<MosaicStyle>;
-}): void {
+export function styleSelection(
+  ctl: ControllerState,
+  patch: {
+    color?: string;
+    background?: string;
+    size?: number;
+    mosaic?: Partial<MosaicStyle>;
+  },
+): void {
   const ops: PutOp[] = [];
   const undo: FieldPatch[] = [];
   for (const id of getSelectedIds(ctl)) {
@@ -410,16 +392,15 @@ export function styleSelection(ctl: ControllerState, patch: {
     let geometry: Geometry | null = null;
     if (patch.size !== undefined) {
       next.size = patch.size;
-      if (shape.type === "text") {
+      if (shape.type === 'text') {
         next.fontSize = patch.size * TEXT_SIZE_FACTOR;
         // The box is the text's, so a font size that moves takes the box with it.
         geometry = refitText({ ...shape, style: next });
       }
     }
     // Only a mosaic has an effect; elsewhere the field would ride along unread forever.
-    if (patch.mosaic && shape.type === "mosaic") {
-      next.mosaic = { ...mosaicOf(prev), ...patch.mosaic };
-    }
+    if (patch.mosaic && shape.type === 'mosaic') next.mosaic = { ...mosaicOf(prev), ...patch.mosaic };
+
     const fields = geometry ? { style: next, geometry } : { style: next };
     ops.push({ id, stamp: ctl.clock.tick(), fields });
     undo.push({
@@ -432,7 +413,7 @@ export function styleSelection(ctl: ControllerState, patch: {
   ctl.redoStack = [];
   commit(ctl, ops);
   // A continuous drag of the slider is one action to take back.
-  recordOrFold(ctl, undo, `style:${getSelectedIds(ctl).join(",")}`);
+  recordOrFold(ctl, undo, `style:${getSelectedIds(ctl).join(',')}`);
 }
 
 /** The marquee's normalized page-space rectangle. */
@@ -461,13 +442,13 @@ export function selectionForRender(ctl: ControllerState): Selection | null {
   const shapes = framedShapes(ctl);
   // Pins held alone wear no frame: a pin is a marker the size of a fingertip, and the
   // surface rings it as held ({@link heldPins}).
-  if (shapes.length === 0 || shapes.every(isPin)) return null;
+  if (shapes.every(isPin)) return null;
   return frameFor(ctl, shapes);
 }
 
 /** Whether a shape is a note on a point: a pin and nothing else, which no box goes round. */
 export function isPin(shape: Shape): boolean {
-  return shape.type === "note" && !(shape.geometry as NoteGeometry).area;
+  return shape.type === 'note' && !(shape.geometry as NoteGeometry).area;
 }
 
 /** The held pins' boxes when only pins are held: what the selection's bar stands beside in
@@ -497,16 +478,14 @@ export function frameFor(ctl: ControllerState, shapes: Shape[]): Selection {
     // Picking the pivot opens the arc out into the whole ring, and picking it again
     // closes it back down; a pointer merely resting on the arc shows the rest of the
     // circle without making it grabbable — what is on offer is still the arc.
-    spin: base.spin
-      ? { ...base.spin, full: ctl.pivotArmed, reveal: fadeAt(ctl.ring, now) }
-      : null,
+    spin: base.spin ? { ...base.spin, full: ctl.pivotArmed, reveal: fadeAt(ctl.ring, now) } : null,
     grown: grownNow(ctl, now),
     // A dot in the middle of every selection sits on what the press is aimed at.
-    pivotGrab: base.pivotGrab && (ctl.pivotShown || ctl.pivotArmed || hot === "rotate" || hot === "pivot"),
+    pivotGrab: base.pivotGrab && (ctl.pivotShown || ctl.pivotArmed || hot === 'rotate' || hot === 'pivot'),
     // Only a gesture that turns or scales pins a point; a move pins nothing.
     pinned: ctl.xform?.pivotAt ?? null,
   };
-  if (ctl.tool === "select") return ctl.hooks.selectionBar ? { ...frame, del: null } : frame;
+  if (ctl.tool === 'select') return ctl.hooks.selectionBar ? { ...frame, del: null } : frame;
   if (!grabsSelection(ctl.tool)) {
     return {
       ...frame,
@@ -541,12 +520,12 @@ export function frameFor(ctl: ControllerState, shapes: Shape[]): Selection {
 export function syncFades(ctl: ControllerState): void {
   const now = performance.now();
   const hot = draggedControl(ctl) ?? ctl.hotControl;
-  ctl.ring = aimed(ctl.ring, ctl.pivotArmed || hot === "rotate", now);
+  ctl.ring = aimed(ctl.ring, ctl.pivotArmed || hot === 'rotate', now);
   // A corner's rounding knobs show while the pointer is over what they round; a hand that
   // does not hover has no other way to find them. Nothing selected, nothing to show.
-  const rounding = ctl.spanDrag?.part === "round-a" || ctl.spanDrag?.part === "round-b";
+  const rounding = ctl.spanDrag?.part === 'round-a' || ctl.spanDrag?.part === 'round-b';
   const one = ctl.selectedIds.length === 1;
-  ctl.rounding = aimed(ctl.rounding, rounding || (one && (ctl.instrument !== "mouse" || ctl.overSelection)), now);
+  ctl.rounding = aimed(ctl.rounding, rounding || (one && (ctl.instrument !== 'mouse' || ctl.overSelection)), now);
   for (const [control, f] of ctl.grown) {
     const next = aimed(f, control === hot, now);
     // Dropped once it is all the way back down: an absent control is one at rest.
@@ -557,10 +536,7 @@ export function syncFades(ctl: ControllerState): void {
 }
 
 /** Where each control's growth stands, for the frame being painted. */
-export function grownNow(
-  ctl: ControllerState,
-  now: number,
-): Partial<Record<SelectionControl, number>> {
+export function grownNow(ctl: ControllerState, now: number): Partial<Record<SelectionControl, number>> {
   const out: Partial<Record<SelectionControl, number>> = {};
   for (const [control, f] of ctl.grown) out[control] = fadeAt(f, now);
   return out;
@@ -594,13 +570,13 @@ export function fadesRunning(ctl: ControllerState, now: number): boolean {
 /** The control the in-flight gesture is dragging, or null. A move grabs the body, which is
  *  no control. */
 export function draggedControl(ctl: ControllerState): SelectionControl | null {
-  if (ctl.cropDrag) return ctl.cropDrag.grip === "pan" ? null : ctl.cropDrag.grip;
+  if (ctl.cropDrag) return ctl.cropDrag.grip === 'pan' ? null : ctl.cropDrag.grip;
   if (ctl.spanDrag) return ctl.spanDrag.grip;
-  if (ctl.pivotDrag) return "pivot";
+  if (ctl.pivotDrag) return 'pivot';
   const drag = ctl.xform;
   if (!drag) return null;
-  if (drag.mode === "rotate") return "rotate";
-  if (drag.mode === "resize" && drag.grip) return drag.grip;
+  if (drag.mode === 'rotate') return 'rotate';
+  if (drag.mode === 'resize' && drag.grip) return drag.grip;
   return null;
 }
 
@@ -609,15 +585,10 @@ export function draggedControl(ctl: ControllerState): SelectionControl | null {
  * press takes hold of ({@link handleDown}) and what lights under a hovering pointer
  * ({@link hoverControl}) must be the same answer, or a control refuses the press it invited.
  */
-export function controlAt(
-  pt: Point,
-  frame: Selection,
-  tol: number,
-  grow: number,
-): SelectionControl | null {
-  if (frame.del && near(pt, frame.del, tol)) return "delete";
+export function controlAt(pt: Point, frame: Selection, tol: number, grow: number): SelectionControl | null {
+  if (frame.del && near(pt, frame.del, tol)) return 'delete';
   // A callout's tail tip, before the box it points away from.
-  if (frame.tail && near(pt, frame.tail, tol)) return "tail";
+  if (frame.tail && near(pt, frame.tail, tol)) return 'tail';
   // A selected arrow's handles, before the shape hit test so a handle wins over the ink
   // beneath it; the bend handle sits on the arrow.
   if (frame.ends) return grabbedHandle(pt, frame.ends, tol);
@@ -626,7 +597,7 @@ export function controlAt(
   const unit = controlScale(frame.corners);
   // The pivot outranks a corner it lands on: it can be moved off the corner, where the
   // corner cannot be moved off it.
-  if (frame.pivotGrab && frame.pivot && near(pt, frame.pivot, PIVOT_TOL * unit * grow)) return "pivot";
+  if (frame.pivotGrab && frame.pivot && near(pt, frame.pivot, PIVOT_TOL * unit * grow)) return 'pivot';
   if (frame.handles) {
     const corner = nearestCorner(pt, frame.knobs ?? frame.corners, tol * unit);
     if (corner >= 0) return `corner${corner}` as SelectionControl;
@@ -634,7 +605,7 @@ export function controlAt(
   // After the corner, which keeps the ground round it: a rounding knob stands off it.
   if (frame.round) {
     const tip = nearestCorner(pt, frame.round.tips, tol * unit);
-    if (tip >= 0) return tip === 0 ? "round-a" : "round-b";
+    if (tip >= 0) return tip === 0 ? 'round-a' : 'round-b';
   }
   if (frame.inner?.handles) {
     const inner = frame.inner;
@@ -647,7 +618,7 @@ export function controlAt(
   }
   // The ring last: it lies outside the corners, so it only ever answers where nothing
   // else does.
-  return onSpinRing(pt, frame, RING_TOL * grow) ? "rotate" : null;
+  return onSpinRing(pt, frame, RING_TOL * grow) ? 'rotate' : null;
 }
 
 /** Whether `pt` grabs the rotation control: anywhere on the ring once the pivot is picked,
@@ -705,12 +676,8 @@ function spinRing(pivot: Point, corners: readonly [Point, Point, Point, Point], 
   // square box has no long axis, and its two sides come out equal only to the last bit, so
   // the answer is held to the first ({@link SPIN_AXIS_TOL}) — free of that, a circle being
   // turned swung its arc a quarter turn per frame on rounding alone.
-  const wide =
-    Math.hypot(tr.x - tl.x, tr.y - tl.y) >=
-    Math.hypot(bl.x - tl.x, bl.y - tl.y) * (1 - SPIN_AXIS_TOL);
-  const along = wide
-    ? Math.atan2(tr.y - tl.y, tr.x - tl.x)
-    : Math.atan2(bl.y - tl.y, bl.x - tl.x);
+  const wide = Math.hypot(tr.x - tl.x, tr.y - tl.y) >= Math.hypot(bl.x - tl.x, bl.y - tl.y) * (1 - SPIN_AXIS_TOL);
+  const along = wide ? Math.atan2(tr.y - tl.y, tr.x - tl.x) : Math.atan2(bl.y - tl.y, bl.x - tl.x);
   // Off it, the arc goes where the ring comes closest to the shape. The radius is the
   // farthest corner's, so that is the corner it was set by — swung to over the first
   // stretch away from the middle, where the answer is a coin toss and a switch would
@@ -718,12 +685,10 @@ function spinRing(pivot: Point, corners: readonly [Point, Point, Point, Point], 
   const side = farSide(pivot, corners, far);
   const off = Math.hypot((tl.x + br.x) / 2 - pivot.x, (tl.y + br.y) / 2 - pivot.y);
   const swing = Math.min(1, r > 0 ? off / (r * SPIN_SWING) : 0);
-  const at =
-    side === null ? along : along + swing * wrapPi(Math.atan2(side.y, side.x) - along);
+  const at = side === null ? along : along + swing * wrapPi(Math.atan2(side.y, side.x) - along);
   const half = Math.min(SPIN_HALF_MAX, Math.max(SPIN_HALF_MIN, (SPIN_ARC * grow) / (2 * r)));
   return { r, at, half, full: false, reveal: 0 };
 }
-
 
 /** Which corner's rounding knobs show, and how far they have faded in. */
 export interface RoundingAt {
@@ -736,15 +701,15 @@ export interface RoundingAt {
  *  move+delete when too thin. An arrow gets {@link segmentFrame}, a magnifier
  *  {@link magnifierFrame}. A rounded box's line and corner knobs follow its rounding. */
 export function singleFrame(shape: Shape, grow = 1, rounding: RoundingAt = { corner: 0, reveal: 1 }): Selection {
-  if (shape.type === "arrow") return segmentFrame(shape, grow);
-  if (shape.type === "magnifier") return magnifierFrame(shape, grow, rounding);
+  if (shape.type === 'arrow') return segmentFrame(shape, grow);
+  if (shape.type === 'magnifier') return magnifierFrame(shape, grow, rounding);
   const corners = obbCorners(shape);
   const [tl, tr, , bl] = corners;
   const lb = localBounds(shape);
   // An endpoint-anchored connector is placed by its anchors; resize/rotate handles would
   // promise a transform that resolution ignores.
   // A pin is the size it is on screen, and only an area note has an area to size.
-  const note = shape.type === "note";
+  const note = shape.type === 'note';
   const resizable =
     lb.maxX - lb.minX >= MIN_BOX &&
     lb.maxY - lb.minY >= MIN_BOX &&
@@ -754,7 +719,8 @@ export function singleFrame(shape: Shape, grow = 1, rounding: RoundingAt = { cor
   // Unit vector along the box's local -y axis in page space.
   const upx = tl.x - bl.x;
   const upy = tl.y - bl.y;
-  const len = Math.hypot(upx, upy) || 1;
+  const up = Math.hypot(upx, upy);
+  const len = up > 0 ? up : 1;
   const ux = upx / len;
   const uy = upy / len;
   const pivot = resizable ? pagePivot(shape) : null;
@@ -762,7 +728,7 @@ export function singleFrame(shape: Shape, grow = 1, rounding: RoundingAt = { cor
   // turning arc, and it scales about its middle alone — a pivot moved off centre buys
   // nothing and its dot would sit on the digits.
   // A note stands square to the page like the card it opens, so it has no angle either.
-  const badge = shape.type === "counter" || shape.type === "stamp" || note;
+  const badge = shape.type === 'counter' || shape.type === 'stamp' || note;
   return {
     corners,
     handles: resizable,
@@ -791,7 +757,7 @@ function rounded(
   live: boolean,
   grow: number,
   at: RoundingAt,
-): Pick<Selection, "line" | "knobs" | "round"> {
+): Pick<Selection, 'line' | 'knobs' | 'round'> {
   const curved = box && isCurved(box) ? box : null;
   return {
     line: curved ? roundLine(curved) : null,
@@ -826,7 +792,10 @@ function magnifierFrame(shape: Shape, grow: number, at: RoundingAt): Selection {
   const box = roundBox(shape);
   const lens = rounded(box, live, grow, at);
   const detail = uprightBox(from, (rx * k) / z, (ry * k) / z);
-  const small = box && isCurved(box) ? { ...box, x: from.x - box.w / z / 2, y: from.y - box.h / z / 2, w: box.w / z, h: box.h / z, r: box.r / z } : null;
+  const small =
+    box && isCurved(box)
+      ? { ...box, x: from.x - box.w / z / 2, y: from.y - box.h / z / 2, w: box.w / z, h: box.h / z, r: box.r / z }
+      : null;
   const inner: InnerFrame = {
     corners: detail,
     line: small ? roundLine(small) : null,
@@ -855,7 +824,7 @@ function magnifierFrame(shape: Shape, grow: number, at: RoundingAt): Selection {
 
 /** Where a callout's tail points, on the page; null for any other shape. */
 function calloutTail(shape: Shape): Point | null {
-  if (shape.type !== "text" || plateOf(shape.style) !== "bubble" || shape.locked) return null;
+  if (shape.type !== 'text' || plateOf(shape.style) !== 'bubble' || shape.locked) return null;
   const g = shape.geometry as TextGeometry;
   const tail = g.tail ?? defaultTail(fontSizeOf(shape), g.h);
   return applyTransform(shape.transform, tail.x, tail.y);
@@ -914,13 +883,14 @@ export function multiFrame(ctl: ControllerState, shapes: Shape[]): Selection {
   const resizable = gf.w >= MIN_BOX && gf.h >= MIN_BOX && !shapes.some((s) => s.locked);
   const upx = tl.x - bl.x;
   const upy = tl.y - bl.y;
-  const len = Math.hypot(upx, upy) || 1;
+  const up = Math.hypot(upx, upy);
+  const len = up > 0 ? up : 1;
   const ux = upx / len;
   const uy = upy / len;
   const gp = groupPivotLocal(gf);
   const pivot = resizable ? applyTransform(t, gp.x, gp.y) : null;
   // A note stands square to the page, so a selection holding one turns no more than it does.
-  const turns = !shapes.some((s) => s.type === "note");
+  const turns = !shapes.some((s) => s.type === 'note');
   return {
     corners,
     handles: resizable,
@@ -954,35 +924,35 @@ export function handleDown(ctl: ControllerState, pt: Point): boolean {
   if (sel.length === 0) return false;
   const control = controlAt(pt, frameFor(ctl, sel), handleTol(ctl), controlGrowth(ctl));
   if (!control) return false;
-  ctl.pivotShown = control === "rotate" || control === "pivot";
+  ctl.pivotShown = control === 'rotate' || control === 'pivot';
   // A single shape spins/scales in its own frame; a group about the group frame.
   const single = sel.length === 1;
-  if (control === "delete") {
+  if (control === 'delete') {
     erase(ctl, [...ctl.selectedIds]);
     return true;
   }
-  if (control === "a" || control === "b" || control === "bend" || control === "tail") {
+  if (control === 'a' || control === 'b' || control === 'bend' || control === 'tail') {
     beginSpanDrag(ctl, sel[0]!, control, pt);
     return true;
   }
-  if (control === "round-a" || control === "round-b") {
+  if (control === 'round-a' || control === 'round-b') {
     beginSpanDrag(ctl, sel[0]!, control, pt, { corner: ctl.roundCorner });
     return true;
   }
   if (isDetailGrip(control)) {
-    beginSpanDrag(ctl, sel[0]!, "detail", pt, { grip: control });
+    beginSpanDrag(ctl, sel[0]!, 'detail', pt, { grip: control });
     return true;
   }
   // A lens is sized by its own corners and sides, which set its size rather than scale it.
-  if (single && sel[0]!.type === "magnifier" && control !== "pivot" && control !== "rotate") {
-    beginSpanDrag(ctl, sel[0]!, "lens", pt, { grip: control });
+  if (single && sel[0]!.type === 'magnifier' && control !== 'pivot' && control !== 'rotate') {
+    beginSpanDrag(ctl, sel[0]!, 'lens', pt, { grip: control });
     return true;
   }
-  if (control === "pivot") {
+  if (control === 'pivot') {
     beginPivotDrag(ctl, single ? sel[0]! : null, pt);
     return true;
   }
-  if (control === "rotate") {
+  if (control === 'rotate') {
     if (single) beginRotate(ctl, sel[0]!, pt);
     else beginGroupRotate(ctl, sel, pt);
     return true;
@@ -1012,12 +982,9 @@ export function hoverControl(ctl: ControllerState, pt: Point | null): boolean {
   // one of them, which would hand them on from under it — and show while it is over what
   // they round.
   const one = frame && sel.length === 1 ? frame : null;
-  const corner =
-    one && control !== "round-a" && control !== "round-b"
-      ? nearestIndex(pt!, one.knobs ?? one.corners)
-      : ctl.roundCorner;
+  const corner = one && control !== 'round-a' && control !== 'round-b' ? nearestIndex(pt!, one.knobs ?? one.corners) : ctl.roundCorner;
   const over = !!one && (control !== null || hitsSelection(ctl, pt!, sel));
-  const shown = ctl.pivotShown || control === "rotate";
+  const shown = ctl.pivotShown || control === 'rotate';
   if (control === ctl.hotControl && corner === ctl.roundCorner && over === ctl.overSelection && shown === ctl.pivotShown) return false;
   ctl.hotControl = control;
   ctl.pivotShown = shown;
@@ -1028,7 +995,7 @@ export function hoverControl(ctl: ControllerState, pt: Point | null): boolean {
 }
 
 function isDetailGrip(control: SelectionControl): control is DetailGrip {
-  return control.startsWith("detail");
+  return control.startsWith('detail');
 }
 
 /** Which of `points` is nearest `pt`. */
@@ -1079,7 +1046,7 @@ function cropAt(ctl: ControllerState, pt: Point, held: boolean): boolean {
   const sel = framedShapes(ctl);
   const frame = sel.length > 0 ? frameFor(ctl, sel) : null;
   const control = frame ? controlAt(pt, frame, handleTol(ctl), controlGrowth(ctl)) : null;
-  if (control && control !== "pivot") return false;
+  if (control && control !== 'pivot') return false;
   return beginCrop(ctl, hit.id);
 }
 
@@ -1096,7 +1063,7 @@ function hitsSelection(ctl: ControllerState, pt: Point, sel: Shape[]): boolean {
 function selectedTextAt(pt: Point, sel: Shape[]): string | null {
   for (let i = sel.length - 1; i >= 0; i--) {
     const s = sel[i]!;
-    if (s.type === "text" && hitTest(s, pt.x, pt.y, SELECT_TOL)) return s.id;
+    if (s.type === 'text' && hitTest(s, pt.x, pt.y, SELECT_TOL)) return s.id;
   }
   return null;
 }
@@ -1109,9 +1076,9 @@ function selectedTextAt(pt: Point, sel: Shape[]): string | null {
 export function editSelectedText(ctl: ControllerState): boolean {
   if (ctl.textEditing || !ctl.hooks.openTextEditor) return false;
   const sel = selectedShapes(ctl);
-  if (sel.length !== 1 || sel[0]!.type !== "text") return false;
+  if (sel.length !== 1 || sel[0]!.type !== 'text') return false;
   // A keyboard is no hand, and asking to write means the caret goes in the box.
-  ctl.hooks.openTextEditor(sel[0]!.id, "mouse");
+  ctl.hooks.openTextEditor(sel[0]!.id, 'mouse');
   return true;
 }
 
@@ -1134,7 +1101,7 @@ export function selectDown(ctl: ControllerState, pt: Point, additive: boolean, t
     if (!held) toggleSelected(ctl, mark);
     beginMove(ctl, selectedShapes(ctl), pt);
     if (!held) return;
-    if (ctl.xform?.mode === "move") {
+    if (ctl.xform?.mode === 'move') {
       ctl.xform.tapDrops = mark;
       return;
     }
@@ -1191,10 +1158,9 @@ export function setTextEditing(ctl: ControllerState, id: string | null): boolean
 /** Toggle shapes in/out of the selection, as one: a whole mark joins or leaves together. */
 export function toggleSelected(ctl: ControllerState, ids: string[]): void {
   const held = ids.every((id) => ctl.selectedIds.includes(id));
-  setSelection(ctl,
-    held
-      ? ctl.selectedIds.filter((x) => !ids.includes(x))
-      : [...ctl.selectedIds, ...ids.filter((id) => !ctl.selectedIds.includes(id))],
+  setSelection(
+    ctl,
+    held ? ctl.selectedIds.filter((x) => !ids.includes(x)) : [...ctl.selectedIds, ...ids.filter((id) => !ctl.selectedIds.includes(id))],
   );
   ctl.hooks.onChange();
 }
@@ -1210,7 +1176,7 @@ export function selectPlaced(ctl: ControllerState, id: string): void {
 /** The topmost text node at a point, for a surface opening its editor. */
 export function textAt(ctl: ControllerState, pt: Point): string | null {
   const hit = topmostAt(ctl, pt);
-  return hit?.type === "text" ? hit.id : null;
+  return hit?.type === 'text' ? hit.id : null;
 }
 
 /**
@@ -1221,16 +1187,15 @@ export function textAt(ctl: ControllerState, pt: Point): string | null {
 export function grabbableAt(ctl: ControllerState, pt: Point): Shape | null {
   const picks = picksUp(ctl.tool);
   if (!picks) return null;
-  return topmostAt(ctl, pt, picks === "any" ? undefined : (s) => s.type === picks);
+  return topmostAt(ctl, pt, picks === 'any' ? undefined : (s) => s.type === picks);
 }
 
 /** The topmost note whose pin is at `pt`: what a press takes whatever tool is in hand. */
 export function pinAt(ctl: ControllerState, pt: Point): Shape | null {
   const notes = ctl.scene.resolvedNotes();
   const tol = SELECT_TOL * controlGrowth(ctl);
-  for (let i = notes.length - 1; i >= 0; i--) {
-    if (pinHit(notes[i]!, pt.x, pt.y, tol)) return notes[i]!;
-  }
+  for (let i = notes.length - 1; i >= 0; i--) if (pinHit(notes[i]!, pt.x, pt.y, tol)) return notes[i]!;
+
   return null;
 }
 
@@ -1245,9 +1210,8 @@ export function hoverAt(ctl: ControllerState, pt: Point | null): boolean {
   // A pin is under the hand whatever tool holds it, as it is taken whatever tool presses it.
   const hit = idle && pt ? (grabbableAt(ctl, pt) ?? pinAt(ctl, pt)) : null;
   // The Select tool takes the whole mark; a placing tool takes the one object it would adjust.
-  const ids = hit ? (ctl.tool === "select" ? markOf(ctl.scene, hit.id) : [hit.id]) : [];
-  const same =
-    ids.length === ctl.hoverIds.length && ids.every((id, i) => id === ctl.hoverIds[i]);
+  const ids = hit ? (ctl.tool === 'select' ? markOf(ctl.scene, hit.id) : [hit.id]) : [];
+  const same = ids.length === ctl.hoverIds.length && ids.every((id, i) => id === ctl.hoverIds[i]);
   if (same) return false;
   ctl.hoverIds = ids;
   return true;
@@ -1275,9 +1239,8 @@ export function marqueeIds(ctl: ControllerState, m: Marquee): string[] {
   const r = marqueeRect(m);
   const box = { minX: r.x, minY: r.y, maxX: r.x + r.w, maxY: r.y + r.h };
   const swept: string[] = [];
-  for (const s of pickable(ctl)) {
-    if (!s.locked && intersectsBox(s, box, SELECT_TOL)) swept.push(s.id);
-  }
+  for (const s of pickable(ctl)) if (!s.locked && intersectsBox(s, box, SELECT_TOL)) swept.push(s.id);
+
   return [...new Set([...m.base, ...notesAside(ctl, swept)])];
 }
 
@@ -1287,7 +1250,7 @@ export function marqueeIds(ctl: ControllerState, m: Marquee): string[] {
  * a press, or added to what is held by a modifier.
  */
 function notesAside(ctl: ControllerState, ids: string[]): string[] {
-  const ink = ids.filter((id) => ctl.scene.get(id)?.type !== "note");
+  const ink = ids.filter((id) => ctl.scene.get(id)?.type !== 'note');
   return ink.length > 0 ? ink : ids;
 }
 
@@ -1342,7 +1305,7 @@ export function selectUp(ctl: ControllerState): void {
     const last = drag.last.get(id)!;
     if (transformsEqual(orig, last)) continue;
     const shape = ctl.scene.get(id);
-    const settled = shape?.type === "note" ? settledNote(shape.geometry as NoteGeometry, last) : null;
+    const settled = shape?.type === 'note' ? settledNote(shape.geometry as NoteGeometry, last) : null;
     if (shape && settled) {
       const local = ctl.scene.toLocalTransform(id, settled.transform);
       ops.push({ id, stamp: ctl.clock.tick(), fields: { transform: local, geometry: settled.geometry } });
@@ -1353,7 +1316,7 @@ export function selectUp(ctl: ControllerState): void {
       });
       continue;
     }
-  // The gesture ran in page space; what's stored is frame-local.
+    // The gesture ran in page space; what's stored is frame-local.
     const local = ctl.scene.toLocalTransform(id, last);
     ops.push({ id, stamp: ctl.clock.tick(), fields: { transform: local } });
     undo.push({ id, prev: { transform: drag.localOrigs.get(id)! }, next: { transform: local } });
@@ -1412,11 +1375,7 @@ function pickable(ctl: ControllerState): Shape[] {
 
 /** The topmost live shape hit by a tap, resolved to page space. `wanted` narrows what
  *  counts, for a tool that only picks up one kind of thing ({@link grabbableAt}). */
-export function topmostAt(
-  ctl: ControllerState,
-  pt: Point,
-  wanted?: (s: Shape) => boolean,
-): Shape | null {
+export function topmostAt(ctl: ControllerState, pt: Point, wanted?: (s: Shape) => boolean): Shape | null {
   const shapes = pickable(ctl);
   const tol = SELECT_TOL * controlGrowth(ctl);
   for (let i = shapes.length - 1; i >= 0; i--) {

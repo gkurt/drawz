@@ -1,13 +1,13 @@
+import type { FrameRect, FrameTarget } from '#src/model/frames.ts';
+import type { TextRun } from '#src/model/highlight.ts';
+import type { Bounds, MosaicEffect, Point, Shape } from '#src/model/shapes.ts';
 // The controller's public types, re-exported by controller.ts.
-import type { SnapTargets } from "../model/snap.ts";
-import type { PointerStyle } from "../pointer/style.ts";
-import type { FrameRect, FrameTarget } from "../model/frames.ts";
-import type { TextRun } from "../model/highlight.ts";
-import type { Bounds, MosaicEffect, Point, Shape } from "../model/shapes.ts";
-import type { ThreadPlace } from "../model/threads.ts";
-import type { OpBatch, Provisional, TransformPreview } from "../sync/ops.ts";
-import type { ImageCache } from "../render/images.ts";
-import type { SourcePixels } from "../render/ruler.ts";
+import type { SnapTargets } from '#src/model/snap.ts';
+import type { ThreadPlace } from '#src/model/threads.ts';
+import type { PointerStyle } from '#src/pointer/style.ts';
+import type { ImageCache } from '#src/render/images.ts';
+import type { SourcePixels } from '#src/render/ruler.ts';
+import type { OpBatch, Provisional, TransformPreview } from '#src/sync/ops.ts';
 
 export interface ControllerHooks {
   /** This peer's author id (also the id namespace). */
@@ -26,11 +26,7 @@ export interface ControllerHooks {
    * The local pointer → low-latency transport: position, which pointer, whether a button
    * is held. The receiver derives the comet itself on its own clock.
    */
-  emitCursor?: (
-    x: number,
-    y: number,
-    opts: { kind: string; down: boolean; color: string; pressure?: number },
-  ) => void;
+  emitCursor?: (x: number, y: number, opts: { kind: string; down: boolean; color: string; pressure?: number }) => void;
   /**
    * Whether this surface draws the user's own pointer in its live layer. False where the
    * app draws the pointer somewhere else, such as a window of its own above the surface's
@@ -192,7 +188,7 @@ export interface AttachRung {
   target: FrameTarget | null;
   /** What kind of thing it is: picks the default rung, and half of the panel's icon. A
    *  `mark` is ink already drawn nearby, the ladder's deepest rungs ({@link MarkRung}). */
-  kind: "screen" | "window" | "element" | "mark";
+  kind: 'screen' | 'window' | 'element' | 'mark';
   /** What to call it in the panel. */
   name: string;
   /** The AX role, for a control: the other half of the icon. Carried because the panel
@@ -233,7 +229,7 @@ export interface MarkRung {
  * No phase after a commit: an answer is settled while the placement is made, and a window
  * afterwards left ink re-homing itself moments after it was drawn.
  */
-export type AttachPhase = "hover" | "drawing" | "selection";
+export type AttachPhase = 'hover' | 'drawing' | 'selection';
 
 /** What the outline and the rung panel draw (see {@link attachState}). */
 export interface AttachState {
@@ -292,10 +288,10 @@ export interface AttachState {
  * need the panel visible. Only a pen reports a hover, so only it settles the rung before
  * the stroke.
  */
-export type Instrument = "mouse" | "pen" | "touch";
+export type Instrument = 'mouse' | 'pen' | 'touch';
 
 /** A DOM `PointerEvent.pointerType` as an {@link Instrument}. Anything a browser doesn't
  *  name is a mouse, the instrument that can ask for the ladder. */
 export function instrumentFor(pointerType: string | undefined): Instrument {
-  return pointerType === "pen" ? "pen" : pointerType === "touch" ? "touch" : "mouse";
+  return pointerType === 'pen' ? 'pen' : pointerType === 'touch' ? 'touch' : 'mouse';
 }

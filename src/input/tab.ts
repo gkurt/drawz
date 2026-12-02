@@ -2,7 +2,7 @@
 export interface TabTarget {
   readonly selectionStart: number;
   readonly selectionEnd: number;
-  setRangeText(replacement: string, start: number, end: number, selectionMode: "end"): void;
+  setRangeText(replacement: string, start: number, end: number, selectionMode: 'end'): void;
   dispatchEvent(event: Event): boolean;
 }
 
@@ -13,12 +13,12 @@ export interface TabTarget {
  * follows as it does for any other character. Returns whether it took the key.
  */
 export function typeTab(
-  e: Pick<KeyboardEvent, "key" | "shiftKey" | "ctrlKey" | "metaKey" | "altKey" | "isComposing" | "preventDefault">,
+  e: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey' | 'isComposing' | 'preventDefault'>,
   ta: TabTarget,
 ): boolean {
-  if (e.key !== "Tab" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return false;
+  if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return false;
   e.preventDefault();
-  ta.setRangeText("\t", ta.selectionStart, ta.selectionEnd, "end");
-  ta.dispatchEvent(new Event("input", { bubbles: true }));
+  ta.setRangeText('\t', ta.selectionStart, ta.selectionEnd, 'end');
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
   return true;
 }

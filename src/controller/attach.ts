@@ -5,49 +5,43 @@ import {
   type FrameSize,
   type FrameTarget,
   GROUP_INHERITANCE,
-  type ReferenceFrame,
-  TARGET_PIVOT,
   isEndpointAnchored,
+  type ReferenceFrame,
   sameTarget,
+  TARGET_PIVOT,
   targetFramePose,
   toFrameLocal,
-} from "../model/frames.ts";
+} from '#src/model/frames.ts';
+import { type Bounds, IDENTITY_TRANSFORM, type Point, type SegmentGeometry, type Shape } from '#src/model/shapes.ts';
+import { applyTransform, bounds } from '#src/render/geometry.ts';
+import type { PutOp } from '#src/sync/ops.ts';
+import { writes } from '#src/tools/tools.ts';
+import { type Mark, marks } from './cluster.ts';
+import { commit } from './commit.ts';
+import { homeOps, normalizeAnchors, rehomeHeld } from './frames.ts';
 import {
-  type Bounds,
-  IDENTITY_TRANSFORM,
-  type Point,
-  type SegmentGeometry,
-  type Shape,
-} from "../model/shapes.ts";
-import { applyTransform, bounds } from "../render/geometry.ts";
-import type { PutOp } from "../sync/ops.ts";
-import { writes } from "../tools/tools.ts";
-import { type Mark, marks } from "./cluster.ts";
-import { commit } from "./commit.ts";
-import { homeOps, normalizeAnchors, rehomeHeld } from "./frames.ts";
-import {
-  RUN_GAP_MS,
-  RUN_REACH,
-  SOURCE_RUNG,
-  UNDERLINE_DROP,
   bestFitRungIndex,
   carriedRungIndex,
   choosesRung,
   defaultRungIndex,
   distanceToRect,
   placesShape,
+  RUN_GAP_MS,
+  RUN_REACH,
   rungForBox,
   sameLadders,
   sameRung,
+  SOURCE_RUNG,
   spanBoth,
+  UNDERLINE_DROP,
   windowRungIndex,
   within,
   writingZone,
-} from "./ladder.ts";
-import { selectedShapes } from "./select.ts";
-import { copySpan } from "./span.ts";
-import type { AttachSession, ControllerState, FieldPatch } from "./state.ts";
-import type { AttachRung, AttachState, Instrument, MarkRung } from "./types.ts";
+} from './ladder.ts';
+import { selectedShapes } from './select.ts';
+import { copySpan } from './span.ts';
+import type { AttachSession, ControllerState, FieldPatch } from './state.ts';
+import type { AttachRung, AttachState, Instrument, MarkRung } from './types.ts';
 
 /** How many nearby marks the ladder offers at most: a wheel walks them one at a time. */
 const MARKS_OFFERED = 3;
@@ -103,18 +97,13 @@ export function setAttachAuto(ctl: ControllerState, on: boolean): void {
  * because it opens the hovering session, and a hovering pen needs its offer on screen
  * before anything is pressed.
  */
-export function setAttachLadder(
-  ctl: ControllerState,
-  rungs: AttachRung[] | null,
-  at?: Point,
-  opts?: { by?: Instrument },
-): void {
+export function setAttachLadder(ctl: ControllerState, rungs: AttachRung[] | null, at?: Point, opts?: { by?: Instrument }): void {
   if (at) ctl.attachAt = { x: at.x, y: at.y };
   const next = rungs && rungs.length > 0 ? withMarks(ctl, rungs, ctl.attachAt) : null;
   if (opts) {
-    ctl.instrument = opts.by ?? "mouse";
+    ctl.instrument = opts.by ?? 'mouse';
     // Every position a pen reports keeps its offer alive.
-    if (ctl.instrument === "pen") ctl.penAt = performance.now();
+    if (ctl.instrument === 'pen') ctl.penAt = performance.now();
   }
   // A read segment's far end is aimed where it points ({@link aimReadEnd}), not at the pointer.
   if (ctl.attach?.readEnd) return;
@@ -194,11 +183,7 @@ export function fitAttachToMark(ctl: ControllerState): void {
   // Joining a mark: the whole mark is fitted at the commit ({@link landingRung}).
   if (session.rungs[session.index]?.mark) return;
   const mark = bounds(ctl.draft);
-  session.index = bestFitRungIndex(
-    session.rungs,
-    markSoFar(ctl, mark),
-    unchosenRung(ctl, session.rungs),
-  );
+  session.index = bestFitRungIndex(session.rungs, markSoFar(ctl, mark), unchosenRung(ctl, session.rungs));
 }
 
 /** Whether a mark's geometry gets to choose its rung: {@link MARK_FITS} and the
@@ -253,10 +238,7 @@ export function noteRun(ctl: ControllerState, page: Shape, frameId: string | nul
  * {@link attachToReferenceFrame}. The one place ink is re-homed after commit, and not an
  * exception to {@link commitAdd}'s rule: a run is the span before the user moves on.
  */
-export function runHomeOps(
-  ctl: ControllerState,
-  frameId: string | null,
-): { ops: PutOp[]; undo: FieldPatch[] } {
+export function runHomeOps(ctl: ControllerState, frameId: string | null): { ops: PutOp[]; undo: FieldPatch[] } {
   const run = ctl.run;
   if (!run || run.frameId === frameId) return { ops: [], undo: [] };
   // Undo and the eraser reach back into a run's strokes; a run holds ids so this can notice.
@@ -267,11 +249,7 @@ export function runHomeOps(
 
 /** Where an aiming session lands on a fresh ladder: the standing answer, floored at the
  *  depth the first end settled at ({@link AttachSession.carryDepth}), clamped to the ladder. */
-export function aimedRungIndex(
-  ctl: ControllerState,
-  session: AttachSession,
-  rungs: AttachRung[],
-): number {
+export function aimedRungIndex(ctl: ControllerState, session: AttachSession, rungs: AttachRung[]): number {
   const index = rungIndexFor(ctl, rungs);
   if (session.carryDepth === null) return index;
   return Math.max(index, Math.min(session.carryDepth, rungs.length - 1));
@@ -373,9 +351,7 @@ export function resetAttachRung(ctl: ControllerState): void {
       ctl.attachLeftAt = null;
       session.rungs = fresh;
     }
-    session.index = session.aiming
-      ? aimedRungIndex(ctl, session, session.rungs)
-      : rungIndexFor(ctl, session.rungs);
+    session.index = session.aiming ? aimedRungIndex(ctl, session, session.rungs) : rungIndexFor(ctl, session.rungs);
     // Straight away: the point is watching the guess take over.
     fitAttachToMark(ctl);
     const now = session.rungs[session.index] ?? null;
@@ -395,7 +371,7 @@ export function attachState(ctl: ControllerState): AttachState | null {
   return {
     rungs: session.rungs,
     index: session.index,
-    phase: session.selection ? "selection" : session.hovering ? "hover" : "drawing",
+    phase: session.selection ? 'selection' : session.hovering ? 'hover' : 'drawing',
     shown: attachWorthShowing(ctl, session),
     startRung: session.startRung,
     mark: runMark(ctl, session),
@@ -412,7 +388,7 @@ export function attachState(ctl: ControllerState): AttachState | null {
  * no element: its band lands on the node's own frame.
  */
 function overWriting(ctl: ControllerState): boolean {
-  return ctl.tool === "highlighter" && ctl.bandAim !== null && !ctl.bandAim.node;
+  return ctl.tool === 'highlighter' && ctl.bandAim !== null && !ctl.bandAim.node;
 }
 
 /**
@@ -458,7 +434,7 @@ export function writingGroup(ctl: ControllerState, session: AttachSession): Boun
   if (session.selection || !writes(ctl.tool)) return null;
   const group = groupJoined(session);
   if (!group) return null;
-  const draft = !session.hovering && ctl.draft?.type === "stroke" ? bounds(ctl.draft) : null;
+  const draft = !session.hovering && ctl.draft?.type === 'stroke' ? bounds(ctl.draft) : null;
   const box = draft ? spanBoth(group, draft) : group;
   return { ...box, maxX: box.maxX + RUN_REACH, maxY: box.maxY + UNDERLINE_DROP };
 }
@@ -482,12 +458,7 @@ function groupJoined(session: AttachSession): Bounds | null {
 
 function containsBounds(rect: FrameRect, b: Bounds): boolean {
   const slack = 2;
-  return (
-    b.minX >= rect.x - slack &&
-    b.minY >= rect.y - slack &&
-    b.maxX <= rect.x + rect.w + slack &&
-    b.maxY <= rect.y + rect.h + slack
-  );
+  return b.minX >= rect.x - slack && b.minY >= rect.y - slack && b.maxX <= rect.x + rect.w + slack && b.maxY <= rect.y + rect.h + slack;
 }
 
 function rectBounds(rect: FrameRect): Bounds {
@@ -514,13 +485,13 @@ export function withMarks(ctl: ControllerState, rungs: AttachRung[], at: Point |
   return [
     ...rungs,
     ...marks.map(({ ids, box, writing }) => {
-      const open = continuing && ids.some((id) => run!.ids.includes(id));
+      const open = continuing && ids.some((id) => run.ids.includes(id));
       const first = ctl.scene.get(ids[0]!);
       const mark: MarkRung = { ids, frameId: first?.parentId ?? null, open, writing };
       return {
         target: null,
-        kind: "mark" as const,
-        name: ids.length === 1 ? "Drawing, 1 mark" : `Drawing, ${ids.length} marks`,
+        kind: 'mark' as const,
+        name: ids.length === 1 ? 'Drawing, 1 mark' : `Drawing, ${ids.length} marks`,
         role: null,
         rect: boundsRect(box),
         mark,
@@ -546,14 +517,14 @@ export function heldIds(ctl: ControllerState): readonly string[] {
  */
 function nearbyMarks(ctl: ControllerState, at: Point): Mark[] {
   const held = heldIds(ctl);
-  return marks(ctl.scene)
-    .filter((mark) => !mark.ids.some((id) => held.includes(id)))
-    // Writing is offered where it grows ({@link writingZone}); anything else all round.
-    .filter((mark) =>
-      mark.writing ? within(writingZone(mark.box, mark.tall), at, 0) : within(mark.box, at, RUN_REACH),
-    )
-    .sort((a, b) => distanceToRect(at, boundsRect(b.box)) - distanceToRect(at, boundsRect(a.box)))
-    .slice(-MARKS_OFFERED);
+  return (
+    marks(ctl.scene)
+      .filter((mark) => !mark.ids.some((id) => held.includes(id)))
+      // Writing is offered where it grows ({@link writingZone}); anything else all round.
+      .filter((mark) => (mark.writing ? within(writingZone(mark.box, mark.tall), at, 0) : within(mark.box, at, RUN_REACH)))
+      .sort((a, b) => distanceToRect(at, boundsRect(b.box)) - distanceToRect(at, boundsRect(a.box)))
+      .slice(-MARKS_OFFERED)
+  );
 }
 
 /** Whether the run is still open to another stroke ({@link RUN_GAP_MS}), which is how
@@ -595,7 +566,7 @@ export function attachWorthShowing(ctl: ControllerState, session: AttachSession)
   // regardless is what drew a border round the whole screen, and named it "Screen", in the
   // moment before a Highlighter's reader answered.
   if (!session.rungs[session.index]?.target && !ctl.attachChoice) return lingering;
-  if (session.hovering && session.instrument === "pen" && penFresh(ctl)) return true;
+  if (session.hovering && session.instrument === 'pen' && penFresh(ctl)) return true;
   if (session.index !== quietRung(ctl, session.rungs)) return true;
   return lingering;
 }
@@ -654,9 +625,8 @@ export function attachDraft(ctl: ControllerState, shape: Shape): Shape {
   const rung = landingRung(ctl, session, shape);
   // A segment aimed end by end pins each to its own rung. One read out of a freehand
   // stroke was drawn as one mark, so both ends belong where the stroke does.
-  if (shape.type === "arrow") {
-    return pinEnds(ctl, shape, session.aiming ? session.startRung : rung, rung);
-  }
+  if (shape.type === 'arrow') return pinEnds(ctl, shape, session.aiming ? session.startRung : rung, rung);
+
   const frameId = rung?.target ? frameForRung(ctl, rung) : null;
   if (!frameId) return shape;
   return {
@@ -688,7 +658,7 @@ export function frameAsShown(ctl: ControllerState, frameId: string): ReferenceFr
  */
 function landingRung(ctl: ControllerState, session: AttachSession, shape: Shape): AttachRung | null {
   const rung = session.rungs[session.index] ?? null;
-  if (rung?.mark && shape.type === "stroke" && writes(ctl.tool)) {
+  if (rung?.mark && shape.type === 'stroke' && writes(ctl.tool)) {
     const mark = rung.mark;
     const own = ctl.run?.ids.some((id) => mark.ids.includes(id)) ?? false;
     if (!own) {
@@ -744,12 +714,7 @@ export function frameOver(ctl: ControllerState, over: Bounds): string | null {
  * Pin an arrow's two ends, each to its own rung. The one shape whose ends mean different
  * things, so it uses endpoint anchors rather than a whole-shape binding (see `EndpointAnchor`).
  */
-export function pinEnds(
-  ctl: ControllerState,
-  shape: Shape,
-  start: AttachRung | null,
-  end: AttachRung | null,
-): Shape {
+export function pinEnds(ctl: ControllerState, shape: Shape, start: AttachRung | null, end: AttachRung | null): Shape {
   const g = shape.geometry as SegmentGeometry;
   const pageA = applyTransform(shape.transform, g.a.x, g.a.y);
   const pageB = applyTransform(shape.transform, g.b.x, g.b.y);
@@ -770,11 +735,7 @@ export function pinEnds(
 
 /** One end's anchor: a point in its target's base box, so it keeps meaning the same
  *  spot as the target moves and grows. `null` for the source rung. */
-export function pinnedEnd(
-  ctl: ControllerState,
-  rung: AttachRung | null,
-  page: Point,
-): EndpointAnchor | null {
+export function pinnedEnd(ctl: ControllerState, rung: AttachRung | null, page: Point): EndpointAnchor | null {
   if (!rung?.target) return null;
   const frameId = frameForRung(ctl, rung);
   if (!frameId) return null;
@@ -795,7 +756,7 @@ export function frameForRung(ctl: ControllerState, rung: AttachRung): string | n
   const id = `${ctl.hooks.author}:frame:${ctl.frameSeq}`;
   commit(ctl, [
     {
-      kind: "frame",
+      kind: 'frame',
       id,
       stamp: ctl.clock.tick(),
       fields: {
@@ -821,9 +782,8 @@ export function frameForRung(ctl: ControllerState, rung: AttachRung): string | n
  */
 export function rungIndexFor(ctl: ControllerState, rungs: AttachRung[]): number {
   const index = carriedRungIndex(ctl.attachChoice, rungs, unchosenRung(ctl, rungs));
-  if (ctl.attachChoice) {
-    ctl.attachChoice = { rungs, index, depth: Math.max(ctl.attachChoice.depth, index) };
-  }
+  if (ctl.attachChoice) ctl.attachChoice = { rungs, index, depth: Math.max(ctl.attachChoice.depth, index) };
+
   return index;
 }
 
@@ -859,7 +819,7 @@ export function beginAttachSession(ctl: ControllerState): void {
   }
   const index = rungIndexFor(ctl, rungs);
   // Both segment tools make one `arrow` shape with two ends worth pinning separately.
-  const segment = ctl.tool === "arrow" || ctl.tool === "line";
+  const segment = ctl.tool === 'arrow' || ctl.tool === 'line';
   ctl.attach = {
     rungs,
     index,
@@ -884,7 +844,7 @@ export function beginAttachSession(ctl: ControllerState): void {
 export function aimReadEnd(ctl: ControllerState, shape: Shape): void {
   const session = ctl.attach;
   if (!session || session.hovering || session.selection || session.aiming) return;
-  if (shape.type !== "arrow") return;
+  if (shape.type !== 'arrow') return;
   session.readEnd = {
     rungs: session.rungs,
     index: session.index,
@@ -939,11 +899,7 @@ export function openHoverSession(ctl: ControllerState): void {
   const before = ctl.attach?.hovering ? ctl.attach : null;
   const index = rungIndexFor(ctl, rungs);
   // The instrument is part of "the same offer": it decides whether this one is on screen.
-  const same =
-    !!before &&
-    before.index === index &&
-    before.instrument === ctl.instrument &&
-    sameLadders(before.rungs, rungs);
+  const same = !!before && before.index === index && before.instrument === ctl.instrument && sameLadders(before.rungs, rungs);
   ctl.attach = {
     rungs,
     index,
@@ -981,11 +937,7 @@ export function openSelectionSession(ctl: ControllerState): void {
   // The ink's attachment seeds the same carrier a wheeled choice uses, so a later roll
   // enters the ladder by identity or common ancestor. Top-level is an answer too, hence
   // {@link selectionAttachment}'s `{target}` box.
-  const at = own
-    ? own.target
-      ? rungs.findIndex((r) => r.target && sameTarget(r.target, own.target!))
-      : 0
-    : -1;
+  const at = own ? (own.target ? rungs.findIndex((r) => r.target && sameTarget(r.target, own.target)) : 0) : -1;
   if (at >= 0) ctl.attachChoice = { rungs, index: at, depth: at };
   ctl.attach = {
     rungs,

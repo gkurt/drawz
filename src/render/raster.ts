@@ -5,9 +5,9 @@
  * so nothing downstream learns a mask. The geometry is in `erase.ts`; this file is the part
  * that needs a canvas, kept apart so the rest can be tested without one.
  */
-import { type ImageGeometry, type Point, type Shape, cropOf } from "#src/model/shapes.ts";
-import { asImageSource, scratchCanvas, type ScratchCanvas } from "./canvas.ts";
-import { pictureLayout, toLocal } from "./geometry.ts";
+import { cropOf, type ImageGeometry, type Point, type Shape } from '#src/model/shapes.ts';
+import { asImageSource, type ScratchCanvas, scratchCanvas } from './canvas.ts';
+import { pictureLayout, toLocal } from './geometry.ts';
 
 /** Longest edge of the preview an image op carries when the picture itself is kept. */
 export const PREVIEW_PX = 256;
@@ -19,7 +19,7 @@ export const PLACED_IMAGE_LOGICAL = 450;
 
 /** The box a picture of natural size `nw`x`nh` is placed in when nobody drew one. */
 export function placedImageSize(nw: number, nh: number): { w: number; h: number } {
-  const aspect = (nh || 1) / (nw || 1);
+  const aspect = (nh === 0 || Number.isNaN(nh) ? 1 : nh) / (nw === 0 || Number.isNaN(nw) ? 1 : nw);
   return nw >= nh
     ? { w: PLACED_IMAGE_LOGICAL, h: PLACED_IMAGE_LOGICAL * aspect }
     : { w: PLACED_IMAGE_LOGICAL / aspect, h: PLACED_IMAGE_LOGICAL };
@@ -48,12 +48,11 @@ export interface PixelDisc {
 /** The natural size of a decoded picture, or null for a source that has none to give. */
 export function sourceSize(source: CanvasImageSource): { w: number; h: number } | null {
   const s = source as { naturalWidth?: number; naturalHeight?: number; width?: unknown; height?: unknown };
-  if (typeof s.naturalWidth === "number" && typeof s.naturalHeight === "number") {
+  if (typeof s.naturalWidth === 'number' && typeof s.naturalHeight === 'number')
     return s.naturalWidth > 0 && s.naturalHeight > 0 ? { w: s.naturalWidth, h: s.naturalHeight } : null;
-  }
-  if (typeof s.width === "number" && typeof s.height === "number") {
-    return s.width > 0 && s.height > 0 ? { w: s.width, h: s.height } : null;
-  }
+
+  if (typeof s.width === 'number' && typeof s.height === 'number') return s.width > 0 && s.height > 0 ? { w: s.width, h: s.height } : null;
+
   return null;
 }
 
@@ -62,7 +61,7 @@ export function openRaster(source: CanvasImageSource): Raster | null {
   const size = sourceSize(source);
   if (!size || size.w * size.h > MAX_RASTER_PX) return null;
   const canvas = scratchCanvas(size.w, size.h);
-  const ctx = canvas?.getContext("2d");
+  const ctx = canvas?.getContext('2d');
   if (!canvas) return null;
   if (!ctx) return null;
   ctx.drawImage(source, 0, 0, size.w, size.h);
@@ -82,7 +81,8 @@ export function pixelDiscs(shape: Shape, raster: { w: number; h: number }, discs
   const crop = cropOf(shape.geometry as ImageGeometry);
   const sx = (raster.w * crop.w) / box.w;
   const sy = (raster.h * crop.h) / box.h;
-  const scale = Math.sqrt(Math.abs(pose[0] * pose[3] - pose[1] * pose[2])) || 1;
+  const det = Math.sqrt(Math.abs(pose[0] * pose[3] - pose[1] * pose[2]));
+  const scale = det > 0 ? det : 1;
   const pr = (r / scale) * Math.sqrt(sx * sy);
   return discs.map((d) => {
     const l = toLocal(pose, d.x, d.y);
@@ -98,7 +98,7 @@ export function pixelDiscs(shape: Shape, raster: { w: number; h: number }, discs
 export function punch(raster: Raster, discs: readonly PixelDisc[]): void {
   const { ctx } = raster;
   ctx.save();
-  ctx.globalCompositeOperation = "destination-out";
+  ctx.globalCompositeOperation = 'destination-out';
   ctx.beginPath();
   for (const d of discs) {
     ctx.moveTo(d.x + d.r, d.y);
@@ -110,22 +110,22 @@ export function punch(raster: Raster, discs: readonly PixelDisc[]): void {
 
 /** The raster as a PNG, since only PNG keeps the holes. */
 export function pngBytes(raster: Raster): Uint8Array {
-  return bytesOf(raster.canvas.toDataURL("image/png"));
+  return bytesOf(raster.canvas.toDataURL('image/png'));
 }
 
 /** The raster re-encoded as a PNG `data:` URL with its longest edge at most `max`: what the op carries. */
 export function pngDataUrl(raster: Raster, max: number): string {
   const scale = Math.min(1, max / Math.max(raster.w, raster.h));
-  if (scale >= 1) return raster.canvas.toDataURL("image/png");
+  if (scale >= 1) return raster.canvas.toDataURL('image/png');
   const small = scratchCanvas(Math.max(1, Math.round(raster.w * scale)), Math.max(1, Math.round(raster.h * scale)));
-  const ctx = small?.getContext("2d");
-  if (!small || !ctx) return raster.canvas.toDataURL("image/png");
+  const ctx = small?.getContext('2d');
+  if (!small || !ctx) return raster.canvas.toDataURL('image/png');
   ctx.drawImage(asImageSource(raster.canvas), 0, 0, small.width, small.height);
-  return small.toDataURL("image/png");
+  return small.toDataURL('image/png');
 }
 
 function bytesOf(dataUrl: string): Uint8Array {
-  const comma = dataUrl.indexOf(",");
+  const comma = dataUrl.indexOf(',');
   const bin = atob(comma < 0 ? dataUrl : dataUrl.slice(comma + 1));
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);

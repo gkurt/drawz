@@ -1,13 +1,10 @@
-import { Controller, type ControllerHooks, type Point } from "#src/index.ts";
-import { pickPicture } from "./pick.ts";
-import { mountSurface, type Surface, type SurfaceOptions } from "./surface.ts";
+import { Controller, type ControllerHooks, type Point } from '#src/index.ts';
+import { pickPicture } from './pick.ts';
+import { mountSurface, type Surface, type SurfaceOptions } from './surface.ts';
 
 /** The hooks a page answers itself once a drawing is mounted: the repaint, the text box, the
  *  picture picker and the pictures the Eraser bakes. Pass the rest. */
-export type DrawingHooks = Omit<
-  ControllerHooks,
-  "onChange" | "openTextEditor" | "closeTextEditor" | "pickImage" | "pictures"
-> & {
+export type DrawingHooks = Omit<ControllerHooks, 'onChange' | 'openTextEditor' | 'closeTextEditor' | 'pickImage' | 'pictures'> & {
   /** Heard after the surface has scheduled its repaint: a toolbar refreshing what it shows. */
   onChange?: () => void;
 };
@@ -34,7 +31,7 @@ export interface Drawing {
 
 export function createDrawing(hooks: DrawingHooks): Drawing {
   let mounted: Surface | null = null;
-  let pick: MountOptions["pickImage"] = undefined;
+  let pick: MountOptions['pickImage'] = undefined;
   const listeners = new Set<() => void>();
   const notify = () => {
     for (const listener of listeners) listener();

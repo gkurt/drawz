@@ -1,12 +1,4 @@
-import {
-  TapCounter,
-  gestureMods,
-  instrumentFor,
-  mergedBefore,
-  type Controller,
-  type Point,
-  type PointerSample,
-} from "#src/index.ts";
+import { type Controller, gestureMods, instrumentFor, mergedBefore, type Point, type PointerSample, TapCounter } from '#src/index.ts';
 
 /** What a press needs of the text box: whether one is open, and to open or close one. */
 export interface TextEntry {
@@ -49,7 +41,7 @@ export class PointerInput {
     const { controller, options } = this;
     // A press otherwise moves focus to the document after this handler, off the box about
     // to open or already open.
-    if (controller.getTool() === "text" || options.text.open) e.preventDefault();
+    if (controller.getTool() === 'text' || options.text.open) e.preventDefault();
     // The way out of writing is not the way into writing again.
     if (options.text.open) {
       options.text.close();
@@ -59,16 +51,15 @@ export class PointerInput {
     const taps = this.taps.press(pt.x, pt.y);
     // A second press may open a box on held text, which the controller decides.
     if (taps > 1) e.preventDefault();
-    if ((selecting || controller.getTool() === "select") && taps > 1) {
+    if ((selecting || controller.getTool() === 'select') && taps > 1) {
       const id = controller.textAt(pt);
       if (id) {
         options.text.openOn(id);
         return;
       }
     }
-    if (options.capture?.(e) ?? e.pointerType !== "touch") {
-      (on ?? (e.currentTarget as Element | null))?.setPointerCapture?.(e.pointerId);
-    }
+    if (options.capture?.(e) ?? e.pointerType !== 'touch') (on ?? (e.currentTarget as Element | null))?.setPointerCapture?.(e.pointerId);
+
     // Shift, ctrl or ⌘ adds to a selection; the right button opens a selected arrow's
     // marker picker; Alt drags copies.
     controller.pointerDown(pt, {

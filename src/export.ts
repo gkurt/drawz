@@ -1,3 +1,5 @@
+import { erasedOf, type ErasedTrail } from './model/erased.ts';
+import { decompose } from './model/matrix.ts';
 /**
  * Annotation export: the scene as a flat list of annotations to keep beside the picture it
  * was drawn on, in logical space; the app maps them to physical pixels.
@@ -5,7 +7,7 @@
  * `freehand`. Ids follow creation order over every shape that ever existed, so a deleted
  * shape leaves a gap, never a renumbering.
  */
-import type { Scene } from "./model/scene.ts";
+import type { Scene } from './model/scene.ts';
 import type {
   CounterGeometry,
   ImageGeometry,
@@ -16,33 +18,31 @@ import type {
   SegmentGeometry,
   Shape,
   TextGeometry,
-} from "./model/shapes.ts";
+} from './model/shapes.ts';
 import {
-  type StampGlyph,
-  defaultTail,
-  plateOf,
-  spotOf,
-  stampOf,
-  zoomOf,
-  lensHalf,
-  lensShapeOf,
   backgroundOf,
   badgeOf,
   cornerRadius,
   counterLabel,
   cropOf,
   DEFAULT_MARKERS,
+  defaultTail,
   isWholePicture,
+  lensHalf,
+  lensShapeOf,
   markedText,
   markersOf,
   mosaicAmount,
   mosaicOf,
   mosaicScrim,
-} from "./model/shapes.ts";
-import { decompose } from "./model/matrix.ts";
-import { type ErasedTrail, erasedOf } from "./model/erased.ts";
-import { applyTransform, bounds, curveVia, isCurved, obbCorners, pagePoints, scaleFree } from "./render/geometry.ts";
-import { fontSizeOf } from "./render/measure.ts";
+  plateOf,
+  spotOf,
+  type StampGlyph,
+  stampOf,
+  zoomOf,
+} from './model/shapes.ts';
+import { applyTransform, bounds, curveVia, isCurved, obbCorners, pagePoints, scaleFree } from './render/geometry.ts';
+import { fontSizeOf } from './render/measure.ts';
 
 /** `[x, y, w, h]` in logical space. */
 export type CaptureBox = [number, number, number, number];
@@ -60,7 +60,7 @@ export type CaptureAnnotation =
   | {
       id: string;
       order: number;
-      type: "freehand";
+      type: 'freehand';
       bbox: CaptureBox;
       enclosedBbox: CaptureBox | null;
       color: string;
@@ -69,7 +69,7 @@ export type CaptureAnnotation =
   | {
       id: string;
       order: number;
-      type: "arrow";
+      type: 'arrow';
       from: [number, number];
       to: [number, number];
       color: string;
@@ -84,7 +84,7 @@ export type CaptureAnnotation =
   | {
       id: string;
       order: number;
-      type: "text";
+      type: 'text';
       bbox: CaptureBox;
       content: string;
       /** Where a callout's tail points: what the words are said about. Absent on plain text. */
@@ -94,16 +94,16 @@ export type CaptureAnnotation =
   | {
       id: string;
       order: number;
-      type: "spotlight";
+      type: 'spotlight';
       /** The region left lit; everything else was dimmed to point at it. */
-      shape: "rect" | "ellipse";
+      shape: 'rect' | 'ellipse';
       bbox: CaptureBox;
       angle?: CaptureAngle;
     }
   | {
       id: string;
       order: number;
-      type: "magnifier";
+      type: 'magnifier';
       /** The detail shown enlarged, and the middle of the lens it is shown in. */
       from: [number, number];
       to: [number, number];
@@ -112,14 +112,14 @@ export type CaptureAnnotation =
       /** The lens's half-height; absent where it is the half-width. */
       radiusY?: number;
       /** `rect` for a rectangular lens; absent for an elliptical one. */
-      shape?: "rect";
+      shape?: 'rect';
       /** How many times the detail is enlarged. */
       zoom: number;
     }
   | {
       id: string;
       order: number;
-      type: "stamp";
+      type: 'stamp';
       glyph: StampGlyph;
       bbox: CaptureBox;
       color: string;
@@ -128,8 +128,8 @@ export type CaptureAnnotation =
   | {
       id: string;
       order: number;
-      type: "shape";
-      shape: "rect" | "ellipse";
+      type: 'shape';
+      shape: 'rect' | 'ellipse';
       bbox: CaptureBox;
       color: string;
       angle?: CaptureAngle;
@@ -137,7 +137,7 @@ export type CaptureAnnotation =
   | {
       id: string;
       order: number;
-      type: "highlight";
+      type: 'highlight';
       /** The band, which is the line of writing it was laid on, not the path of the hand. */
       bbox: CaptureBox;
       /** The translucent ink, alpha included. */
@@ -150,7 +150,7 @@ export type CaptureAnnotation =
   | {
       id: string;
       order: number;
-      type: "image";
+      type: 'image';
       bbox: CaptureBox;
       src: string;
       /** The full picture's blob hash.
@@ -165,7 +165,7 @@ export type CaptureAnnotation =
   | {
       id: string;
       order: number;
-      type: "mosaic";
+      type: 'mosaic';
       bbox: CaptureBox;
       /** How much detail the redaction destroys, in logical units: block edge for `mosaic`,
        *  blur radius for `blur`. What an app needs to reproduce it on the picture's pixels. */
@@ -243,7 +243,7 @@ export function exportAnnotations(scene: Scene): CaptureExport {
  * function is the point: two exporters placing a mosaic is a redaction that can leak.
  */
 export function mosaicRegionOf(shape: Shape, id: string): CaptureMosaic | null {
-  if (shape.type !== "mosaic") return null;
+  if (shape.type !== 'mosaic') return null;
   return {
     id,
     quad: obbCorners(shape).map((c) => [c.x, c.y] as [number, number]),
@@ -259,23 +259,23 @@ function toAnnotation(shape: Shape, id: string, order: number): CaptureAnnotatio
   switch (shape.type) {
     // Unreachable: `creationOrder` leaves an aid out ({@link isTransientType}). Stated so
     // adding another transient kind cannot make one appear in the export.
-    case "ruler":
+    case 'ruler':
       return null;
     // A note is no mark on the picture: its thread is saved with the threads, not here.
-    case "note":
+    case 'note':
       return null;
-    case "stroke":
+    case 'stroke':
       return {
         id,
         order,
-        type: "freehand",
+        type: 'freehand',
         // Point bounds padded by half the stroke width.
         bbox: boxOf(shape, shape.style.size / 2),
         enclosedBbox: enclosedBbox(shape),
         color: shape.style.color,
         ...angleOf(shape),
       };
-    case "arrow": {
+    case 'arrow': {
       const [a, b] = pagePoints(shape);
       const from: [number, number] = [a?.x ?? 0, a?.y ?? 0];
       const to: [number, number] = [b?.x ?? 0, b?.y ?? 0];
@@ -287,7 +287,7 @@ function toAnnotation(shape: Shape, id: string, order: number): CaptureAnnotatio
       return {
         id,
         order,
-        type: "arrow",
+        type: 'arrow',
         from,
         to,
         color: shape.style.color,
@@ -297,46 +297,46 @@ function toAnnotation(shape: Shape, id: string, order: number): CaptureAnnotatio
         ...(markers.mid === DEFAULT_MARKERS.mid ? {} : { mid: markers.mid }),
       };
     }
-    case "rect":
-    case "ellipse":
+    case 'rect':
+    case 'ellipse':
       return {
         id,
         order,
-        type: "shape",
+        type: 'shape',
         shape: shape.type,
         bbox: boxOf(shape),
         color: shape.style.color,
         ...angleOf(shape),
       };
-    case "highlight": {
+    case 'highlight': {
       const marked = markedText(shape);
       return {
         id,
         order,
-        type: "highlight",
+        type: 'highlight',
         bbox: boxOf(shape),
         color: shape.style.color,
         ...(marked ? { marked } : {}),
         ...angleOf(shape),
       };
     }
-    case "text": {
+    case 'text': {
       const g = shape.geometry as TextGeometry;
-      const tail = plateOf(shape.style) === "bubble" ? (g.tail ?? defaultTail(fontSizeOf(shape), g.h)) : null;
+      const tail = plateOf(shape.style) === 'bubble' ? (g.tail ?? defaultTail(fontSizeOf(shape), g.h)) : null;
       const at = tail ? applyTransform(shape.transform, tail.x, tail.y) : null;
       return {
         id,
         order,
-        type: "text",
+        type: 'text',
         bbox: boxOf(shape),
         content: g.text,
         ...(at ? { tail: [at.x, at.y] as [number, number] } : {}),
         ...angleOf(shape),
       };
     }
-    case "spotlight":
-      return { id, order, type: "spotlight", shape: spotOf(shape.style), bbox: boxOf(shape), ...angleOf(shape) };
-    case "magnifier": {
+    case 'spotlight':
+      return { id, order, type: 'spotlight', shape: spotOf(shape.style), bbox: boxOf(shape), ...angleOf(shape) };
+    case 'magnifier': {
       const [a, b] = pagePoints(shape);
       const { rx, ry } = lensHalf(shape);
       // Drawn at the transform's x scale both ways, as the renderer draws it.
@@ -344,31 +344,31 @@ function toAnnotation(shape: Shape, id: string, order: number): CaptureAnnotatio
       return {
         id,
         order,
-        type: "magnifier",
+        type: 'magnifier',
         from: [a?.x ?? 0, a?.y ?? 0],
         to: [b?.x ?? 0, b?.y ?? 0],
         radius: rx * scaleX,
         ...(ry !== rx ? { radiusY: ry * scaleX } : {}),
-        ...(lensShapeOf(shape.style) === "rect" ? { shape: "rect" as const } : {}),
+        ...(lensShapeOf(shape.style) === 'rect' ? { shape: 'rect' as const } : {}),
         zoom: zoomOf(shape.style),
       };
     }
-    case "stamp":
+    case 'stamp':
       return {
         id,
         order,
-        type: "stamp",
+        type: 'stamp',
         glyph: stampOf(shape.style),
         bbox: boxOf(shape),
         color: shape.style.color,
         ...angleOf(shape),
       };
-    case "image": {
+    case 'image': {
       const g = shape.geometry as ImageGeometry;
       return {
         id,
         order,
-        type: "image",
+        type: 'image',
         bbox: boxOf(shape),
         src: g.src,
         ...(g.blob ? { blob: g.blob.hash } : {}),
@@ -376,25 +376,25 @@ function toAnnotation(shape: Shape, id: string, order: number): CaptureAnnotatio
         ...angleOf(shape),
       };
     }
-    case "mosaic":
+    case 'mosaic':
       // The one annotation the app must act on: it says which pixels to destroy before
       // encoding, so it ships `cell` as well as its box.
       return {
         id,
         order,
-        type: "mosaic",
+        type: 'mosaic',
         bbox: boxOf(shape),
         cell: mosaicAmount(shape.style),
         ...effectOf(shape),
         ...scrimOf(shape),
         ...angleOf(shape),
       };
-    case "counter":
+    case 'counter':
       // A numbered badge exports as a text annotation carrying its digit; no new annotation type.
       return {
         id,
         order,
-        type: "text",
+        type: 'text',
         bbox: boxOf(shape),
         content: counterLabel((shape.geometry as CounterGeometry).n, badgeOf(shape.style).count),
         ...angleOf(shape),
@@ -414,7 +414,7 @@ function cropOfImage(g: ImageGeometry): { crop?: [number, number, number, number
  *  same annotation as one with no effect field. */
 function effectOf(shape: Shape): { effect?: MosaicEffect } {
   const { effect } = mosaicOf(shape.style);
-  return effect === "mosaic" ? {} : { effect };
+  return effect === 'mosaic' ? {} : { effect };
 }
 
 /** A mosaic's scrim and its colour, `{}` when there is no scrim. The colour travels only

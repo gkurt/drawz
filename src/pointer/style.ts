@@ -1,4 +1,4 @@
-import type { PointerHistory } from "./history.ts";
+import type { PointerHistory } from './history.ts';
 
 /**
  * What the engine needs to know of a kind of pointer to keep and redraw it. What it looks
@@ -22,5 +22,5 @@ export const REMOTE_BEHIND_SECS = 0.06;
 
 /** The plain dot's: a still body, with just enough history to draw a remote one smoothed. */
 export function plainPointer(kind: string | null): PointerStyle {
-  return { id: kind ?? "", keepSecs: REMOTE_BEHIND_SECS * 4, animating: () => false };
+  return { id: kind ?? '', keepSecs: REMOTE_BEHIND_SECS * 4, animating: () => false };
 }

@@ -3,18 +3,18 @@
  * flipping it, and locking it where it is. Each is one undoable action, and what is locked
  * or pinned by its ends sits each of them out.
  */
-import { multiply, translation } from "../model/matrix.ts";
-import type { Shape, Transform } from "../model/shapes.ts";
-import { bounds } from "../render/geometry.ts";
-import type { PutOp } from "../sync/ops.ts";
-import { commit } from "./commit.ts";
-import { type HeldUnit, heldUnits } from "./frames.ts";
-import { record } from "./history.ts";
-import { selectedShapes } from "./select.ts";
-import type { ControllerState, FieldPatch } from "./state.ts";
+import { multiply, translation } from '#src/model/matrix.ts';
+import type { Shape, Transform } from '#src/model/shapes.ts';
+import { bounds } from '#src/render/geometry.ts';
+import type { PutOp } from '#src/sync/ops.ts';
+import { commit } from './commit.ts';
+import { type HeldUnit, heldUnits } from './frames.ts';
+import { record } from './history.ts';
+import { selectedShapes } from './select.ts';
+import type { ControllerState, FieldPatch } from './state.ts';
 
-export type AlignEdge = "left" | "center" | "right" | "top" | "middle" | "bottom";
-export type Axis = "x" | "y";
+export type AlignEdge = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom';
+export type Axis = 'x' | 'y';
 
 interface Box {
   minX: number;
@@ -35,7 +35,7 @@ function movers(ctl: ControllerState): { shapes: Shape[]; box: Box }[] {
 }
 
 function shapesOf(ctl: ControllerState, unit: HeldUnit): Shape[] {
-  const ids = unit.kind === "frame" ? ctl.scene.shapesUnder(unit.id) : [unit.id];
+  const ids = unit.kind === 'frame' ? ctl.scene.shapesUnder(unit.id) : [unit.id];
   return ids.map((id) => ctl.scene.resolvedShape(id)).filter((s): s is Shape => !!s);
 }
 
@@ -82,19 +82,19 @@ export function alignSelection(ctl: ControllerState, edge: AlignEdge): boolean {
   for (const m of all) {
     const b = m.box;
     const dx =
-      edge === "left"
+      edge === 'left'
         ? box.minX - b.minX
-        : edge === "right"
+        : edge === 'right'
           ? box.maxX - b.maxX
-          : edge === "center"
+          : edge === 'center'
             ? (box.minX + box.maxX - b.minX - b.maxX) / 2
             : 0;
     const dy =
-      edge === "top"
+      edge === 'top'
         ? box.minY - b.minY
-        : edge === "bottom"
+        : edge === 'bottom'
           ? box.maxY - b.maxY
-          : edge === "middle"
+          : edge === 'middle'
             ? (box.minY + box.maxY - b.minY - b.maxY) / 2
             : 0;
     shift(next, m.shapes, dx, dy);
@@ -107,8 +107,8 @@ export function alignSelection(ctl: ControllerState, edge: AlignEdge): boolean {
 export function distributeSelection(ctl: ControllerState, axis: Axis): boolean {
   const all = movers(ctl);
   if (all.length < 3) return false;
-  const lo = (b: Box) => (axis === "x" ? b.minX : b.minY);
-  const hi = (b: Box) => (axis === "x" ? b.maxX : b.maxY);
+  const lo = (b: Box) => (axis === 'x' ? b.minX : b.minY);
+  const hi = (b: Box) => (axis === 'x' ? b.maxX : b.maxY);
   const sorted = [...all].sort((p, q) => lo(p.box) + hi(p.box) - lo(q.box) - hi(q.box));
   const first = sorted[0]!;
   const last = sorted.at(-1)!;
@@ -118,7 +118,7 @@ export function distributeSelection(ctl: ControllerState, axis: Axis): boolean {
   let at = hi(first.box) + gap;
   for (const m of sorted.slice(1, -1)) {
     const d = at - lo(m.box);
-    shift(next, m.shapes, axis === "x" ? d : 0, axis === "y" ? d : 0);
+    shift(next, m.shapes, axis === 'x' ? d : 0, axis === 'y' ? d : 0);
     at += hi(m.box) - lo(m.box) + gap;
   }
   return place(ctl, next);
@@ -133,15 +133,15 @@ export function flipSelection(ctl: ControllerState, axis: Axis): boolean {
   const shapes = movers(ctl).flatMap((m) => m.shapes);
   if (shapes.length === 0) return false;
   const box = union(shapes.map(bounds));
-  const c = axis === "x" ? box.minX + box.maxX : box.minY + box.maxY;
-  const mirror: Transform = axis === "x" ? [-1, 0, 0, 1, c, 0] : [1, 0, 0, -1, 0, c];
+  const c = axis === 'x' ? box.minX + box.maxX : box.minY + box.maxY;
+  const mirror: Transform = axis === 'x' ? [-1, 0, 0, 1, c, 0] : [1, 0, 0, -1, 0, c];
   const next = new Map<string, Transform>();
   for (const s of shapes) {
-    if (s.type === "text" || s.type === "counter" || s.type === "stamp") {
+    if (s.type === 'text' || s.type === 'counter' || s.type === 'stamp') {
       const b = bounds(s);
-      const mid = axis === "x" ? b.minX + b.maxX : b.minY + b.maxY;
+      const mid = axis === 'x' ? b.minX + b.maxX : b.minY + b.maxY;
       const d = c - mid;
-      next.set(s.id, multiply(translation(axis === "x" ? d : 0, axis === "y" ? d : 0), s.transform));
+      next.set(s.id, multiply(translation(axis === 'x' ? d : 0, axis === 'y' ? d : 0), s.transform));
     } else {
       next.set(s.id, multiply(mirror, s.transform));
     }

@@ -8,9 +8,9 @@
  * every frame, so scaling one re-marks it instead of stretching a stale scale — the same
  * reason a box shape's outline is stroked in page space.
  */
-import { LOGICAL_WIDTH, RULER_DEPTH, RULER_UNITS, RULER_UNIT_LABEL } from "#src/model/shapes.ts";
-import type { Point, RulerUnit, Shape } from "#src/model/shapes.ts";
-import { obbCorners } from "./geometry.ts";
+import { LOGICAL_WIDTH, RULER_DEPTH, RULER_UNIT_LABEL, RULER_UNITS } from '#src/model/shapes.ts';
+import type { Point, RulerUnit, Shape } from '#src/model/shapes.ts';
+import { obbCorners } from './geometry.ts';
 
 /**
  * How a surface's own pixels relate to the logical page: `perUnit` is how many of the
@@ -192,11 +192,7 @@ export function rulerMetrics(depth: number): RulerMetrics {
     reach: labels
       ? [d * TICK_REACH[0], d * TICK_REACH[1], d * TICK_REACH[2]]
       : [bare * BARE_REACH[0], bare * BARE_REACH[1], bare * BARE_REACH[2]],
-    width: [
-      Math.max(HAIRLINE, d * TICK_WIDTH[0]),
-      Math.max(HAIRLINE, d * TICK_WIDTH[1]),
-      Math.max(HAIRLINE, d * TICK_WIDTH[2]),
-    ],
+    width: [Math.max(HAIRLINE, d * TICK_WIDTH[0]), Math.max(HAIRLINE, d * TICK_WIDTH[1]), Math.max(HAIRLINE, d * TICK_WIDTH[2])],
     labelAt: d * LABEL_AT,
     labelSize,
     labels,
@@ -222,10 +218,7 @@ export function rulerMetrics(depth: number): RulerMetrics {
  * the tag stands beside. They do not keep clear of {@link RulerUnitTag.corners}, which is
  * the press target and is deliberately bigger than what is drawn.
  */
-export function rulerUnitTag(
-  f: RulerFrame,
-  m: RulerMetrics = rulerMetrics(f.depth),
-): RulerUnitTag | null {
+export function rulerUnitTag(f: RulerFrame, m: RulerMetrics = rulerMetrics(f.depth)): RulerUnitTag | null {
   if (!m.labels) return null;
   const w = Math.min(m.tag.w, f.len);
   const h = Math.min(m.tag.h, f.depth);
@@ -256,12 +249,7 @@ export function rulerUnitTag(
       apex: glyph * CARET.apex,
       stroke: glyph * CARET.stroke,
     },
-    corners: [
-      rulerPoint(f, px0, py0),
-      rulerPoint(f, px0 + pw, py0),
-      rulerPoint(f, px0 + pw, py0 + ph),
-      rulerPoint(f, px0, py0 + ph),
-    ],
+    corners: [rulerPoint(f, px0, py0), rulerPoint(f, px0 + pw, py0), rulerPoint(f, px0 + pw, py0 + ph), rulerPoint(f, px0, py0 + ph)],
   };
 }
 
@@ -338,10 +326,10 @@ const LOGICAL_PER_PERCENT = LOGICAL_WIDTH / 100;
  * {@link ControllerHooks.sourcePixels}.
  */
 export function logicalPer(unit: RulerUnit, source: SourcePixels | null | undefined): number | null {
-  if (unit === "pct") return LOGICAL_PER_PERCENT;
+  if (unit === 'pct') return LOGICAL_PER_PERCENT;
   if (!source || !(source.perUnit > 0) || !(source.scale > 0)) return null;
   // A point is `scale` device pixels, so it takes `scale` times as many logical units.
-  return unit === "px" ? 1 / source.perUnit : source.scale / source.perUnit;
+  return unit === 'px' ? 1 / source.perUnit : source.scale / source.perUnit;
 }
 
 /**
@@ -352,7 +340,7 @@ export function logicalPer(unit: RulerUnit, source: SourcePixels | null | undefi
  */
 export function offeredUnits(source: SourcePixels | null | undefined): RulerUnit[] {
   return RULER_UNITS.filter((unit) => {
-    if (unit === "pt" && source && source.scale === 1) return false;
+    if (unit === 'pt' && source && source.scale === 1) return false;
     return logicalPer(unit, source) !== null;
   });
 }
@@ -365,9 +353,8 @@ export function offeredUnits(source: SourcePixels | null | undefined): RulerUnit
 export function niceStep(raw: number): number {
   if (!(raw > 0) || !Number.isFinite(raw)) return 1;
   const decade = 10 ** Math.floor(Math.log10(raw));
-  for (const m of [1, 2, 5]) {
-    if (raw <= m * decade) return m * decade;
-  }
+  for (const m of [1, 2, 5]) if (raw <= m * decade) return m * decade;
+
   return 10 * decade;
 }
 
@@ -434,12 +421,7 @@ function labelCandidates(f: RulerFrame, scale: RulerScale): RulerTick[] {
  * `measure` is the surface's text measurement at {@link RulerMetrics.labelSize}, so the
  * layout is decided against the writing that will actually be painted.
  */
-export function rulerLabels(
-  f: RulerFrame,
-  scale: RulerScale,
-  m: RulerMetrics,
-  measure: (text: string) => number,
-): RulerLabel[] {
+export function rulerLabels(f: RulerFrame, scale: RulerScale, m: RulerMetrics, measure: (text: string) => number): RulerLabel[] {
   if (!m.labels) return [];
   const gap = m.labelSize * LABEL_GAP;
   const candidates = labelCandidates(f, scale).map((tick) => {
@@ -500,5 +482,4 @@ export const RULER_DEPTH_STEP = RULER_DEPTH / 4;
 /** The depth a ruler is laid down at: the shallowest step whose markings are still numbered
  *  ({@link MIN_LABEL_DEPTH}). A straightedge is an aid laid over the work, so it takes the
  *  least of it that still reads as a scale; the deeper sizes are a drag away. */
-export const RULER_PLACED_DEPTH =
-  Math.ceil(MIN_LABEL_DEPTH / RULER_DEPTH_STEP) * RULER_DEPTH_STEP;
+export const RULER_PLACED_DEPTH = Math.ceil(MIN_LABEL_DEPTH / RULER_DEPTH_STEP) * RULER_DEPTH_STEP;

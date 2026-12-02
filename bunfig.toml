@@ -1,3 +1,25 @@
+# Prefer Bun to run scripts (bun run uses the Bun runtime, not Node).
+[run]
+bun = true
+
 [install]
+# Isolated installs — strict, symlinked node_modules (like pnpm), no phantom deps.
+linker = "isolated"
 # A release must be a day old before it installs: a hijacked version is usually pulled within hours.
 minimumReleaseAge = 86400
+
+# Only re-print failing tests on reruns.
+[test]
+onlyFailures = true
+
+# Built-in formatter (`bun fmt`). Option names follow Prettier.
+[fmt]
+printWidth = 140
+singleQuote = true
+# The fixtures are written by their `*.gen.ts`; formatting them would make every regeneration a diff.
+ignorePatterns = ["**/.claude", "**/build", "**/*.gen.ts", "**/mockServiceWorker.js", "src/**/*.fixtures.json", "src/render/golden/*.json"]
+
+# Sort within blank-line-separated chunks; never insert blank lines between groups.
+[fmt.sortImports]
+newlinesBetween = false
+partitionByNewline = true

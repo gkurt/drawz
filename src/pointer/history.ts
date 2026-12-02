@@ -12,17 +12,17 @@
 
 /** Which button, by logical role. Logical, not physical: macOS lets the left button be the
  *  secondary click, and a viewer cannot know. */
-export type MouseButton = "primary" | "secondary" | "middle" | "other";
+export type MouseButton = 'primary' | 'secondary' | 'middle' | 'other';
 
 /** Who caused it: the one at the machine (`operator`), or a connected peer (`client`). */
-export type MouseActor = "operator" | "client";
+export type MouseActor = 'operator' | 'client';
 
 /** One thing that happened to a pointer. Flat rather than a union: both producers build
  *  these from flat records, and `kind` says which fields mean anything. */
 export interface PointerEvent {
   /** The producer's own clock, in seconds. */
   at: number;
-  kind: "move" | "down" | "up" | "scroll";
+  kind: 'move' | 'down' | 'up' | 'scroll';
   /** The producer's own space. */
   x: number;
   y: number;
@@ -197,7 +197,7 @@ export class PointerHistory {
     const out: PointerEvent[] = [];
     // Reach back a gap before the window: a burst that began earlier is still one burst.
     for (const event of this.between(from - gapSecs, to)) {
-      if (event.kind !== "scroll") continue;
+      if (event.kind !== 'scroll') continue;
       const open = out[out.length - 1];
       if (open && event.at - open.at <= gapSecs) {
         open.at = event.at;
@@ -239,13 +239,13 @@ export class PointerHistory {
     const open = new Map<MouseButton, PointerEvent>();
     const spared = new Set<PointerEvent>();
     for (const event of this.events) {
-      const button = event.button ?? "other";
+      const button = event.button ?? 'other';
       // The wheel press opens nothing (see `pair`), so it is never spared.
-      if (event.kind === "down" && button !== "middle") {
+      if (event.kind === 'down' && button !== 'middle') {
         open.set(button, event);
         continue;
       }
-      if (event.kind !== "up") continue;
+      if (event.kind !== 'up') continue;
       const down = open.get(button);
       if (!down) continue;
       open.delete(button);
@@ -269,10 +269,10 @@ export class PointerHistory {
     const presses: Press[] = [];
     const open = new Map<MouseButton, number>();
     for (const event of this.events) {
-      const button = event.button ?? "other";
-      if (event.kind === "down") {
+      const button = event.button ?? 'other';
+      if (event.kind === 'down') {
         // A wheel press opens nothing: it cannot be dragged and draws as a one-shot.
-        if (button === "middle") continue;
+        if (button === 'middle') continue;
         open.set(button, presses.length);
         presses.push({
           at: event.at,
@@ -284,11 +284,11 @@ export class PointerHistory {
           button,
           clicks: event.clicks,
           mods: event.mods ?? [],
-          by: event.by ?? "operator",
+          by: event.by ?? 'operator',
         });
         continue;
       }
-      if (event.kind !== "up") continue;
+      if (event.kind !== 'up') continue;
       const index = open.get(button);
       if (index === undefined) continue;
       open.delete(button);

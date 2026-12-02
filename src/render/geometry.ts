@@ -1,7 +1,8 @@
+import { apply, invert, scaleOf } from '#src/model/matrix.ts';
 /** Pure geometry: place a shape's local geometry on the page via its transform, compute bounds, and hit-test a point against a shape. */
 import type {
-  BoxGeometry,
   Bounds,
+  BoxGeometry,
   CounterGeometry,
   ImageGeometry,
   Point,
@@ -10,19 +11,18 @@ import type {
   Shape,
   StrokeGeometry,
   Transform,
-} from "#src/model/shapes.ts";
+} from '#src/model/shapes.ts';
 import {
-  type MagnifierGeometry,
-  type NoteGeometry,
-  notePin,
   cropOf,
   isElbow,
   lensCorner,
   lensHalf,
   lensShapeOf,
+  type MagnifierGeometry,
+  type NoteGeometry,
+  notePin,
   zoomOf,
-} from "#src/model/shapes.ts";
-import { apply, invert, scaleOf } from "#src/model/matrix.ts";
+} from '#src/model/shapes.ts';
 
 /** Map a shape-local point onto the page through its 2x3 transform. Identity for a fresh shape, so `(e, f)` alone is a pure move. */
 export function applyTransform(t: Transform, x: number, y: number): Point {
@@ -107,12 +107,7 @@ export function elbowBends(a: Point, b: Point): [Point, Point] {
 
 /** A segment as a polyline: its corners when it runs in right angles, the two ends when
  *  straight, else the flattened quadratic. */
-export function segmentPolyline(
-  a: Point,
-  b: Point,
-  curve?: SegmentCurve | null,
-  bends?: readonly Point[] | null,
-): Point[] {
+export function segmentPolyline(a: Point, b: Point, curve?: SegmentCurve | null, bends?: readonly Point[] | null): Point[] {
   if (bends) return [a, ...bends, b];
   if (!isCurved(curve)) return [a, b];
   const c = curveControl(a, b, curveVia(a, b, curve));
@@ -135,17 +130,17 @@ export function segmentOutward(
   a: Point,
   b: Point,
   curve: SegmentCurve | null | undefined,
-  end: "a" | "b",
+  end: 'a' | 'b',
   bends?: readonly Point[] | null,
 ): Point {
   // The quadratic's tangent at an end aims at its control point; with no curve the far end
   // serves as one, and in right angles the corner nearest it does.
   const c = bends
-    ? nearestApart(end === "b" ? [...bends].reverse() : bends, end === "b" ? b : a)
+    ? nearestApart(end === 'b' ? [...bends].reverse() : bends, end === 'b' ? b : a)
     : isCurved(curve)
       ? curveControl(a, b, curveVia(a, b, curve))
       : null;
-  const [from, to] = end === "b" ? [c ?? a, b] : [c ?? b, a];
+  const [from, to] = end === 'b' ? [c ?? a, b] : [c ?? b, a];
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const len = Math.hypot(dx, dy);
@@ -171,45 +166,38 @@ export function segmentMidHeading(a: Point, b: Point, bends?: readonly Point[] |
 
 /** Where a segment's middle is: the middle of the leg across in right angles, the point the
  *  bow passes through, or the chord's midpoint. */
-export function segmentMidpoint(
-  a: Point,
-  b: Point,
-  curve?: SegmentCurve | null,
-  bends?: readonly Point[] | null,
-): Point {
+export function segmentMidpoint(a: Point, b: Point, curve?: SegmentCurve | null, bends?: readonly Point[] | null): Point {
   if (bends) return { x: (bends[0]!.x + bends[1]!.x) / 2, y: (bends[0]!.y + bends[1]!.y) / 2 };
-  return isCurved(curve)
-    ? curveVia(a, b, curve)
-    : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  return isCurved(curve) ? curveVia(a, b, curve) : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
 
 /** {@link segmentOutward} at `b`: what an arrowhead is aimed down. */
 export function segmentHeading(a: Point, b: Point, curve?: SegmentCurve | null): Point {
-  return segmentOutward(a, b, curve, "b");
+  return segmentOutward(a, b, curve, 'b');
 }
 
 /** A shape's bounds in local space. Box shapes span `0..w x 0..h` (a counter `0..2r`); point-based shapes use the AABB of their points. */
 export function localBounds(shape: Shape): Bounds {
   switch (shape.type) {
-    case "stroke":
+    case 'stroke':
       return boundsOf((shape.geometry as StrokeGeometry).points);
-    case "arrow": {
+    case 'arrow': {
       const g = shape.geometry as SegmentGeometry;
       // A bow reaches outside the chord's box, so measure the flattened curve.
       return boundsOf(segmentPolyline(g.a, g.b, g.curve, isElbow(shape.style) ? elbowBends(g.a, g.b) : null));
     }
-    case "counter":
-    case "stamp": {
+    case 'counter':
+    case 'stamp': {
       const d = (shape.geometry as CounterGeometry).r * 2;
       return { minX: 0, minY: 0, maxX: d, maxY: d };
     }
-    case "note": {
+    case 'note': {
       const g = shape.geometry as NoteGeometry;
       if (g.area) return { minX: 0, minY: 0, maxX: g.w, maxY: g.h };
       const { px, py } = pinLocal(shape);
       return { minX: 0, minY: -py, maxX: px, maxY: 0 };
     }
-    case "magnifier": {
+    case 'magnifier': {
       // The lens round its middle, and the detail round the point it shows.
       const g = shape.geometry as MagnifierGeometry;
       const { rx, ry } = lensHalf(shape);
@@ -221,6 +209,14 @@ export function localBounds(shape: Shape): Bounds {
         { x: g.b.x + rx, y: g.b.y + ry },
       ]);
     }
+    case 'rect':
+    case 'ellipse':
+    case 'text':
+    case 'highlight':
+    case 'image':
+    case 'mosaic':
+    case 'ruler':
+    case 'spotlight':
     default: {
       const g = shape.geometry as BoxGeometry;
       return { minX: 0, minY: 0, maxX: g.w, maxY: g.h };
@@ -230,20 +226,20 @@ export function localBounds(shape: Shape): Bounds {
 
 /** Which of a magnifier's two parts is at `pt`: its lens (`b`), over the detail (`a`) where
  *  the two overlap, since the lens is drawn on top. Null anywhere else, and on anything else. */
-export function magnifierPartAt(shape: Shape, pt: Point): "a" | "b" | null {
-  if (shape.type !== "magnifier") return null;
+export function magnifierPartAt(shape: Shape, pt: Point): 'a' | 'b' | null {
+  if (shape.type !== 'magnifier') return null;
   const [a, b] = pagePoints(shape);
   if (!a || !b) return null;
-  const k = Math.hypot(shape.transform[0], shape.transform[1]) || 1;
+  const scale = Math.hypot(shape.transform[0], shape.transform[1]);
+  const k = scale > 0 ? scale : 1;
   const { rx, ry } = lensHalf(shape);
-  const c = lensShapeOf(shape.style) === "rect" ? lensCorner(shape) * k : null;
+  const c = lensShapeOf(shape.style) === 'rect' ? lensCorner(shape) * k : null;
   const z = zoomOf(shape.style);
   const rim = shape.style.size / 2;
   const grow = (x: number | null, by: number) => (x === null ? null : x + by);
-  if (insideLens(pt.x - b.x, pt.y - b.y, rx * k + rim, ry * k + rim, grow(c, rim))) return "b";
-  if (insideLens(pt.x - a.x, pt.y - a.y, (rx * k) / z + rim, (ry * k) / z + rim, grow(c === null ? null : c / z, rim))) {
-    return "a";
-  }
+  if (insideLens(pt.x - b.x, pt.y - b.y, rx * k + rim, ry * k + rim, grow(c, rim))) return 'b';
+  if (insideLens(pt.x - a.x, pt.y - a.y, (rx * k) / z + rim, (ry * k) / z + rim, grow(c === null ? null : c / z, rim))) return 'a';
+
   return null;
 }
 
@@ -321,7 +317,7 @@ export function controlScale(corners: readonly Point[]): number {
 export function localPivot(shape: Shape): Point {
   const p = shape.pivot;
   if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) return { x: p.x, y: p.y };
-  if (shape.type === "ruler") return { x: 0, y: 0 };
+  if (shape.type === 'ruler') return { x: 0, y: 0 };
   const lb = localBounds(shape);
   return { x: (lb.minX + lb.maxX) / 2, y: (lb.minY + lb.maxY) / 2 };
 }
@@ -345,7 +341,7 @@ export interface PageSegment {
 
 /** A segment (`arrow`) in page space. Null for other shapes. */
 export function pageSegment(shape: Shape): PageSegment | null {
-  if (shape.type !== "arrow") return null;
+  if (shape.type !== 'arrow') return null;
   const [a, b] = pagePoints(shape);
   if (!a || !b) return null;
   const g = shape.geometry as SegmentGeometry;
@@ -357,18 +353,15 @@ export function pageSegment(shape: Shape): PageSegment | null {
 
 /** The shape's page-space points for stroke/segment types. For a segment these are its two ends (see {@link segmentPolyline}). */
 export function pagePoints(shape: Shape): Point[] {
-  if (shape.type === "stroke") {
+  if (shape.type === 'stroke') {
     return (shape.geometry as StrokeGeometry).points.map((pt) => {
       const p = applyTransform(shape.transform, pt.x, pt.y);
       return { x: p.x, y: p.y, p: pt.p };
     });
   }
-  if (shape.type === "arrow" || shape.type === "magnifier") {
+  if (shape.type === 'arrow' || shape.type === 'magnifier') {
     const g = shape.geometry as SegmentGeometry;
-    return [
-      applyTransform(shape.transform, g.a.x, g.a.y),
-      applyTransform(shape.transform, g.b.x, g.b.y),
-    ];
+    return [applyTransform(shape.transform, g.a.x, g.a.y), applyTransform(shape.transform, g.b.x, g.b.y)];
   }
   return [];
 }
@@ -396,14 +389,13 @@ function boundsOf(pts: Point[]): Bounds {
 /** Whether `(x, y)` (page space) is on a note's pin: the whole of a point note, and the pin
  *  standing off an area's top-right corner, which keeps its size however the area is sized. */
 export function pinHit(shape: Shape, x: number, y: number, tol: number): boolean {
-  if (shape.type !== "note") return false;
+  if (shape.type !== 'note') return false;
   const g = shape.geometry as NoteGeometry;
   const l = toLocal(shape.transform, x, y);
   const s = scaleOf(shape.transform);
   const tx = localTol(s.sx, tol);
   const ty = localTol(s.sy, tol);
-  const within = (x0: number, y0: number, x1: number, y1: number) =>
-    l.x >= x0 - tx && l.x <= x1 + tx && l.y >= y0 - ty && l.y <= y1 + ty;
+  const within = (x0: number, y0: number, x1: number, y1: number) => l.x >= x0 - tx && l.x <= x1 + tx && l.y >= y0 - ty && l.y <= y1 + ty;
   const { px, py } = pinLocal(shape);
   const x0 = g.area ? g.w : 0;
   return within(x0, -py, x0 + px, 0);
@@ -421,7 +413,7 @@ export function hitTest(shape: Shape, x: number, y: number, tol: number): boolea
   switch (shape.type) {
     // A note is taken by its pin, and an area's by its edge too: the inside of an area is
     // what the note is about, and what lies there must stay within reach.
-    case "note": {
+    case 'note': {
       if (pinHit(shape, x, y, tol)) return true;
       const g = shape.geometry as NoteGeometry;
       if (!g.area) return false;
@@ -433,34 +425,32 @@ export function hitTest(shape: Shape, x: number, y: number, tol: number): boolea
       const deep = l.x > tx && l.x < g.w - tx && l.y > ty && l.y < g.h - ty;
       return inside && !deep;
     }
-    case "stroke": {
+    case 'stroke': {
       const pts = pagePoints(shape);
       const reach = tol + shape.style.size / 2;
-      for (let i = 1; i < pts.length; i++) {
-        if (distToSegment(x, y, pts[i - 1]!, pts[i]!) <= reach) return true;
-      }
+      for (let i = 1; i < pts.length; i++) if (distToSegment(x, y, pts[i - 1]!, pts[i]!) <= reach) return true;
+
       // A dot (single point) still needs to be erasable.
       return pts.length === 1 ? dist(x, y, pts[0]!.x, pts[0]!.y) <= reach : false;
     }
-    case "arrow": {
+    case 'arrow': {
       const seg = pageSegment(shape);
       if (!seg) return false;
       const reach = tol + shape.style.size / 2;
       // Straight, this is the one chord; curved, the flattened bow.
       const pts = segmentPolyline(seg.a, seg.b, seg.curve, seg.bends);
-      for (let i = 1; i < pts.length; i++) {
-        if (distToSegment(x, y, pts[i - 1]!, pts[i]!) <= reach) return true;
-      }
+      for (let i = 1; i < pts.length; i++) if (distToSegment(x, y, pts[i - 1]!, pts[i]!) <= reach) return true;
+
       return false;
     }
-    case "magnifier": {
+    case 'magnifier': {
       // The lens, the line back, and the ring round what it shows.
       const [a, b] = pagePoints(shape);
       if (!a || !b) return false;
       const { sx } = scaleOf(shape.transform);
       const k = Number.isFinite(sx) && sx > 0 ? sx : 1;
       const { rx, ry } = lensHalf(shape);
-      const c = lensShapeOf(shape.style) === "rect" ? lensCorner(shape) * k : null;
+      const c = lensShapeOf(shape.style) === 'rect' ? lensCorner(shape) * k : null;
       const z = zoomOf(shape.style);
       const reach = tol + shape.style.size / 2;
       return (
@@ -469,7 +459,7 @@ export function hitTest(shape: Shape, x: number, y: number, tol: number): boolea
         distToSegment(x, y, a, b) <= reach
       );
     }
-    case "ellipse": {
+    case 'ellipse': {
       // Test in the shape's own frame so rotation/scale are exact: unrotate the point, then check the unit ellipse of the local box.
       const lb = localBounds(shape);
       const l = toLocal(shape.transform, x, y);
@@ -483,24 +473,22 @@ export function hitTest(shape: Shape, x: number, y: number, tol: number): boolea
       const ny = (l.y - cy) / ry;
       return nx * nx + ny * ny <= 1;
     }
-    case "rect":
-    case "text":
-    case "highlight":
-    case "image":
-    case "counter":
-    case "stamp":
-    case "spotlight":
-    case "mosaic":
+    case 'rect':
+    case 'text':
+    case 'highlight':
+    case 'image':
+    case 'counter':
+    case 'stamp':
+    case 'spotlight':
+    case 'mosaic':
     // The whole straightedge, body and all: a ruler is picked up by being pressed on.
-    case "ruler": {
+    case 'ruler': {
       const lb = localBounds(shape);
       const l = toLocal(shape.transform, x, y);
       const s = scaleOf(shape.transform);
       const tx = localTol(s.sx, tol);
       const ty = localTol(s.sy, tol);
-      return (
-        l.x >= lb.minX - tx && l.x <= lb.maxX + tx && l.y >= lb.minY - ty && l.y <= lb.maxY + ty
-      );
+      return l.x >= lb.minX - tx && l.x <= lb.maxX + tx && l.y >= lb.minY - ty && l.y <= lb.maxY + ty;
     }
   }
 }
@@ -516,15 +504,13 @@ const ELLIPSE_STEPS = 32;
  */
 export function outline(shape: Shape): { pts: Point[]; closed: boolean } {
   switch (shape.type) {
-    case "stroke":
+    case 'stroke':
       return { pts: pagePoints(shape), closed: false };
-    case "arrow": {
+    case 'arrow': {
       const seg = pageSegment(shape);
-      return seg
-        ? { pts: segmentPolyline(seg.a, seg.b, seg.curve, seg.bends), closed: false }
-        : { pts: [], closed: false };
+      return seg ? { pts: segmentPolyline(seg.a, seg.b, seg.curve, seg.bends), closed: false } : { pts: [], closed: false };
     }
-    case "ellipse": {
+    case 'ellipse': {
       const lb = localBounds(shape);
       const cx = (lb.minX + lb.maxX) / 2;
       const cy = (lb.minY + lb.maxY) / 2;
@@ -537,6 +523,17 @@ export function outline(shape: Shape): { pts: Point[]; closed: boolean } {
       }
       return { pts, closed: true };
     }
+    case 'rect':
+    case 'text':
+    case 'highlight':
+    case 'image':
+    case 'counter':
+    case 'mosaic':
+    case 'ruler':
+    case 'spotlight':
+    case 'magnifier':
+    case 'note':
+    case 'stamp':
     default:
       return { pts: obbCorners(shape), closed: true };
   }
@@ -549,7 +546,7 @@ export function outline(shape: Shape): { pts: Point[]; closed: boolean } {
  * shape the way {@link hitTest} does.
  */
 export function intersectsBox(shape: Shape, box: Bounds, tol: number): boolean {
-  const line = shape.type === "stroke" || shape.type === "arrow";
+  const line = shape.type === 'stroke' || shape.type === 'arrow';
   const reach = line ? tol + shape.style.size / 2 : tol;
   const r: Bounds = {
     minX: box.minX - reach,
@@ -570,9 +567,7 @@ export function intersectsBox(shape: Shape, box: Bounds, tol: number): boolean {
   for (let i = 0; i < edges; i++) {
     const a = pts[i]!;
     const b = pts[(i + 1) % pts.length]!;
-    for (let j = 0; j < 4; j++) {
-      if (segmentsCross(a, b, corners[j]!, corners[(j + 1) % 4]!)) return true;
-    }
+    for (let j = 0; j < 4; j++) if (segmentsCross(a, b, corners[j]!, corners[(j + 1) % 4]!)) return true;
   }
   // A box wholly inside a solid shape is over it, which is the answer the hit test gives.
   return closed && corners.some((c) => pointInPolygon(c, pts));
@@ -622,9 +617,7 @@ function pointInPolygon(p: Point, poly: Point[]): boolean {
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const a = poly[i]!;
     const b = poly[j]!;
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-      inside = !inside;
-    }
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
   }
   return inside;
 }
@@ -648,7 +641,6 @@ function distToSegment(px: number, py: number, a: Point, b: Point): number {
   return dist(px, py, a.x + t * dx, a.y + t * dy);
 }
 
-
 /** `value` on the nearest multiple of `step`, never rounded away to nothing. What a
  *  Shift-resize lands a size on, for the shapes whose sizes are stepped rather than
  *  free — a ruler's length and depth, a counter's radius. */
@@ -667,10 +659,7 @@ export function snapSize(value: number, step: number): number {
  * proportions that fits, centred — stretching it to a box someone dragged would be a change
  * to the picture that nobody made. A cropped picture is the part it keeps ({@link cropOf}).
  */
-export function pictureBox(
-  g: ImageGeometry,
-  natural: { w: number; h: number } | null,
-): { x: number; y: number; w: number; h: number } {
+export function pictureBox(g: ImageGeometry, natural: { w: number; h: number } | null): { x: number; y: number; w: number; h: number } {
   const box = { x: 0, y: 0, w: g.w, h: g.h };
   if (!g.constrained || !natural || !(g.w > 0) || !(g.h > 0)) return box;
   const crop = cropOf(g);
