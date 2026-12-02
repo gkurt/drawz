@@ -2,21 +2,13 @@
 // The picture is the backdrop, so a mosaic hides what is under it wherever the window goes;
 // the Highlighter reads the windows' writing, the ruler their pixels; ink drawn on a window or
 // a button hangs off it, follows it when dragged and is orphaned while it is closed.
-import {
-  type Bounds,
-  type Controller,
-  exportAnnotations,
-  type FrameRect,
-  instrumentFor,
-  parseDocument,
-  targetFramePose,
-  toScreen,
-  type Viewport,
-} from 'drawzee';
+import { type Controller, exportAnnotations, instrumentFor, parseDocument, targetFramePose } from 'drawzee';
+import type { Surface } from 'drawzee/dom';
 import { useDrawing } from 'drawzee/react';
 import { exportPicture } from 'drawzee/web';
 import { Braces, FileOutput, FolderOpen, ImageDown, Save } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { DrawzeeLadder } from '@/components/drawzee/drawzee-ladder';
 import type { ToolGroups } from '@/components/drawzee/drawzee-toolbar';
 import { Board, IconButton } from './controls.tsx';
 import { DESK, Desk } from './desk.ts';
@@ -58,6 +50,7 @@ export function Screen() {
     ladderAt: (x, y) => desk.ladderAt({ x, y }),
   });
   const { controller } = drawing;
+  const [surface, setSurface] = useState<Surface | null>(null);
   const [output, setOutput] = useState<{ title: string; text: string } | null>(null);
   const file = useRef<HTMLInputElement | null>(null);
   const frame = useRef<HTMLDivElement | null>(null);
@@ -102,7 +95,8 @@ export function Screen() {
         tools={TOOLS}
         backdrop={desk}
         style={{ aspectRatio: `${DESK.w} / ${DESK.h}` }}
-        overLive={(ctx, v) => paintLadder(ctx, v, controller)}
+        onSurface={setSurface}
+        overlay={<DrawzeeLadder surface={surface} inset={{ bottom: 112 }} />}
         pointer={{
           down: (e, at) => {
             // Where the windows are before any of them moves: the first pose a new frame
@@ -195,59 +189,4 @@ function Picture({ canvas }: { canvas: HTMLCanvasElement }) {
     [canvas],
   );
   return <div ref={place} className="picture" />;
-}
-
-/**
- * The ladder's chrome, which the engine leaves to the page: an outline round the rung in
- * effect, a line under writing a stroke would grow, and a small panel naming the rungs.
- */
-function paintLadder(ctx: CanvasRenderingContext2D, v: Viewport, controller: Controller): void {
-  const state = controller.attachState();
-  if (!state) return;
-  const rect = (r: FrameRect) => {
-    const a = toScreen(v, r.x, r.y);
-    const b = toScreen(v, r.x + r.w, r.y + r.h);
-    return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
-  };
-  const box = (b: Bounds) => rect({ x: b.minX, y: b.minY, w: b.maxX - b.minX, h: b.maxY - b.minY });
-  ctx.save();
-  if (state.writing) {
-    const r = box(state.writing);
-    ctx.strokeStyle = '#2E7DEE';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(r.x, r.y + r.h);
-    ctx.lineTo(r.x + r.w, r.y + r.h);
-    ctx.stroke();
-  }
-  if (state.mark) {
-    const r = box(state.mark);
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = '#2E7DEE';
-    ctx.strokeRect(r.x - 4, r.y - 4, r.w + 8, r.h + 8);
-    ctx.setLineDash([]);
-  }
-  const rung = state.rungs[state.index];
-  if (state.shown && rung !== undefined) {
-    const r = rect(rung.rect);
-    ctx.strokeStyle = '#2E7DEE';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
-    if (state.panel) {
-      ctx.font = '12px system-ui, sans-serif';
-      const rows = state.rungs.map((g) => `${g.kind}: ${g.name}`);
-      const w = Math.max(...rows.map((t) => ctx.measureText(t).width)) + 24;
-      const x = Math.min(r.x + 8, ctx.canvas.clientWidth - w - 8);
-      const y = Math.max(8, r.y + 8);
-      ctx.fillStyle = 'rgba(17, 17, 17, 0.85)';
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, rows.length * 20 + 8, 8);
-      ctx.fill();
-      for (const [i, text] of rows.entries()) {
-        ctx.fillStyle = i === state.index ? '#ffffff' : 'rgba(255, 255, 255, 0.55)';
-        ctx.fillText(`${i === state.index ? '› ' : '  '}${text}`, x + 8, y + 18 + i * 20);
-      }
-    }
-  }
-  ctx.restore();
 }

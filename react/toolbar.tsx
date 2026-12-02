@@ -27,14 +27,20 @@ import { DRAWZEE_ATTR } from '#dom/attr.ts';
 import { mapCentredOn, mapCut, mapFrame, type MapRegion, mapWindow, paintMap, type Surface } from '#dom/index.ts';
 import {
   alphaOf,
+  type AttachState,
+  type Controller,
   type Ground,
   type GroundFields,
+  type Look,
+  look,
   opaqueOf,
   type Palette,
   type ParamState,
   type ParamValue,
   type SelectionAction,
+  subscribeLook,
   type ToolId,
+  type Viewport,
   withOpacity,
 } from '#src/index.ts';
 import {
@@ -48,6 +54,10 @@ import {
   groupLabel,
   HISTORY_LABELS,
   type HistoryAction,
+  type LadderCorner,
+  ladderCorner,
+  type LadderMarks,
+  ladderMarks,
   layoutActions,
   layoutParams,
   MIXED_LABEL,
@@ -58,6 +68,7 @@ import {
   placeSelectionBar,
   type PopoverSide,
   popoverSide,
+  sameLadder,
   selectionActionOf,
   shortcutOf,
   showsColor,
@@ -233,6 +244,81 @@ export interface SurfaceMap {
   actualSize(): void;
   /** Paint the drawing into `ctx`, the frame filling its canvas. */
   paint(ctx: CanvasRenderingContext2D): void;
+}
+
+/** The look the drawing's chrome wears ({@link setLook}), followed as the page changes it. */
+export function useLook(): Look {
+  return useSyncExternalStore(subscribeLook, look, look);
+}
+
+/** The attachment ladder as a panel shows it: the state, where its marks go on screen, which
+ *  corner the panel keeps to, and the ways a hand on the panel walks it. */
+export interface AttachLadder {
+  state: AttachState;
+  marks: LadderMarks;
+  corner: LadderCorner;
+  /** Step the ladder: positive inward, to a smaller thing. */
+  step(delta: number): void;
+  /** A hand is on the panel: keep the ladder up though nothing has changed. */
+  hold(): void;
+}
+
+/** Follows the ladder at the rate the canvas paints, and the pointer for the panel's corner. */
+class LadderFollower {
+  private snapshot: AttachLadder | null = null;
+  private corner: LadderCorner = 'bottom';
+  private viewport: Viewport | null = null;
+  private readonly surface: Surface | null;
+  private readonly controller: Controller;
+  constructor(surface: Surface | null, controller: Controller) {
+    this.surface = surface;
+    this.controller = controller;
+  }
+  readonly subscribe = (listener: () => void): (() => void) => {
+    const surface = this.surface;
+    if (!surface) return () => {};
+    const read = (v: Viewport) => {
+      const state = this.controller.attachState();
+      const moved = !this.viewport || v.some((n, i) => n !== this.viewport?.[i]);
+      if (!moved && sameLadder(state, this.snapshot?.state ?? null) && this.snapshot?.corner === this.corner) return;
+      this.viewport = v;
+      this.snapshot = state ? this.ladderOf(state, v) : null;
+      listener();
+    };
+    const element = surface.element;
+    const onMove = (e: PointerEvent) => {
+      const r = element.getBoundingClientRect();
+      const next = ladderCorner({ x: e.clientX - r.left, y: e.clientY - r.top }, { w: r.width, h: r.height }, this.corner);
+      if (next === this.corner) return;
+      this.corner = next;
+      read(surface.viewport);
+    };
+    const stop = surface.onPaint(read);
+    element.addEventListener('pointermove', onMove);
+    read(surface.viewport);
+    return () => {
+      stop();
+      element.removeEventListener('pointermove', onMove);
+    };
+  };
+  readonly read = (): AttachLadder | null => this.snapshot;
+  private ladderOf(state: AttachState, v: Viewport): AttachLadder {
+    const controller = this.controller;
+    return {
+      state,
+      marks: ladderMarks(state, v),
+      corner: this.corner,
+      step: (delta) => controller.stepAttachRung(delta),
+      hold: () => controller.keepAttachLadder(),
+    };
+  }
+}
+
+/** The attachment ladder of `surface`'s drawing, while something is being placed; `null` otherwise. */
+export function useAttachLadder(surface: Surface | null): AttachLadder | null {
+  const { controller } = useToolbar();
+  const follower = useMemo(() => new LadderFollower(surface, controller), [surface, controller]);
+  return useSyncExternalStore(follower.subscribe, follower.read, follower.read);
 }
 
 /** Counts what a map must paint again for: the drawing changing, the camera moving, the

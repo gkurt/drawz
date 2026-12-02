@@ -44,6 +44,21 @@ export {
   shortcutOf,
   TOOL_LABELS,
 } from './labels.ts';
+export {
+  ladderCorner,
+  type LadderBox,
+  type LadderCorner,
+  type LadderMarks,
+  ladderMarks,
+  ladderWindow,
+  PEEK_DEPTH,
+  peekStrength,
+  type RungIcon,
+  rungIcon,
+  rungsSwiped,
+  sameLadder,
+  SWIPE_STEP_PX,
+} from './ladder.ts';
 export { type ColorRole, type DrawingSource, showsColor, ToolbarModel, type ToolbarState } from './model.ts';
 export {
   type ActionLayout,

@@ -263,6 +263,10 @@ export interface ChromeWords {
   actualSize: string;
   /** Show the whole drawing: its sheet, else its marks. */
   fit: string;
+  /** The attachment ladder's panel: what the next shape will belong to. */
+  ladder: string;
+  /** An arrow's first end, on a rung the second is not. */
+  ladderFrom: (name: string) => string;
 }
 
 const PATTERN_NAMES: Record<string, string> = {
@@ -313,6 +317,8 @@ export const CHROME_WORDS: ChromeWords = {
   zoomOut: 'Zoom out',
   actualSize: 'Actual size',
   fit: 'Fit the drawing',
+  ladder: 'What this belongs to',
+  ladderFrom: (name) => `From ${name}`,
 };
 
 /** The keyboard action a tool or a history button answers to, for its shortcut. */

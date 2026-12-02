@@ -205,6 +205,17 @@ again on every paint. `createDrawing(el, { backdrop })`, `<DrawingCanvas backdro
 - `drawableBackdrop(canvas)`: a canvas the browser renders elements into (HTML-in-Canvas),
   exact and synchronous; `null` where the browser has none.
 
+## What a shape belongs to
+
+Over a picture of windows and controls, `ControllerHooks.ladderAt(x, y)` answers the things
+under a point, outermost first, and `setAttachLadder` offers them as a ladder: a shape placed
+belongs to the rung in effect and follows it. A wheel walks it (`stepAttachRung`); a pen and a
+finger see it unasked. **`DrawzeeLadder`** (`drawzee-ladder` in the registry) is its chrome: an
+outline on the rung, the writing a stroke joins underlined, and a panel naming the rung that a
+hand swipes to step, keeping out from under the pointer. It reads `useAttachLadder(surface)`,
+which follows the ladder at the rate the surface paints (`surface.onPaint`); the rules are in
+`drawzee/toolbar` (`ladderWindow`, `rungsSwiped`, `ladderCorner`, `rungIcon`, `ladderMarks`).
+
 ```bash
 bun test             # the engine
 bun run build        # the wasm renderer into dist/

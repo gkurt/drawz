@@ -156,6 +156,20 @@
           "target": "components/drawzee/drawzee-map.tsx"
         }
       ]
+    },
+    {
+      "name": "drawzee-ladder",
+      "type": "registry:component",
+      "title": "Attachment ladder",
+      "description": "What the shape being placed will belong to: an outline on that rung, and a panel naming it that a hand swipes to step.",
+      "dependencies": ["drawzee", "lucide-react"],
+      "files": [
+        {
+          "path": "registry/drawzee/drawzee-ladder.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-ladder.tsx"
+        }
+      ]
     }
   ]
 }

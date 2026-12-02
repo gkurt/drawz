@@ -110,6 +110,9 @@ export interface Surface {
   /** Submit the open text box, if any (what `ControllerHooks.closeTextEditor` asks). */
   closeText(): void;
   repaint(): void;
+  /** Hear every paint, with the viewport it was painted through: for chrome that reads the
+   *  controller's live state (the attachment ladder) as often as the canvas shows it. */
+  onPaint(listener: (viewport: Viewport) => void): () => void;
   /** What mosaics and lenses show from now on: see {@link SurfaceOptions.backdrop}. */
   setBackdrop(backdrop: MosaicSource): void;
   /** The view of an edgeless page, where {@link SurfaceOptions.camera} asked for one. */
@@ -167,6 +170,7 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
   let gone = false;
   let backdrop = options.backdrop;
   let unsubscribe: (() => void) | null = null;
+  const painted = new Set<(viewport: Viewport) => void>();
 
   const cameraOptions = options.camera === true ? {} : typeof options.camera === 'object' ? options.camera : null;
   const cameraHost: CameraHost = { size: () => size, extent: () => controller.extent(), moved: () => refit() };
@@ -219,6 +223,7 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
       });
     }
     showCursor();
+    for (const listener of painted) listener(v);
     const more = placed ? options.frame?.(v) : false;
     if (animating || more) repaint();
   };
@@ -520,6 +525,10 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
     openText: (id) => text.openOn(id),
     closeText: () => text.close(),
     repaint,
+    onPaint(listener) {
+      painted.add(listener);
+      return () => painted.delete(listener);
+    },
     setBackdrop(next) {
       if (next === backdrop) return;
       backdrop = next;
