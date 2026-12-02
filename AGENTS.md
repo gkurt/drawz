@@ -62,7 +62,8 @@ never npm or pnpm. `cargo fmt` formats the Rust.
   both, and their tsconfigs are how they are type checked (`bun run checks` runs them). An
   item sends every change through `drawzee/react/toolbar`, never the controller, so the bars
   hear it; a page that calls the controller itself refreshes the model. A popover of the
-  selection bar closes through `useCloseOnSurfacePress`, so the press that dismisses it never
+  selection bar closes through `useCloseOnSurfacePress` (a `HoldPopover`'s through
+  `onOutsidePress={useSwallowSurfacePress()}`), so the press that dismisses it never
   reaches the drawing; never a backdrop, which would block the rest of the app.
 
 ## Code style

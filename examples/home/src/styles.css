@@ -30,6 +30,9 @@
   --border: #e1e1dc;
   --input: #e1e1dc;
   --ring: #9a9ca4;
+  --popover: #ffffff;
+  --popover-foreground: #111318;
+  --destructive: #c8102e;
 }
 
 @theme inline {
@@ -47,6 +50,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-destructive: var(--destructive);
 }
 
 @layer base {

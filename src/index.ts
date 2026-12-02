@@ -117,7 +117,7 @@ export { gestureMods } from './input/mods.ts';
 export { mergedBefore, type PointerSample } from './input/coalesced.ts';
 export { TapCounter } from './input/taps.ts';
 export { typeTab } from './input/tab.ts';
-export { loadTextFont } from './render/fonts.ts';
+export { loadTextFont, TEXT_FONT_FAMILIES } from './render/fonts.ts';
 export { TEXT_DEFAULT_SIZE, TEXT_LINE_HEIGHT, textEditorBox, textEntryStyle } from './render/measure.ts';
 export {
   toLogical,

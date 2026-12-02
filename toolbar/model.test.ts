@@ -1,9 +1,9 @@
 import { describe, it } from 'bun:test';
 import assert from 'node:assert/strict';
-import { alphaOf, BACKGROUNDS, COLORS, Controller, highlightOf } from '#src/index.ts';
-import { groupLabel, paramLabel } from './labels.ts';
+import { alphaOf, BACKGROUNDS, COLORS, Controller, highlightOf, type SelectionAction } from '#src/index.ts';
+import { ACTION_LABELS, groupLabel, optionLabel, paramLabel } from './labels.ts';
 import { type DrawingSource, ToolbarModel } from './model.ts';
-import { layoutParams } from './params.ts';
+import { layoutActions, layoutParams, wornChoice } from './params.ts';
 import { placeSelectionBar } from './place.ts';
 
 /** A controller whose changes reach the model as a `Drawing`'s would. */
@@ -160,11 +160,36 @@ describe("the selection's parameters", () => {
     assert.ok(groups.every((g) => g.params.every((p) => p.decl.group === g.key && p.decl.primary !== true)));
   });
 
-  it('spells keys out as sentences', () => {
-    const labels = heldRect().map((p) => paramLabel(p.decl));
-    assert.ok(labels.includes('Finish color'), labels.join());
-    assert.equal(paramLabel({ ...heldRect()[0]!.decl, label: 'Mine' }), 'Mine');
-    assert.equal(groupLabel('secondary'), 'Fill');
-    assert.equal(groupLabel('finish'), 'Finish');
+  it('names a key no table knows by its declared label, else spells it out', () => {
+    const decl = heldRect()[0]!.decl;
+    assert.equal(paramLabel({ ...decl, key: 'cornerRadius', alias: undefined, label: undefined }), 'Corner radius');
+    assert.equal(paramLabel({ ...decl, key: 'cornerRadius', alias: undefined, label: 'Mine' }), 'Mine');
+    assert.equal(groupLabel('some-group'), 'Some group');
+    assert.equal(optionLabel('some-param', 'soft_edge'), 'Soft edge');
+  });
+
+  it('wears a choice on a group only when that group declares one', () => {
+    const { groups } = layoutParams(heldRect());
+    for (const g of groups) {
+      const worn = wornChoice(g);
+      if (worn) assert.ok(g.params.includes(worn.param) && worn.param.decl.control.kind === 'choice');
+    }
+  });
+});
+
+describe("the selection's actions", () => {
+  it('puts every offered action on the bar or in the menu, once', () => {
+    const all = Object.keys(ACTION_LABELS).filter((k): k is SelectionAction => k in ACTION_LABELS);
+    const { bar, align, menu } = layoutActions(all);
+    const placed = [...bar, ...align, ...menu.flat()];
+    assert.equal(new Set(placed).size, placed.length);
+    assert.deepEqual([...placed].sort(), [...all].sort());
+  });
+
+  it('offers only what the selection answers to', () => {
+    const { bar, align, menu } = layoutActions(['delete', 'front']);
+    assert.deepEqual(bar, ['delete']);
+    assert.deepEqual(align, []);
+    assert.deepEqual(menu, [['front']]);
   });
 });

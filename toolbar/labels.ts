@@ -37,7 +37,7 @@ export const TOOL_LABELS: Readonly<Record<ToolId, string>> = {
 export const ACTION_LABELS: Readonly<Record<SelectionAction, string>> = {
   duplicate: 'Duplicate',
   crop: 'Crop',
-  'crop-done': 'Done',
+  'crop-done': 'Finish cropping',
   group: 'Group',
   ungroup: 'Ungroup',
   delete: 'Delete',
@@ -46,13 +46,13 @@ export const ACTION_LABELS: Readonly<Record<SelectionAction, string>> = {
   backward: 'Send backward',
   back: 'Send to back',
   'align-left': 'Align left',
-  'align-center': 'Align centre',
+  'align-center': 'Align centers',
   'align-right': 'Align right',
   'align-top': 'Align top',
-  'align-middle': 'Align middle',
+  'align-middle': 'Align middles',
   'align-bottom': 'Align bottom',
-  'distribute-x': 'Distribute horizontally',
-  'distribute-y': 'Distribute vertically',
+  'distribute-x': 'Space evenly across',
+  'distribute-y': 'Space evenly down',
   'flip-x': 'Flip horizontally',
   'flip-y': 'Flip vertically',
   'copy-style': 'Copy style',
@@ -82,18 +82,69 @@ function spell(key: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** A parameter's name: its declared label, else its key spelled out. */
+/** English names for the built-in parameters, by key, a name they share across shapes. */
+const PARAM_LABELS: Readonly<Record<string, string>> = {
+  color: 'Color',
+  fill: 'Fill',
+  secondary: 'Secondary',
+  width: 'Width',
+  start: 'Start',
+  end: 'End',
+  middle: 'Middle',
+  'text-size': 'Size',
+  effect: 'Effect',
+  strength: 'Strength',
+  scrim: 'Wash',
+  background: 'Background',
+  dash: 'Dashes',
+  radius: 'Corners',
+  path: 'Path',
+  smoothing: 'Smoothing',
+  taper: 'Taper',
+  pressure: 'Pressure',
+  band: 'Style',
+  number: 'Number',
+  look: 'Fill',
+  'badge-shape': 'Shape',
+  count: 'Count',
+  font: 'Font',
+  bold: 'Bold',
+  align: 'Align',
+  plate: 'Background',
+  border: 'Frame',
+  finish: 'Effect',
+  sizing: 'Sizing',
+  'finish-color': 'Color',
+  'finish-size': 'Size',
+  dim: 'Dim',
+  spot: 'Shape',
+  zoom: 'Zoom',
+  'lens-shape': 'Lens',
+  lens: 'Lens',
+  stamp: 'Mark',
+};
+
+/** A parameter's name: the built-in one for its key (or the key it stands in for), else its
+ *  declared label, else its key spelled out. */
 export function paramLabel(decl: ParamDecl): string {
-  return decl.label ?? spell(decl.alias ?? decl.key);
+  const key = decl.alias ?? decl.key;
+  return PARAM_LABELS[key] ?? decl.label ?? spell(key);
 }
 
 /** English names for the built-in parameter groups; another is its key spelled out. */
 const GROUP_LABELS: Readonly<Record<string, string>> = {
-  secondary: 'Fill',
-  ends: 'Ends',
+  stroke: 'Line',
+  ends: 'Arrow',
+  text: 'Text',
+  effect: 'Redaction',
+  ink: 'Pen',
+  band: 'Highlight',
   badge: 'Badge',
+  frame: 'Frame',
+  finish: 'Effect',
   spot: 'Spotlight',
   lens: 'Lens',
+  stamp: 'Stamp',
 };
 
 /** A parameter group's name, for the control that opens it. */
@@ -101,11 +152,96 @@ export function groupLabel(group: string): string {
   return GROUP_LABELS[group] ?? spell(group);
 }
 
+/** English names for the built-in options, by `param.option`: one word can mean two things on
+ *  two parameters. */
+const OPTION_LABELS: Readonly<Record<string, string>> = {
+  'dash.solid': 'Solid',
+  'dash.dashed': 'Dashed',
+  'dash.dotted': 'Dotted',
+  'path.straight': 'Straight',
+  'path.curved': 'Curved',
+  'path.elbow': 'Elbow',
+  'band.marker': 'Marker',
+  'band.underline': 'Underline',
+  'band.strike': 'Strikethrough',
+  'band.box': 'Box',
+  'look.filled': 'Filled',
+  'look.outline': 'Outline',
+  'badge-shape.circle': 'Circle',
+  'badge-shape.square': 'Square',
+  'count.numbers': 'Numbers',
+  'count.letters': 'Letters',
+  'font.hand': 'Handwriting',
+  'font.sans': 'Sans',
+  'font.mono': 'Mono',
+  'align.left': 'Left',
+  'align.center': 'Center',
+  'align.right': 'Right',
+  'plate.none': 'None',
+  'plate.pill': 'Pill',
+  'plate.outline': 'Outline',
+  'plate.bubble': 'Bubble',
+  'finish.none': 'None',
+  'finish.sticker': 'Sticker',
+  'finish.shadow': 'Shadow',
+  'finish.soft': 'Soft shadow',
+  'sizing.flexible': 'Flexible',
+  'sizing.fixed': 'Fixed',
+  'spot.rect': 'Box',
+  'spot.ellipse': 'Ellipse',
+  'lens-shape.ellipse': 'Ellipse',
+  'lens-shape.rect': 'Rectangle',
+  'stamp.check': 'Check',
+  'stamp.cross': 'Cross',
+  'stamp.warning': 'Warning',
+  'stamp.question': 'Question',
+};
+
+/** Options named the same on every parameter that offers them: an arrow's ends, a redaction. */
+const SHARED_OPTION_LABELS: Readonly<Record<string, string>> = {
+  none: 'None',
+  arrow: 'Arrow',
+  triangle: 'Triangle',
+  dot: 'Dot',
+  circle: 'Circle',
+  bar: 'Bar',
+  mosaic: 'Blocks',
+  blur: 'Blur',
+  honeycomb: 'Honeycomb',
+};
+
+/** What one of a parameter's options is called; another is the option spelled out. */
+export function optionLabel(paramKey: string, option: string): string {
+  return OPTION_LABELS[`${paramKey}.${option}`] ?? SHARED_OPTION_LABELS[option] ?? spell(option);
+}
+
+/** What a value reads as across a selection whose shapes disagree. */
+export const MIXED_LABEL = 'Mixed';
+
 /** The keyboard action a tool or a history button answers to, for its shortcut. */
 export function actionOf(item: ToolId | HistoryAction): DrawingAction {
   if (item === 'undo' || item === 'redo' || item === 'clear') return `edit.${item}`;
   return `tool.${item}`;
 }
+
+/** The keyboard action a selection action already has, for its shortcut; null for one no key
+ *  reaches. */
+export function selectionActionOf(action: SelectionAction): DrawingAction | null {
+  return SELECTION_KEYS[action] ?? null;
+}
+
+const SELECTION_KEYS: Partial<Record<SelectionAction, DrawingAction>> = {
+  duplicate: 'edit.duplicate',
+  group: 'edit.group',
+  ungroup: 'edit.ungroup',
+  delete: 'edit.delete',
+  front: 'edit.bringToFront',
+  forward: 'edit.bringForward',
+  backward: 'edit.sendBackward',
+  back: 'edit.sendToBack',
+  'copy-style': 'edit.copyStyle',
+  'paste-style': 'edit.pasteStyle',
+};
 
 const MAC_KEYS: [string, string][] = [
   ['CmdOrCtrl+', '⌘'],

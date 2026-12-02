@@ -4,6 +4,7 @@
  * (`data-pressed`, `data-disabled`, `data-mixed`, `data-side`), so a page styles it as it
  * likes. Words come from {@link ToolbarProvider}'s `labels`, English otherwise.
  */
+import { Menu } from '@base-ui/react/menu';
 import { Slider } from '@base-ui/react/slider';
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
@@ -21,21 +22,29 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { createPortal } from 'react-dom';
 import type { Surface } from '#dom/index.ts';
 import { alphaOf, opaqueOf, type ParamState, type ParamValue, type SelectionAction, type ToolId, withOpacity } from '#src/index.ts';
 import {
   ACTION_LABELS,
+  type ActionLayout,
   actionOf,
-  type BarPlacement,
+  type Box,
   type DrawingSource,
   groupLabel,
   HISTORY_LABELS,
   type HistoryAction,
+  layoutActions,
   layoutParams,
+  MIXED_LABEL,
+  optionLabel,
   paramLabel,
   type ParamLayout,
   type PlaceOptions,
   placeSelectionBar,
+  type PopoverSide,
+  popoverSide,
+  selectionActionOf,
   shortcutOf,
   showsColor,
   TOOL_LABELS,
@@ -54,9 +63,13 @@ export interface ToolbarLabels {
   param?: (param: ParamState) => string;
   /** A parameter group's name, for the control that opens it. */
   group?: (key: string) => string;
-  /** The shortcut shown for a tool or a history button, `''` for none; absent, the default
-   *  bindings as this platform spells them. */
-  shortcut?: (item: ToolId | HistoryAction) => string;
+  /** One of a parameter's options. */
+  option?: (paramKey: string, option: string) => string;
+  /** What a value reads as across shapes that disagree. */
+  mixed?: string;
+  /** The shortcut shown for a tool, a history button or a selection action, `''` for none;
+   *  absent, the default bindings as this platform spells them. */
+  shortcut?: (item: ToolId | HistoryAction | SelectionAction) => string;
 }
 
 interface Chrome {
@@ -105,6 +118,21 @@ export function useItemLabel(item: ToolId | HistoryAction): { label: string; sho
 
 export function useActionLabel(action: SelectionAction): string {
   return useChrome().labels.actions?.[action] ?? ACTION_LABELS[action];
+}
+
+/** A selection action's name and the shortcut it already has, `''` for none. */
+export function useActionHint(action: SelectionAction): { label: string; shortcut: string } {
+  const { labels } = useChrome();
+  const label = useActionLabel(action);
+  if (labels.shortcut) return { label, shortcut: labels.shortcut(action) };
+  const key = selectionActionOf(action);
+  return { label, shortcut: key ? shortcutOf(key) : '' };
+}
+
+/** How the app names a parameter's options, and a value shapes disagree on. */
+export function useOptionLabels(): { option: (paramKey: string, option: string) => string; mixed: string } {
+  const { labels } = useChrome();
+  return { option: labels.option ?? optionLabel, mixed: labels.mixed ?? MIXED_LABEL };
 }
 
 export interface ToolbarProviderProps {
@@ -247,22 +275,57 @@ export const DrawingToolbar = {
   Swatch,
 };
 
-function useSelectionPlace(
-  surface: Surface | null,
-  measured: { width: number; height: number },
-  options: PlaceOptions,
-): BarPlacement | null {
+interface BarAt {
+  /** The bar's top-left corner in the viewport. */
+  left: number;
+  top: number;
+  side: 'above' | 'below';
+  /** The selection's box in the viewport. */
+  selection: Box;
+}
+
+function useSelectionPlace(surface: Surface | null, measured: { width: number; height: number }, options: PlaceOptions): BarAt | null {
   const { model } = useChrome();
   // The same object until the answer changes, as `useSyncExternalStore` asks.
-  const kept = useRef<{ key: string; at: BarPlacement | null }>({ key: '', at: null });
+  const kept = useRef<{ key: string; at: BarAt | null }>({ key: '', at: null });
   return useSyncExternalStore(
-    useCallback((listener) => model.subscribeChanges(listener), [model]),
+    useCallback(
+      (listener) => {
+        // The bar stands in the viewport, which a scroll or a resize moves under the stage.
+        window.addEventListener('scroll', listener, true);
+        window.addEventListener('resize', listener);
+        const off = model.subscribeChanges(listener);
+        return () => {
+          off();
+          window.removeEventListener('scroll', listener, true);
+          window.removeEventListener('resize', listener);
+        };
+      },
+      [model],
+    ),
     () => {
       const place = surface ? model.controller.selectionBarPlace(surface.viewport) : null;
-      const at =
-        surface && place
-          ? placeSelectionBar(place, measured, { width: surface.element.clientWidth, height: surface.element.clientHeight }, options)
-          : null;
+      let at: BarAt | null = null;
+      if (surface && place) {
+        const stage = surface.element.getBoundingClientRect();
+        const bar = placeSelectionBar(
+          place,
+          measured,
+          { width: surface.element.clientWidth, height: surface.element.clientHeight },
+          options,
+        );
+        at = {
+          left: stage.left + bar.left,
+          top: stage.top + bar.top,
+          side: bar.side,
+          selection: {
+            left: stage.left + place.left,
+            top: stage.top + place.top,
+            right: stage.left + place.right,
+            bottom: stage.top + place.bottom,
+          },
+        };
+      }
       const key = JSON.stringify(at);
       if (key !== kept.current.key) kept.current = { key, at };
       return kept.current.at;
@@ -272,44 +335,72 @@ function useSelectionPlace(
 
 export interface SelectionBarRootProps extends Omit<ComponentProps<typeof Toolbar.Root>, 'style'>, PlaceOptions {
   style?: CSSProperties;
-  /** The surface the selection is on; the bar is placed in its box, so give it the same
-   *  positioned parent. */
+  /** The surface the selection is on. The bar stands beside the selection, fixed in the
+   *  viewport through a portal, so nothing that clips or transforms the surface cuts it. */
   surface: Surface | null;
 }
 
-const SideContext = createContext<'above' | 'below'>('below');
-const SurfaceContext = createContext<Surface | null>(null);
+interface BarContext {
+  surface: Surface | null;
+  side: 'above' | 'below';
+  /** The bar's and the selection's boxes in the viewport, for a popover to keep clear of. */
+  bar: Box;
+  selection: Box;
+}
+
+const BarContext = createContext<BarContext | null>(null);
 
 /** Which side of the selection its bar stands on, for a popover to open away from it. */
 export function useSelectionBarSide(): 'above' | 'below' {
-  return use(SideContext);
+  return use(BarContext)?.side ?? 'below';
 }
 
-/** While `open`, a press on the selection bar's drawing only calls `setOpen(false)`, so
- *  dismissing a popover of the bar does not also draw or drop the selection. Presses elsewhere
- *  on the page go on as they would. `setOpen` should be stable, as a state setter is. */
+/** The side a popover of `size` opens on from the selection bar: away from the selection if it
+ *  fits, else beside the bar, and over the selection only where nothing else fits. */
+export function useSelectionPopoverSide(size: { w: number; h: number }): PopoverSide {
+  const bar = use(BarContext);
+  if (!bar) return 'top';
+  return popoverSide(bar.bar, bar.selection, size, bar.side === 'above' ? 'top' : 'bottom', {
+    w: window.innerWidth,
+    h: window.innerHeight,
+  });
+}
+
+/** A handler for a press outside a popover of the selection bar: on the bar's drawing it only
+ *  dismisses, so it does not also draw or drop the selection. Presses elsewhere go on. */
+export function useSwallowSurfacePress(): (e: PointerEvent) => void {
+  const element = use(BarContext)?.surface?.element ?? null;
+  return useCallback(
+    (e: PointerEvent) => {
+      if (!element || e.target !== element) return;
+      e.stopPropagation();
+      e.preventDefault();
+    },
+    [element],
+  );
+}
+
+/** While `open`, a press on the selection bar's drawing only calls `setOpen(false)`: see
+ *  {@link useSwallowSurfacePress}. `setOpen` should be stable, as a state setter is. */
 export function useCloseOnSurfacePress(open: boolean, setOpen: (open: boolean) => void): void {
-  const surface = use(SurfaceContext);
-  const element = open ? (surface?.element ?? null) : null;
+  const swallow = useSwallowSurfacePress();
   // A window listener in capture, the only place that runs before the surface's own.
   useEffect(
     function swallowSurfacePress() {
-      if (!element) return undefined;
+      if (!open) return undefined;
       const onDown = (e: PointerEvent) => {
-        if (e.target !== element) return;
-        e.stopPropagation();
-        e.preventDefault();
-        setOpen(false);
+        swallow(e);
+        if (e.defaultPrevented) setOpen(false);
       };
       window.addEventListener('pointerdown', onDown, true);
       return () => window.removeEventListener('pointerdown', onDown, true);
     },
-    [element, setOpen],
+    [open, swallow, setOpen],
   );
 }
 
 /** A toolbar beside the selection, there only while something is held. */
-function SelectionBarRoot({ surface, gap, inset, style, ...props }: SelectionBarRootProps) {
+function SelectionBarRoot({ surface, gap, inset, margin, style, ...props }: SelectionBarRootProps) {
   const state = useToolbarState();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const observer = useRef<ResizeObserver | null>(null);
@@ -320,14 +411,37 @@ function SelectionBarRoot({ surface, gap, inset, style, ...props }: SelectionBar
     observer.current = new ResizeObserver(() => setSize({ width: el.offsetWidth, height: el.offsetHeight }));
     observer.current.observe(el);
   }, []);
-  const at = useSelectionPlace(surface, size, { gap, inset });
-  if (!at || state.actions.length === 0) return null;
-  return (
-    <SurfaceContext value={surface}>
-      <SideContext value={at.side}>
-        <Toolbar.Root ref={measure} data-side={at.side} style={{ position: 'absolute', left: at.left, top: at.top, ...style }} {...props} />
-      </SideContext>
-    </SurfaceContext>
+  const at = useSelectionPlace(surface, size, { gap, inset, margin });
+  const context = useMemo<BarContext | null>(
+    () =>
+      at && {
+        surface,
+        side: at.side,
+        bar: { left: at.left, top: at.top, right: at.left + size.width, bottom: at.top + size.height },
+        selection: at.selection,
+      },
+    [at, surface, size],
+  );
+  if (!at || !context || state.actions.length === 0 || typeof document === 'undefined') return null;
+  return createPortal(
+    <BarContext value={context}>
+      <Toolbar.Root
+        ref={measure}
+        data-side={at.side}
+        // Placed once measured, so it never flashes at the corner.
+        data-placed={size.width > 0 || undefined}
+        style={{ position: 'fixed', left: at.left, top: at.top, visibility: size.width > 0 ? undefined : 'hidden', ...style }}
+        // Still inside the surface for React's bubbling: neither a press nor a right-click
+        // on the bar is the drawing's.
+        onPointerDown={(e) => e.stopPropagation()}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        {...props}
+      />
+    </BarContext>,
+    document.body,
   );
 }
 
@@ -342,6 +456,21 @@ function ActionButton({ action, children, ...props }: ActionButtonProps) {
     <Toolbar.Button aria-label={label} data-action={action} onClick={() => model.act(action)} {...props}>
       {children ?? label}
     </Toolbar.Button>
+  );
+}
+
+export interface MenuActionProps extends Omit<ComponentProps<typeof Menu.Item>, 'onClick'> {
+  action: SelectionAction;
+}
+
+/** A selection action as an item of a Base UI menu. Its children are the item, its name absent. */
+function MenuAction({ action, children, ...props }: MenuActionProps) {
+  const { model } = useChrome();
+  const label = useActionLabel(action);
+  return (
+    <Menu.Item data-action={action} onClick={() => model.act(action)} {...props}>
+      {children ?? label}
+    </Menu.Item>
   );
 }
 
@@ -365,6 +494,7 @@ export const SelectionBar = {
   Separator: Toolbar.Separator,
   Button: Toolbar.Button,
   Action: ActionButton,
+  MenuAction,
   Actions,
   Params,
 };
@@ -374,6 +504,12 @@ export const SelectionBar = {
 export function useParamLayout(): ParamLayout {
   const { params } = useToolbarState();
   return useMemo(() => layoutParams(params), [params]);
+}
+
+/** The selection's actions split between the bar and its menu. */
+export function useActionLayout(): ActionLayout {
+  const { actions } = useToolbarState();
+  return useMemo(() => layoutActions(actions), [actions]);
 }
 
 export function useGroupLabel(key: string): string {
@@ -497,3 +633,17 @@ export function Param({ param, className }: ParamProps) {
     </Toggle>
   );
 }
+
+export {
+  HoldPopover,
+  type HoldPopoverProps,
+  hitData,
+  isVerticalSide,
+  nearestData,
+  PICK_INERT_ATTR,
+  PICK_SHAPE_ATTR,
+  PICK_ZONE_ATTR,
+  pickZoneAt,
+  useDragSelection,
+  useWheel,
+} from './hold-popover.tsx';

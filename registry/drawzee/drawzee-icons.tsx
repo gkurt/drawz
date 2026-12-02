@@ -1,65 +1,78 @@
-import type { SelectionAction, ToolId } from 'drawzee';
-import type { HistoryAction } from 'drawzee/toolbar';
+import { type SelectionAction, TEXT_FONT_FAMILIES, type ToolId } from 'drawzee';
+import { type HistoryAction, optionLabel } from 'drawzee/toolbar';
 import {
   AlignCenterHorizontal,
   AlignCenterVertical,
   AlignEndHorizontal,
   AlignEndVertical,
-  AlignHorizontalSpaceAround,
   AlignStartHorizontal,
   AlignStartVertical,
-  AlignVerticalSpaceAround,
   ArrowDown,
+  ArrowDownToLine,
+  ArrowRight,
   ArrowUp,
   ArrowUpRight,
+  ArrowUpToLine,
   Ban,
-  BringToFront,
   Brush,
   BrushCleaning,
+  CaseSensitive,
   Check,
   Circle,
   CircleCheck,
+  CircleQuestionMark,
   ClipboardPaste,
+  Columns3,
   Copy,
   Crop,
+  Droplet,
   Eraser,
   Flashlight,
   FlipHorizontal2,
   FlipVertical2,
-  Frame,
   Grid3x3,
-  Group,
   Hash,
+  Hexagon,
   Highlighter,
   Image,
   Lock,
-  LockOpen,
   type LucideIcon,
+  Maximize2,
   MessageCircle,
   MessageSquareQuote,
   Minus,
   MousePointer2,
-  MoveRight,
   Paintbrush,
-  PaintBucket,
   Pen,
-  PenLine,
+  PenTool,
   Redo2,
   RotateCcw,
+  Rows3,
   Ruler,
-  Scaling,
-  SendToBack,
+  Scan,
+  Search,
   SlidersHorizontal,
-  Sparkles,
+  Sparkle,
   Square,
+  SquareDashed,
+  SquaresExclude,
+  SquaresUnite,
   SquareX,
   Stamp,
+  Strikethrough,
+  TextAlignCenter,
+  TextAlignEnd,
+  TextAlignStart,
   Trash2,
+  TriangleExclamationPoint,
   Type,
+  Underline,
   Undo2,
-  Ungroup,
+  X,
   ZoomIn,
 } from 'lucide-react';
+import type { ComponentType, ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 
 export const TOOL_ICONS: Record<ToolId, LucideIcon> = {
   none: Ban,
@@ -88,28 +101,28 @@ export const TOOL_ICONS: Record<ToolId, LucideIcon> = {
 export const ACTION_ICONS: Record<SelectionAction, LucideIcon> = {
   duplicate: Copy,
   crop: Crop,
-  'crop-done': Check,
-  group: Group,
-  ungroup: Ungroup,
+  'crop-done': Crop,
+  group: SquaresUnite,
+  ungroup: SquaresExclude,
   delete: Trash2,
-  front: BringToFront,
+  front: ArrowUpToLine,
   forward: ArrowUp,
   backward: ArrowDown,
-  back: SendToBack,
+  back: ArrowDownToLine,
   'align-left': AlignStartVertical,
   'align-center': AlignCenterVertical,
   'align-right': AlignEndVertical,
   'align-top': AlignStartHorizontal,
   'align-middle': AlignCenterHorizontal,
   'align-bottom': AlignEndHorizontal,
-  'distribute-x': AlignHorizontalSpaceAround,
-  'distribute-y': AlignVerticalSpaceAround,
+  'distribute-x': Columns3,
+  'distribute-y': Rows3,
   'flip-x': FlipHorizontal2,
   'flip-y': FlipVertical2,
   'copy-style': Paintbrush,
   'paste-style': ClipboardPaste,
   lock: Lock,
-  unlock: LockOpen,
+  unlock: Lock,
   resolve: CircleCheck,
   reopen: RotateCcw,
 };
@@ -120,24 +133,158 @@ export const HISTORY_ICONS: Record<HistoryAction, LucideIcon> = {
   clear: BrushCleaning,
 };
 
-/** The built-in parameter groups; another group is drawn by {@link GroupIcon}'s fallback. */
-export const GROUP_ICONS: Readonly<Record<string, LucideIcon>> = {
-  stroke: PenLine,
-  secondary: PaintBucket,
-  ends: MoveRight,
-  sizing: Scaling,
-  finish: Sparkles,
-  badge: Hash,
-  text: Type,
-  spot: Flashlight,
-  lens: ZoomIn,
-  frame: Frame,
+/** Lines getting heavier: what a line's options are about. A single segment is already the
+ *  line tool's. */
+export function WeightGlyph({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} stroke="currentColor" strokeLinecap="round" aria-hidden>
+      <line x1={2.5} y1={3.5} x2={13.5} y2={3.5} strokeWidth={1.25} />
+      <line x1={2.5} y1={8} x2={13.5} y2={8} strokeWidth={2} />
+      <line x1={2.5} y1={12.75} x2={13.5} y2={12.75} strokeWidth={3} />
+    </svg>
+  );
+}
+
+/** The built-in parameter groups; another is drawn by {@link GroupIcon}'s fallback. */
+export const GROUP_ICONS: Readonly<Record<string, ComponentType<{ className?: string }>>> = {
+  stroke: WeightGlyph,
+  ends: ArrowRight,
+  text: CaseSensitive,
   effect: Grid3x3,
-  stamp: Stamp,
+  ink: PenTool,
   band: Highlighter,
+  badge: Hash,
+  frame: Scan,
+  finish: Sparkle,
+  spot: Flashlight,
+  lens: Search,
+  stamp: Stamp,
 };
 
-export function GroupIcon({ group, className }: { group: string; className?: string }) {
+export function GroupIcon({ group, className = 'size-4' }: { group: string; className?: string }) {
   const Icon = GROUP_ICONS[group] ?? SlidersHorizontal;
   return <Icon className={className} />;
+}
+
+/** The options an icon says best, by parameter and option. */
+const OPTION_ICONS: Readonly<Record<string, Readonly<Record<string, LucideIcon>>>> = {
+  effect: { mosaic: Grid3x3, blur: Droplet, honeycomb: Hexagon },
+  band: { marker: Highlighter, underline: Underline, strike: Strikethrough, box: SquareDashed },
+  'badge-shape': { circle: Circle, square: Square },
+  count: { numbers: Hash, letters: CaseSensitive },
+  align: { left: TextAlignStart, center: TextAlignCenter, right: TextAlignEnd },
+  spot: { rect: Square, ellipse: Circle },
+  'lens-shape': { ellipse: Circle, rect: Square },
+  stamp: { check: Check, cross: X, warning: TriangleExclamationPoint, question: CircleQuestionMark },
+  sizing: { flexible: Maximize2, fixed: SquareDashed },
+};
+
+const FONT_FAMILIES: Readonly<Record<string, string>> = TEXT_FONT_FAMILIES;
+
+/** A small drawing of an option, in the stroke weight of the icons beside it. */
+function Sketch({ children, className = 'h-3 w-6', viewBox = '0 0 24 12' }: { children: ReactNode; className?: string; viewBox?: string }) {
+  return (
+    <svg
+      viewBox={viewBox}
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      {children}
+    </svg>
+  );
+}
+
+function dashOf(option: string): string | undefined {
+  if (option === 'dashed') return '4 3.5';
+  return option === 'dotted' ? '0 3.5' : undefined;
+}
+
+/** An arrow's end, drawn on a stub of line and aimed the way it sits on the arrow. */
+function EndGlyph({ paramKey, option }: { paramKey: string; option: string }) {
+  const at = paramKey === 'middle' ? 12 : 19;
+  const reach = option === 'none' || paramKey === 'middle' ? 22 : at - 1;
+  return (
+    <svg
+      viewBox="0 0 24 12"
+      className={cn('h-3 w-6', paramKey === 'start' && '-scale-x-100')}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <line x1={2} y1={6} x2={reach} y2={6} />
+      {option === 'arrow' && <polyline points={`${at - 4},2 ${at + 1},6 ${at - 4},10`} />}
+      {option === 'triangle' && <polygon points={`${at - 5},2 ${at + 2},6 ${at - 5},10`} fill="currentColor" />}
+      {option === 'dot' && <circle cx={at} cy={6} r={3} fill="currentColor" stroke="none" />}
+      {option === 'circle' && <circle cx={at} cy={6} r={3} />}
+      {option === 'bar' && <line x1={at + 1} y1={1.5} x2={at + 1} y2={10.5} />}
+    </svg>
+  );
+}
+
+/** An option's picture: its icon, a sketch of the line, path, plate or effect it makes, its
+ *  face for a font, an arrow's end, and failing all of those its name. */
+export function OptionGlyph({ paramKey, option }: { paramKey: string; option: string }) {
+  const Icon = OPTION_ICONS[paramKey]?.[option];
+  if (Icon) return <Icon className="size-4" />;
+  switch (paramKey) {
+    case 'dash':
+      return (
+        <Sketch>
+          <line x1={3} y1={6} x2={21} y2={6} strokeDasharray={dashOf(option)} strokeWidth={option === 'dotted' ? 2.25 : 1.75} />
+        </Sketch>
+      );
+    case 'path':
+      return (
+        <Sketch viewBox="0 0 16 16" className="size-4">
+          {option === 'straight' && <line x1={2.5} y1={13.5} x2={13.5} y2={2.5} />}
+          {option === 'curved' && <path d="M2.5 13.5 Q2.5 2.5 13.5 2.5" />}
+          {option === 'elbow' && <polyline points="2.5,13.5 8,13.5 8,2.5 13.5,2.5" />}
+        </Sketch>
+      );
+    case 'font':
+      return (
+        <span className="text-[13px] leading-none" style={{ fontFamily: FONT_FAMILIES[option] }}>
+          Aa
+        </span>
+      );
+    case 'plate':
+      return (
+        <Sketch viewBox="0 0 16 16" className="size-4">
+          {option === 'none' && <path d="M4 4.5h8M8 4.5v8" />}
+          {option === 'bubble' && <path d="M4.5 3h7a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3H7l-3.5 3v-3a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3z" />}
+          {(option === 'pill' || option === 'outline') && (
+            <rect x={1.5} y={4} width={13} height={8} rx={4} fill={option === 'pill' ? 'currentColor' : 'none'} />
+          )}
+        </Sketch>
+      );
+    case 'finish':
+      return (
+        <Sketch viewBox="0 0 16 16" className="size-4">
+          {option === 'shadow' && <rect x={5} y={5} width={9} height={9} rx={1.5} fill="currentColor" stroke="none" opacity={0.45} />}
+          {option === 'soft' && <rect x={4} y={5} width={10} height={10} rx={3} fill="currentColor" stroke="none" opacity={0.25} />}
+          {option === 'sticker' && <rect x={1} y={1} width={12} height={12} rx={3} strokeWidth={1.25} />}
+          <rect x={3} y={3} width={8} height={8} rx={1.5} />
+        </Sketch>
+      );
+    case 'look':
+      return (
+        <Sketch viewBox="0 0 16 16" className="size-4">
+          <circle cx={8} cy={8} r={5.5} fill={option === 'filled' ? 'currentColor' : 'none'} />
+        </Sketch>
+      );
+    case 'start':
+    case 'end':
+    case 'middle':
+      return <EndGlyph paramKey={paramKey} option={option} />;
+    default:
+      return <span className="px-1 text-[11px]">{optionLabel(paramKey, option)}</span>;
+  }
 }

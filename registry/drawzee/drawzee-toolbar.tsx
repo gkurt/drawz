@@ -27,23 +27,28 @@ export const separatorClass =
 export const buttonClass =
   "text-muted-foreground hover:bg-accent hover:text-accent-foreground data-pressed:bg-primary data-pressed:text-primary-foreground focus-visible:ring-ring/50 inline-flex size-8 shrink-0 items-center justify-center rounded-md outline-none transition-colors select-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4";
 
-type Side = 'top' | 'bottom' | 'left' | 'right';
+export type Side = 'top' | 'bottom' | 'left' | 'right';
 
 /** A control's name and shortcut, shown on hover and focus. `children` is the one element it
- *  describes. */
+ *  describes. `suppressed` steps it aside for a popover coming out of the same control;
+ *  `shown` holds it up, for the cell a slide is over. */
 export function Hint({
   label,
   shortcut,
   side = 'bottom',
+  suppressed,
+  shown,
   children,
 }: {
   label: string;
   shortcut?: string;
   side?: Side;
+  suppressed?: boolean;
+  shown?: boolean;
   children: ReactElement;
 }) {
   return (
-    <Tooltip.Root>
+    <Tooltip.Root disabled={suppressed} {...(shown === undefined ? {} : { open: shown })}>
       <Tooltip.Trigger render={children} />
       <Tooltip.Portal>
         <Tooltip.Positioner side={side} sideOffset={8} className="z-50">

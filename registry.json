@@ -7,7 +7,7 @@
       "name": "drawzee-icons",
       "type": "registry:component",
       "title": "drawzee icons",
-      "description": "A Lucide icon for every drawzee tool, selection action and history button.",
+      "description": "A Lucide icon for every drawzee tool, selection action, history button and parameter group, and a picture of every built-in option.",
       "dependencies": ["drawzee", "lucide-react"],
       "files": [
         {
@@ -37,10 +37,10 @@
       ]
     },
     {
-      "name": "drawzee-selection-bar",
+      "name": "drawzee-color-picker",
       "type": "registry:component",
-      "title": "drawzee selection bar",
-      "description": "A bar beside the selection with its actions and the parameters its shapes declare.",
+      "title": "drawzee colour picker",
+      "description": "A colour wheel behind one button: hue ring, shade triangle, opacity, typed values, presets and kept colours, picked by tap, hold-and-slide or the wheel.",
       "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
       "files": [
         {
@@ -52,6 +52,45 @@
           "path": "registry/drawzee/drawzee-toolbar.tsx",
           "type": "registry:component",
           "target": "components/drawzee/drawzee-toolbar.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-controls.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-controls.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-color-picker.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-color-picker.tsx"
+        }
+      ]
+    },
+    {
+      "name": "drawzee-selection-bar",
+      "type": "registry:component",
+      "title": "drawzee selection bar",
+      "description": "A bar beside the selection: its colours, its parameter groups and its actions, with a menu for the rest.",
+      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "files": [
+        {
+          "path": "registry/drawzee/drawzee-icons.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-icons.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-toolbar.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-toolbar.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-controls.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-controls.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-color-picker.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-color-picker.tsx"
         },
         {
           "path": "registry/drawzee/drawzee-selection-bar.tsx",

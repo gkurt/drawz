@@ -59,18 +59,24 @@ Three layers, each usable without the next:
   colour and size of the selection or of the next mark, the palette, history, the selection's
   actions and parameters) and changes it (`setTool`, `setColor`, `setSize`, `setParam`,
   `act`, `undo`, ...). A controller says nothing about changes the page makes on it directly,
-  so a page that calls the controller itself calls `refresh()`. `layoutParams`,
-  `placeSelectionBar` and the English labels are here too.
+  so a page that calls the controller itself calls `refresh()`. How a selection bar lays out
+  (`layoutParams`, `layoutActions`, `placeSelectionBar`, `popoverSide`), colour maths for a
+  picker, and the English labels are here too.
 - `drawzee/react/toolbar`: the model as Base UI parts with no look of their own:
   `DrawingToolbar` (`Tool`, `History`, `Swatches`, `Swatch`), `Size`, `SelectionBar`
-  (placed beside the selection) and `Param`. Each forwards Base UI's props and says its state
+  (fixed beside the selection, in a portal), `Param` and `HoldPopover` (a button whose
+  popover is picked from by a tap, a hold-and-slide or the wheel). Each forwards Base UI's props and says its state
   in data attributes (`data-pressed`, `data-mixed`, `data-side`). `ToolbarProvider` takes
   the app's words (`labels`); hooks (`useToolbarState`, `useParam`, `useParamLayout`,
-  `useCloseOnSurfacePress`, ...) serve parts the page draws itself.
+  `useSelectionPopoverSide`, `useCloseOnSurfacePress`, ...) serve parts the page draws itself.
 - `registry.json`: shadcn items over those parts, styled with the theme's tokens, which an app
-  copies in and edits: `drawzee-toolbar` (`ToolBar`, `StyleBar`), `drawzee-selection-bar`
-  and `drawzee-icons` (Lucide). A press on the drawing while a parameter popover is open
-  only closes it (`useCloseOnSurfacePress`); presses elsewhere on the page are untouched.
+  copies in and edits: `drawzee-toolbar` (`ToolBar`, `StyleBar`), `drawzee-selection-bar`,
+  `drawzee-color-picker` (a hue ring and shade triangle with typed values, presets and kept
+  colours) and `drawzee-icons` (Lucide, and a picture of every built-in option). The
+  selection bar stands a primary colour as a colour wheel, a group of one choice as a button
+  wearing it, and any other group as a popover of rows; then its main actions, and a menu of
+  the rest. A press on the drawing while one of its popovers is open only closes it
+  (`useCloseOnSurfacePress`, `useSwallowSurfacePress`); presses elsewhere are untouched.
 
 ```tsx
 import { ToolbarProvider } from 'drawzee/react/toolbar';

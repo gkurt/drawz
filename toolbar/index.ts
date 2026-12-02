@@ -3,7 +3,63 @@
  * DOM and no framework: `drawzee/react/toolbar` draws it with Base UI, and a page with its
  * own components reads {@link ToolbarModel.state} and calls its commands.
  */
+export {
+  channelsOf,
+  clamp,
+  type ColorFormat,
+  contrastOn,
+  formatColor,
+  hexToHsv,
+  type Hsl,
+  hslToHsv,
+  type Hsv,
+  hsvToHex,
+  hsvToHsl,
+  HUE_NUDGE,
+  nudgeBrightness,
+  nudgeOpacity,
+  nudgeSaturation,
+  parseColor,
+  type Point,
+  rgbOf,
+  rgbToHex,
+  shadeAt,
+  shadeCorners,
+  shadePoint,
+  storedPick,
+  workingHue,
+} from './color.ts';
+export {
+  ACTION_LABELS,
+  actionOf,
+  groupLabel,
+  HISTORY_LABELS,
+  type HistoryAction,
+  MIXED_LABEL,
+  optionLabel,
+  paramLabel,
+  selectionActionOf,
+  shortcutOf,
+  TOOL_LABELS,
+} from './labels.ts';
 export { type ColorRole, type DrawingSource, showsColor, ToolbarModel, type ToolbarState } from './model.ts';
-export { ACTION_LABELS, actionOf, groupLabel, HISTORY_LABELS, type HistoryAction, paramLabel, shortcutOf, TOOL_LABELS } from './labels.ts';
-export { layoutParams, type ParamGroup, type ParamLayout } from './params.ts';
-export { type BarPlacement, type PlaceOptions, placeSelectionBar, type SelectionPlace } from './place.ts';
+export {
+  type ActionLayout,
+  layoutActions,
+  layoutParams,
+  type ParamGroup,
+  type ParamLayout,
+  PRESSED_ACTIONS,
+  soleChoice,
+  wornChoice,
+} from './params.ts';
+export {
+  type BarPlacement,
+  type Box,
+  cellHintSide,
+  type PlaceOptions,
+  type PopoverSide,
+  placeSelectionBar,
+  popoverSide,
+  type SelectionPlace,
+} from './place.ts';
