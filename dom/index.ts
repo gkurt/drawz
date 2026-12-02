@@ -11,7 +11,7 @@
 export { type Arrival, arrivalOf, type ArrivalOptions, DROP_ATTR, land, type PlaceImage } from './arrive.ts';
 export { DRAWZEE_ATTR } from './attr.ts';
 export { type Camera, type CameraOptions, fitted, type View, viewportOf } from './camera.ts';
-export { defaultCursor } from './cursor.ts';
+export { browserCursor, type CursorGlyph, cursorKit, LUCIDE_CURSOR_GLYPHS, toolCursor } from './cursor.ts';
 export { createDrawing, type Drawing, type DrawingHooks, type MountOptions } from './drawing.ts';
 export { pickPicture, placePicture } from './pick.ts';
 export { PointerInput, type PointerInputOptions, type TextEntry } from './pointer.ts';

@@ -21,7 +21,7 @@ import { drawLive, forgetScene, keepScene, type PageClip } from '#web/index.ts';
 import { arrivalOf, type ArrivalOptions, DROP_ATTR, droppable, editable, land, type PlaceImage } from './arrive.ts';
 import { DRAWZEE_ATTR } from './attr.ts';
 import { type Camera, type CameraHost, type CameraOptions, createCamera, opening, viewportOf, wheelZoom } from './camera.ts';
-import { defaultCursor } from './cursor.ts';
+import { toolCursor } from './cursor.ts';
 import { placePicture } from './pick.ts';
 import { PointerInput } from './pointer.ts';
 import { TextBox, type TextBoxOptions } from './text-box.ts';
@@ -45,7 +45,9 @@ export interface SurfaceOptions {
   interactive?: boolean;
   /** The keyboard shortcuts, or `false` to leave the keys to the page. */
   keys?: Omit<DrawingKeysOptions, 'controller' | 'isEditing'> | false;
-  /** The CSS cursor for what the pointer would do; absent, the browser's own cursors. */
+  /** The CSS cursor for what the pointer would do; absent, {@link toolCursor}: drawn cursors,
+   *  a placing tool's carrying its glyph and a brush's its tip. `cursorKit(glyphs)` keeps
+   *  those with an app's own icons; `browserCursor` is the platform's. */
   cursor?: (intent: CursorIntent) => string;
   /** The full pictures the page holds by blob hash, for image shapes that name one. */
   pictures?: BlobPictures;
@@ -216,17 +218,22 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
         if (placed) options.overLive?.(liveCtx, v);
       });
     }
+    showCursor();
+    const more = placed ? options.frame?.(v) : false;
+    if (animating || more) repaint();
+  };
+  // Also on every move: a move that changes nothing on the canvas paints nothing, and the
+  // cursor would stay the last tool's.
+  function showCursor(): void {
     const next = !interactive
       ? ''
       : pan
         ? 'grabbing'
         : spaceHeld
           ? 'grab'
-          : (options.cursor ?? defaultCursor)(controller.cursor(viewportScale(v)));
+          : (options.cursor ?? toolCursor)(controller.cursor(viewportScale(viewport())));
     if (next !== cursor) live.style.cursor = cursor = next;
-    const more = placed ? options.frame?.(v) : false;
-    if (animating || more) repaint();
-  };
+  }
   function repaint(): void {
     if (frame === 0 && !gone) frame = requestAnimationFrame(paint);
   }
@@ -355,6 +362,7 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
     if (!interactive || cameraMove(e)) return;
     if (hooks.move?.(e, toPoint(e))) return;
     input.move(e);
+    showCursor();
   };
   const onUp = (e: PointerEvent) => {
     if (!interactive || cameraUp(e) || hooks.up?.(e, true)) return;

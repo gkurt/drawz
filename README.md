@@ -39,6 +39,12 @@ The drawing outlives the surface: `mount` again elsewhere and the scene comes to
 that draws its own text box, cursor or picker passes it in `SurfaceOptions`, and a page that
 wants none of this drives the `Controller` itself.
 
+The pointer wears a drawn cursor for each tool (`toolCursor`): a placing tool's crosshair
+carries its glyph, a brush is a ring the size of its tip in its ink, the eraser a small ring,
+each white over a dark outline so it reads over any picture. `cursor: cursorKit(glyphs)` keeps
+them with an app's own icons (Lucide's by default, as the toolbar's); `browserCursor` is the
+platform's own.
+
 A page that owns its controller calls `mountSurface(container, controller, options)` and
 points the controller's `openTextEditor`/`closeTextEditor` at the surface. Its options take
 the page's say over the pointer first (`pointer`: a pan or a pinch returns `true`), clip the
