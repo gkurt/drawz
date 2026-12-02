@@ -1,0 +1,64 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "drawzee",
+  "homepage": "https://github.com/gkurt/drawzee",
+  "items": [
+    {
+      "name": "drawzee-icons",
+      "type": "registry:component",
+      "title": "drawzee icons",
+      "description": "A Lucide icon for every drawzee tool, selection action and history button.",
+      "dependencies": ["drawzee", "lucide-react"],
+      "files": [
+        {
+          "path": "registry/drawzee/drawzee-icons.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-icons.tsx"
+        }
+      ]
+    },
+    {
+      "name": "drawzee-toolbar",
+      "type": "registry:component",
+      "title": "drawzee toolbar",
+      "description": "The tool bar and the style bar (palette, size, undo, redo, clear) over drawzee/react/toolbar.",
+      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "files": [
+        {
+          "path": "registry/drawzee/drawzee-icons.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-icons.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-toolbar.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-toolbar.tsx"
+        }
+      ]
+    },
+    {
+      "name": "drawzee-selection-bar",
+      "type": "registry:component",
+      "title": "drawzee selection bar",
+      "description": "A bar beside the selection with its actions and the parameters its shapes declare.",
+      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "files": [
+        {
+          "path": "registry/drawzee/drawzee-icons.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-icons.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-toolbar.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-toolbar.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-selection-bar.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-selection-bar.tsx"
+        }
+      ]
+    }
+  ]
+}

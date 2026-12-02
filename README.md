@@ -11,11 +11,15 @@ A collaborative drawing engine and its renderer.
 - `crates/`: the renderer natively (`draw`), on a Canvas 2D over Skia (`canvas`).
 - `wasm/`: the crate the page's module is built from (`scripts/build.mjs`).
 - `dom/`: a ready surface for a page (`drawzee/dom`): the two canvases, the pointer and keys,
-  the text box and a file picker for the Image tool. The toolbar is the page's own.
+  the text box and a file picker for the Image tool. It has no toolbar.
 - `react/`: the same for React (`drawzee/react`).
-- `examples/basic`: both, with a toolbar of plain buttons (`bun run dev`, port 36591).
+- `toolbar/`: a toolbar's state and commands over a drawing, with no DOM (`drawzee/toolbar`).
+- `react/toolbar.tsx`: that toolbar as unstyled React parts on Base UI (`drawzee/react/toolbar`).
+- `registry/`: the same parts styled with Tailwind, as shadcn registry items (`registry.json`).
+- `examples/basic`: a surface with a toolbar of plain buttons (`bun run dev`, port 36591).
 - `examples/home`: the homepage, every part running under a page-made icon toolbar and
   selection panel (`selectionBarPlace`): tools, sync, frames, threads, pointers (port 36592).
+- `examples/shadcn`: the registry items in a Tailwind app, light and dark (port 36593).
 
 ## A surface
 
@@ -45,6 +49,41 @@ import { DrawingCanvas, useDrawing, useDrawingState } from 'drawzee/react';
 const drawing = useDrawing({});
 const tool = useDrawingState(drawing, (c) => c.getTool());
 return <DrawingCanvas drawing={drawing} style={{ height: 400 }} />;
+```
+
+## A toolbar
+
+Three layers, each usable without the next:
+
+- `drawzee/toolbar`: `ToolbarModel` reads what a toolbar shows (`state`: the tool, the
+  colour and size of the selection or of the next mark, the palette, history, the selection's
+  actions and parameters) and changes it (`setTool`, `setColor`, `setSize`, `setParam`,
+  `act`, `undo`, ...). A controller says nothing about changes the page makes on it directly,
+  so a page that calls the controller itself calls `refresh()`. `layoutParams`,
+  `placeSelectionBar` and the English labels are here too.
+- `drawzee/react/toolbar`: the model as Base UI parts with no look of their own:
+  `DrawingToolbar` (`Tool`, `History`, `Swatches`, `Swatch`), `Size`, `SelectionBar`
+  (placed beside the selection) and `Param`. Each forwards Base UI's props and says its state
+  in data attributes (`data-pressed`, `data-mixed`, `data-side`). `ToolbarProvider` takes
+  the app's words (`labels`); hooks (`useToolbarState`, `useParam`, `useParamLayout`, ...)
+  serve parts the page draws itself.
+- `registry.json`: shadcn items over those parts, styled with the theme's tokens, which an app
+  copies in and edits: `drawzee-toolbar` (`ToolBar`, `StyleBar`), `drawzee-selection-bar`
+  and `drawzee-icons` (Lucide).
+
+```tsx
+import { ToolbarProvider } from 'drawzee/react/toolbar';
+import { DrawzeeSelectionBar } from '@/components/drawzee/drawzee-selection-bar';
+import { StyleBar, ToolBar } from '@/components/drawzee/drawzee-toolbar';
+
+<ToolbarProvider drawing={drawing}>
+  <div className="relative">
+    <DrawingCanvas drawing={drawing} onSurface={setSurface} />
+    <ToolBar className="absolute top-3 left-1/2 -translate-x-1/2" />
+    <StyleBar className="absolute bottom-3 left-1/2 -translate-x-1/2" />
+    <DrawzeeSelectionBar surface={surface} inset={{ top: 64, bottom: 64 }} />
+  </div>
+</ToolbarProvider>;
 ```
 
 ## Pointers

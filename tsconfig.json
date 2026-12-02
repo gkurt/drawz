@@ -32,5 +32,5 @@
     "noImplicitOverride": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src", "web", "dom", "react", "scripts"]
+  "include": ["src", "web", "dom", "react", "toolbar", "scripts"]
 }

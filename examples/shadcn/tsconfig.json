@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    // As an app that `shadcn add`s the registry: bundler resolution, `@/` paths.
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["vite/client"],
+    "paths": {
+      "@/components/drawzee/*": ["../../registry/drawzee/*"],
+      "@/lib/*": ["./src/lib/*"],
+      // The registry sits outside this app, so its imports resolve from here.
+      "lucide-react": ["./node_modules/lucide-react"]
+    }
+  },
+  "include": ["src", "../../registry", "vite.config.ts"]
+}

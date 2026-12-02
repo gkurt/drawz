@@ -12,6 +12,12 @@
       "runtimeExecutable": "bun",
       "runtimeArgs": ["run", "--cwd", "examples/home", "dev"],
       "port": 36592
+    },
+    {
+      "name": "shadcn",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--cwd", "examples/shadcn", "dev"],
+      "port": 36593
     }
   ]
 }

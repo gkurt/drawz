@@ -39,9 +39,17 @@
       "types": "./dom/index.ts",
       "default": "./dom/index.ts"
     },
+    "./toolbar": {
+      "types": "./toolbar/index.ts",
+      "default": "./toolbar/index.ts"
+    },
     "./react": {
       "types": "./react/index.tsx",
       "default": "./react/index.tsx"
+    },
+    "./react/toolbar": {
+      "types": "./react/toolbar.tsx",
+      "default": "./react/toolbar.tsx"
     },
     "./vite": {
       "types": "./web/vite.ts",
@@ -54,7 +62,7 @@
     "lint": "oxlint && bun fmt --check",
     "fix": "oxlint --fix && bun fmt",
     "test": "bun test",
-    "checks": "bun run lint && bun check && bun run test",
+    "checks": "bun run lint && bun check && bun check -p examples/shadcn/tsconfig.json && bun run test",
     "prepare": "git config core.hooksPath .githooks || true",
     "staged": "bun scripts/staged.ts"
   },
@@ -62,14 +70,19 @@
     "fractional-indexing": "^4.0.0"
   },
   "peerDependencies": {
-    "react": "^19.3.0"
+    "react": "^19.3.0",
+    "@base-ui/react": "^1.8.0"
   },
   "peerDependenciesMeta": {
     "react": {
       "optional": true
+    },
+    "@base-ui/react": {
+      "optional": true
     }
   },
   "devDependencies": {
+    "@base-ui/react": "^1.8.0",
     "@napi-rs/canvas": "^1.0.9",
     "@types/bun": "^1.4.5",
     "@types/node": "^26.6.1",

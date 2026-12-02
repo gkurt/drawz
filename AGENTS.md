@@ -2,7 +2,9 @@
 
 drawzee is a collaborative drawing engine (TypeScript, `src/`) and its ink renderer (Rust,
 `crates/`), which paints natively on Skia or, compiled to wasm (`wasm/`, `web/`), straight onto
-a page's canvas. `dom/` and `react/` are an optional ready surface with no toolbar. README.md
+a page's canvas. `dom/` and `react/` are an optional ready surface; `toolbar/`, `react/toolbar.tsx`
+and the shadcn registry (`registry/`) are the toolbar over it, model, unstyled parts and styled
+items. README.md
 has the layout and the extension points.
 
 ## Commands
@@ -18,6 +20,7 @@ bun run build      # The wasm renderer into dist/
 cargo test --manifest-path crates/Cargo.toml      # The Rust half
 bun run --cwd examples/basic dev                  # The example, on port 36591
 bun run --cwd examples/home dev                   # The homepage demoing every feature, on port 36592
+bun run --cwd examples/shadcn dev                 # The shadcn registry items in a Tailwind app, on port 36593
 ```
 
 Prefer these commands over ad-hoc ones. `bun check` and `bun fmt` are Bun built-ins,
@@ -52,6 +55,12 @@ never npm or pnpm. `cargo fmt` formats the Rust.
 - **`drawzee/vite` must run `enforce: "pre"`**: without it Vite's resolver wins and an app
   silently bundles this package's plain module instead of its own crate's. For the same
   reason `web/index.ts` keeps its `../dist/` imports rather than the `#` alias.
+
+- **The registry's items are copied into apps.** They import each other at
+  `@/components/drawzee/*`, where `shadcn add` puts them (each file's `target` in
+  `registry.json`), and `@/lib/utils` for `cn`. `examples/shadcn` maps both, and its
+  tsconfig is how they are type checked (`bun run checks` runs it). An item sends every
+  change through `drawzee/react/toolbar`, never the controller, so the bars hear it.
 
 ## Code style
 
