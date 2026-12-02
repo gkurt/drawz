@@ -189,7 +189,7 @@ function deliver(peer: Controller, from: string, message: Message): void {
   }
 }
 
-/** Whether two peers hold the same drawing: every shape, frame and thread, field for field. */
+/** Whether two peers hold the same drawing: every shape, frame, thread and the ground, field for field. */
 export function sameScene(a: Controller, b: Controller): boolean {
   return fingerprint(a) === fingerprint(b);
 }
@@ -197,7 +197,7 @@ export function sameScene(a: Controller, b: Controller): boolean {
 function fingerprint(c: Controller): string {
   const snap = c.scene.snapshot();
   const byId = (rows: { id: string }[] | undefined) => stable([...(rows ?? [])].sort((x, y) => (x.id < y.id ? -1 : 1)));
-  return [byId(snap.shapes), byId(snap.frames), byId(snap.threads), byId(snap.messages)].join('|');
+  return [byId(snap.shapes), byId(snap.frames), byId(snap.threads), byId(snap.messages), stable(snap.ground ?? null)].join('|');
 }
 
 // Peers that merged the same fields in a different order hold objects whose keys differ in

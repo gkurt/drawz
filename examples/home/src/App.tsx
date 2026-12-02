@@ -3,19 +3,12 @@ import { DEFAULT_BINDINGS, type DrawingAction } from 'drawzee';
 import { inkLoaded, loadInk } from 'drawzee/web';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Canvas } from './Canvas.tsx';
-import { Collab } from './Collab.tsx';
-import { Comments } from './Comments.tsx';
-import { Follow } from './Follow.tsx';
-import { Playground } from './Playground.tsx';
-import { Pointers } from './Pointers.tsx';
+import { Screen } from './Screen.tsx';
 import { chordOf } from './shared.ts';
 
 const SECTIONS: [string, string][] = [
-  ['tools', 'tools'],
-  ['sync', 'sync'],
-  ['frames', 'frames'],
-  ['threads', 'threads'],
-  ['pointers', 'pointers'],
+  ['screen', 'screen'],
+  ['canvas', 'canvas'],
   ['keys', 'keys'],
   ['api', 'api'],
 ];
@@ -45,26 +38,18 @@ export function App() {
           </p>
         </section>
         <Section
-          id="tools"
-          title="tools"
-          note="mosaic/magnifier ← Backdrop · highlighter ← readTextRun · ruler ← sourcePixels · hold still → shape"
+          id="screen"
+          title="screen"
+          note="Backdrop that repaints as windows move · readTextRun · sourcePixels · ladderAt → ink follows its window · drag a title bar"
         >
-          <Playground />
+          <Screen />
         </Section>
-        <Section id="canvas" title="canvas" note="ControllerHooks.ground · setGround · camera: wheel, pinch, space-drag · fit()">
+        <Section
+          id="canvas"
+          title="canvas"
+          note="ground + camera · emitOps → applyRemoteOps (reliable) · provisional, transform, cursor (best effort) · threads · pointerStyle"
+        >
           <Canvas />
-        </Section>
-        <Section id="sync" title="sync" note="emitOps → applyRemoteOps (reliable) · provisional, transform, cursor (best effort)">
-          <Collab />
-        </Section>
-        <Section id="frames" title="frames" note="setAttachLadder → previewFramePoses → settleFramePoses · wheel: stepAttachRung">
-          <Follow />
-        </Section>
-        <Section id="threads" title="threads" note="placeComment → addThread · reply · resolveThread">
-          <Comments />
-        </Section>
-        <Section id="pointers" title="pointers" note="pointerStyle + setPointerPainter · emitCursor → applyRemoteCursor">
-          <Pointers />
         </Section>
         <Section id="keys" title="keys" note="DEFAULT_BINDINGS">
           <Shortcuts />

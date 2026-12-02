@@ -19,8 +19,9 @@ A collaborative drawing engine and its renderer.
   canvas or the page itself (`drawzee/backdrop`).
 - `registry/`: the same parts styled with Tailwind, as shadcn registry items (`registry.json`).
 - `examples/basic`: a surface with a toolbar of plain buttons (`bun run dev`, port 36591).
-- `examples/home`: the homepage, every part running under the registry's bars: tools, sync,
-  frames, threads, pointers (port 36592).
+- `examples/home`: the homepage, every part running under the registry's bars in two scenes:
+  drawing over a screen of windows (tools, backdrop, frames) and a canvas two people share
+  (ground, camera, sync, threads, pointers) (port 36592).
 - `examples/shadcn`: the registry items in a Tailwind app, light and dark (port 36593).
 
 ## A surface
