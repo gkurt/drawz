@@ -58,9 +58,11 @@ never npm or pnpm. `cargo fmt` formats the Rust.
 
 - **The registry's items are copied into apps.** They import each other at
   `@/components/drawzee/*`, where `shadcn add` puts them (each file's `target` in
-  `registry.json`), and `@/lib/utils` for `cn`. `examples/shadcn` maps both, and its
-  tsconfig is how they are type checked (`bun run checks` runs it). An item sends every
-  change through `drawzee/react/toolbar`, never the controller, so the bars hear it.
+  `registry.json`), and `@/lib/utils` for `cn`. `examples/shadcn` and `examples/home` map
+  both, and their tsconfigs are how they are type checked (`bun run checks` runs them). An
+  item sends every change through `drawzee/react/toolbar`, never the controller, so the bars
+  hear it; a page that calls the controller itself refreshes the model. A popover in an item
+  has a backdrop, so the press that closes it never reaches the drawing.
 
 ## Code style
 

@@ -13,7 +13,8 @@ import {
 } from 'drawzee';
 import { useDrawing } from 'drawzee/react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Board, type ToolGroups } from './controls.tsx';
+import type { ToolGroups } from '@/components/drawzee/drawzee-toolbar';
+import { Board } from './controls.tsx';
 import { touched } from './shared.ts';
 
 const DESK = { w: 1000, h: 520 };
@@ -196,7 +197,7 @@ export function Follow() {
         className="desk"
         style={{ aspectRatio: `${DESK.w} / ${DESK.h}` }}
         extra={
-          <div className="seg">
+          <>
             {windows
               .toSorted((x, y) => x.name.localeCompare(y.name))
               .map((w) => (
@@ -204,7 +205,7 @@ export function Follow() {
                   {w.name.toLowerCase()}
                 </button>
               ))}
-          </div>
+          </>
         }
         overLive={(ctx, v) => paintLadder(ctx, v, controller)}
         pointer={{

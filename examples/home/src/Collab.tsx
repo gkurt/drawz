@@ -2,7 +2,8 @@
 // strokes, drags and pointers best effort, ops held across a disconnect.
 import { createDrawing, type Drawing } from 'drawzee/dom';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Board, type ToolGroups } from './controls.tsx';
+import type { ToolGroups } from '@/components/drawzee/drawzee-toolbar';
+import { Board } from './controls.tsx';
 import { Net, sameScene } from './shared.ts';
 
 const TOOLS: ToolGroups = [['select', 'pen', 'arrow', 'rect', 'text', 'eraser']];

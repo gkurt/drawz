@@ -17,6 +17,7 @@ jobs:
       - run: bun run lint
       - run: bun check
       - run: bun check -p examples/shadcn/tsconfig.json
+      - run: bun check -p examples/home/tsconfig.json
       - run: bun run test
 
   # The other half of the parity fixtures: a TypeScript change that drifts from `crates/draw` fails here.

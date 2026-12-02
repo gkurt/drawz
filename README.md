@@ -17,8 +17,8 @@ A collaborative drawing engine and its renderer.
 - `react/toolbar.tsx`: that toolbar as unstyled React parts on Base UI (`drawzee/react/toolbar`).
 - `registry/`: the same parts styled with Tailwind, as shadcn registry items (`registry.json`).
 - `examples/basic`: a surface with a toolbar of plain buttons (`bun run dev`, port 36591).
-- `examples/home`: the homepage, every part running under a page-made icon toolbar and
-  selection panel (`selectionBarPlace`): tools, sync, frames, threads, pointers (port 36592).
+- `examples/home`: the homepage, every part running under the registry's bars: tools, sync,
+  frames, threads, pointers (port 36592).
 - `examples/shadcn`: the registry items in a Tailwind app, light and dark (port 36593).
 
 ## A surface
@@ -69,7 +69,8 @@ Three layers, each usable without the next:
   serve parts the page draws itself.
 - `registry.json`: shadcn items over those parts, styled with the theme's tokens, which an app
   copies in and edits: `drawzee-toolbar` (`ToolBar`, `StyleBar`), `drawzee-selection-bar`
-  and `drawzee-icons` (Lucide).
+  and `drawzee-icons` (Lucide). A press outside an open parameter popover closes it
+  without reaching the drawing.
 
 ```tsx
 import { ToolbarProvider } from 'drawzee/react/toolbar';

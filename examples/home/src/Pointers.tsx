@@ -3,9 +3,10 @@ import { plainPointer, type PointerHistory, type PointerStyle, toScreen } from '
 import { createDrawing } from 'drawzee/dom';
 import { DrawingCanvas } from 'drawzee/react';
 import { type PagePointerPainter, setPointerPainter } from 'drawzee/web';
+import { Circle, Dot, type LucideIcon, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { TOOL_ICONS } from '@/components/drawzee/drawzee-icons';
 import { Board, IconButton } from './controls.tsx';
-import { type OtherIcon, ToolIcon } from './icons.tsx';
 import { Net, touched, useValue } from './shared.ts';
 
 const TRAIL_SECS = 0.45;
@@ -84,10 +85,10 @@ const paint: PagePointerPainter = (ctx, p, v) => {
   return false;
 };
 
-const KINDS: [string, OtherIcon][] = [
-  ['laser', 'laser'],
-  ['ring', 'ring'],
-  ['dot', 'dot'],
+const KINDS: [string, LucideIcon][] = [
+  ['laser', Sparkles],
+  ['ring', Circle],
+  ['dot', Dot],
 ];
 
 export function Pointers() {
@@ -124,21 +125,12 @@ export function Pointers() {
         className="paper tall"
         overlay={<span className="tag">presenter</span>}
         extra={
-          <div className="seg">
+          <>
             {KINDS.map(([k, icon]) => (
-              <IconButton key={k} name={icon} tip={`setPointer('${k}')`} pressed={kind === k} onClick={() => pick(k)} />
+              <IconButton key={k} icon={icon} tip={`setPointer('${k}')`} pressed={kind === k} onClick={() => pick(k)} />
             ))}
-            <button
-              type="button"
-              className="icon"
-              aria-label="setPointer(null)"
-              data-tip="setPointer(null)"
-              aria-pressed={kind === null}
-              onClick={() => pick(null)}
-            >
-              <ToolIcon tool="pen" />
-            </button>
-          </div>
+            <IconButton icon={TOOL_ICONS.pen} tip="setPointer(null)" pressed={kind === null} onClick={() => pick(null)} />
+          </>
         }
       >
         <Slide />

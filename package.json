@@ -62,7 +62,7 @@
     "lint": "oxlint && bun fmt --check",
     "fix": "oxlint --fix && bun fmt",
     "test": "bun test",
-    "checks": "bun run lint && bun check && bun check -p examples/shadcn/tsconfig.json && bun run test",
+    "checks": "bun run lint && bun check && bun check -p examples/shadcn/tsconfig.json && bun check -p examples/home/tsconfig.json && bun run test",
     "prepare": "git config core.hooksPath .githooks || true",
     "staged": "bun scripts/staged.ts"
   },

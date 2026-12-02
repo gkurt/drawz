@@ -1,8 +1,10 @@
 // Every tool over a picture the page can see through: backdrop, text runs, source pixels.
 import { exportAnnotations, parseDocument } from 'drawzee';
 import { useDrawing } from 'drawzee/react';
+import { Braces, FileOutput, FolderOpen, Save } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Board, IconButton, type ToolGroups } from './controls.tsx';
+import type { ToolGroups } from '@/components/drawzee/drawzee-toolbar';
+import { Board, IconButton } from './controls.tsx';
 import { SCREEN, Screen } from './screen.ts';
 import { setActive, touched } from './shared.ts';
 
@@ -53,21 +55,21 @@ export function Playground() {
         mosaic={screen}
         style={{ aspectRatio: `${SCREEN.w} / ${SCREEN.h}` }}
         extra={
-          <div className="seg">
+          <>
             <IconButton
-              name="save"
+              icon={Save}
               tip="toDocument() → .json"
               onClick={() => download(JSON.stringify(drawing.controller.toDocument({ savedAt: new Date().toISOString() }), null, 2))}
             />
-            <IconButton name="open" tip="loadDocument()" onClick={() => file.current?.click()} />
-            <IconButton name="json" tip="drawzee/scene@1" onClick={() => show('toDocument()', drawing.controller.toDocument())} />
+            <IconButton icon={FolderOpen} tip="loadDocument()" onClick={() => file.current?.click()} />
+            <IconButton icon={Braces} tip="drawzee/scene@1" onClick={() => show('toDocument()', drawing.controller.toDocument())} />
             <IconButton
-              name="export"
+              icon={FileOutput}
               tip="exportAnnotations()"
               onClick={() => show('exportAnnotations(scene)', exportAnnotations(drawing.controller.scene))}
             />
             <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => void load(e.target.files?.[0])} />
-          </div>
+          </>
         }
       >
         <img src={picture} alt="" draggable={false} />

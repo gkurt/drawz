@@ -4,7 +4,8 @@ import { type Author, messageText, NOTE_PIN_PX, type Point, type Thread, type Th
 import type { Surface } from 'drawzee/dom';
 import { useDrawing } from 'drawzee/react';
 import { type SubmitEvent, useEffect, useRef, useState } from 'react';
-import { Board, type ToolGroups, useRead } from './controls.tsx';
+import type { ToolGroups } from '@/components/drawzee/drawzee-toolbar';
+import { Board, useRead } from './controls.tsx';
 import { touched } from './shared.ts';
 
 const ME: Author = { id: 'you', kind: 'operator', name: 'You' };

@@ -171,6 +171,8 @@ function ParamPopover({ label, face, children }: { label: string; face: ReactNod
         <Popover.Trigger render={<SelectionBar.Button aria-label={label} className={buttonClass} />}>{face}</Popover.Trigger>
       </Hint>
       <Popover.Portal>
+        {/* Takes the press that closes the popover, which would otherwise also draw on the canvas under it. */}
+        <Popover.Backdrop className="fixed inset-0 z-50" />
         <Popover.Positioner side={side} sideOffset={8} className="z-50">
           <Popover.Popup className={popupClass}>
             <Popover.Title className="text-xs font-medium">{label}</Popover.Title>

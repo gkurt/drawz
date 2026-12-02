@@ -10,6 +10,7 @@ import {
   type TransformPreview,
 } from 'drawzee';
 import type { Drawing, MountOptions, PointerHooks } from 'drawzee/dom';
+import type { DrawingSource } from 'drawzee/toolbar';
 import { useCallback, useSyncExternalStore } from 'react';
 
 // Every surface hears the window's keys, so with several on one page only the one last
@@ -42,21 +43,33 @@ export function touched(drawing: Drawing): void {
   for (const listener of touchedBy.get(drawing) ?? []) listener();
 }
 
+function listenTouched(drawing: Drawing, listener: () => void): () => void {
+  const own = touchedBy.get(drawing) ?? new Set();
+  touchedBy.set(drawing, own);
+  own.add(listener);
+  const off = drawing.subscribe(listener);
+  return () => {
+    own.delete(listener);
+    off();
+  };
+}
+
+const sources = new WeakMap<Drawing, DrawingSource>();
+
+/** The drawing as a toolbar hears it: its own changes and the page's. The same object each
+ *  time, as a provider keeps one model per source. */
+export function sourceOf(drawing: Drawing): DrawingSource {
+  let source = sources.get(drawing);
+  if (!source) {
+    source = { controller: drawing.controller, subscribe: (listener) => listenTouched(drawing, listener) };
+    sources.set(drawing, source);
+  }
+  return source;
+}
+
 /** `useDrawingState`, also hearing what the page set itself ({@link touched}). The answer must be a primitive. */
 export function useValue<T>(drawing: Drawing, read: (c: Controller) => T): T {
-  const subscribe = useCallback(
-    (listener: () => void) => {
-      const own = touchedBy.get(drawing) ?? new Set();
-      touchedBy.set(drawing, own);
-      own.add(listener);
-      const off = drawing.subscribe(listener);
-      return () => {
-        own.delete(listener);
-        off();
-      };
-    },
-    [drawing],
-  );
+  const subscribe = useCallback((listener: () => void) => listenTouched(drawing, listener), [drawing]);
   return useSyncExternalStore(subscribe, () => read(drawing.controller));
 }
 
