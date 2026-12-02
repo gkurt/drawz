@@ -134,7 +134,7 @@ const DOM = `import { createDrawing } from 'drawzee/dom';
 import 'drawzee/fonts.css';
 
 const drawing = createDrawing({ author, emitOps: send });
-drawing.mount(el, { mosaic: backdrop });
+drawing.mount(el, { backdrop });
 drawing.controller.setTool('pen');`;
 
 const REACT = `import { DrawingCanvas, useDrawing, useDrawingState } from 'drawzee/react';

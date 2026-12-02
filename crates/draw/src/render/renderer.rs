@@ -121,15 +121,29 @@ pub fn decode(src: &str) -> Option<Image> {
 /// Where a shape may paint, or `None` for anywhere.
 pub type ClipOf<'a> = &'a dyn Fn(&Shape) -> Option<ShapeClip>;
 
+/// How a paint went, for a surface deciding whether it may keep what was painted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Painted {
+    /// Everything was drawn: no picture it asked for was missing, and no text was set in a
+    /// face still loading.
+    pub whole: bool,
+    /// A mosaic or a lens asked the surface for its backdrop, which can change with no change
+    /// to the scene. A surface whose backdrop says when it changes may keep the paint anyway.
+    pub read_backdrop: bool,
+}
+
+impl Painted {
+    /// What the same scene paints again, so a surface may keep it.
+    pub fn settled(self) -> bool {
+        self.whole && !self.read_backdrop
+    }
+}
+
 /// Clear the canvas and paint every committed shape in order.
 ///
 /// `mosaic` is the backdrop to pixelate, or [`MosaicSource::Punch`]. `clip_of` says a
 /// shape's target is partly hidden, so ink attached to a window obeys that window's
 /// occlusion. `scratch` is for a surface calling this every frame.
-///
-/// Whether the paint is settled: what the same scene paints again, so a surface may keep it.
-/// Not while a picture is still decoding, text fell back from a face still loading, or a
-/// mosaic read the backdrop, which changes with no change to the scene.
 pub fn draw_scene<'a>(
     ctx: &mut Canvas2d,
     v: &Viewport,
@@ -138,12 +152,15 @@ pub fn draw_scene<'a>(
     mosaic: MosaicSource<'a>,
     clip_of: Option<ClipOf>,
     scratch: Option<&'a mut MosaicScratch>,
-) -> bool {
+) -> Painted {
     let mut pass = MosaicPass::new(mosaic, scratch);
     let whole = painted_whole(&mut images, |images| {
         paint_scene(ctx, v, shapes, images, &mut pass, clip_of)
     });
-    whole && !pass.read_backdrop()
+    Painted {
+        whole,
+        read_backdrop: pass.read_backdrop(),
+    }
 }
 
 /// What `paint` paints with `images`, and whether it drew all of it: no picture it asked for

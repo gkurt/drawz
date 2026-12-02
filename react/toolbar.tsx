@@ -23,6 +23,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { DRAWZEE_ATTR } from '#dom/attr.ts';
 import type { Surface } from '#dom/index.ts';
 import { alphaOf, opaqueOf, type ParamState, type ParamValue, type SelectionAction, type ToolId, withOpacity } from '#src/index.ts';
 import {
@@ -164,14 +165,15 @@ export interface ToolbarProviderProps {
   /** The clipboard a picker copies to, and reads from where the page gets no `paste` event.
    *  The page's own by default, write only. */
   clipboard?: ChromeClipboard;
-  /** Attributes put on every layer the chrome floats over the page in a portal (the selection
-   *  bar, its popovers, menus and hints), outside the app's own tree: for a host that tells its
-   *  interface apart from what is under it, as a click-through window does. */
+  /** Attributes put on every layer of the chrome, those floated over the page in a portal (the
+   *  selection bar, its popovers, menus and hints) included, beside `data-drawzee`: for a host
+   *  that tells its interface apart from what is under it, as a click-through window does. */
   layer?: Readonly<Record<string, string>>;
   children: ReactNode;
 }
 
-const NO_LAYER: Readonly<Record<string, string>> = {};
+/** Every layer is drawzee's, so a backdrop taken from the page leaves the chrome out. */
+const DRAWZEE_LAYER: Readonly<Record<string, string>> = { [DRAWZEE_ATTR]: '' };
 
 /** Gives every part under it the drawing's toolbar model, and the app's words and abilities. */
 export function ToolbarProvider({ drawing, labels, sampleColor, keptColors, clipboard, layer, children }: ToolbarProviderProps) {
@@ -184,7 +186,7 @@ export function ToolbarProvider({ drawing, labels, sampleColor, keptColors, clip
       sampleColor: sampleColor === undefined ? browserSampleColor() : sampleColor,
       keptColors: keptColors ?? localKeptColors,
       clipboard: clipboard ?? browserClipboard,
-      layer: layer ?? NO_LAYER,
+      layer: layer ? { ...DRAWZEE_LAYER, ...layer } : DRAWZEE_LAYER,
     }),
     [model, labels, sampleColor, keptColors, clipboard, layer],
   );

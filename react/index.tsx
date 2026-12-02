@@ -34,7 +34,7 @@ export interface DrawingCanvasProps extends MountOptions {
 }
 
 /** The drawing, shown in a box that fills its parent. Options are read when it mounts, but
- *  for `interactive`, which follows the prop. */
+ *  for `interactive` and `backdrop`, which follow the prop. */
 export function DrawingCanvas({ drawing, className, style, onSurface, ...options }: DrawingCanvasProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const surfaceRef = useRef<Surface | null>(null);
@@ -57,5 +57,9 @@ export function DrawingCanvas({ drawing, className, style, onSurface, ...options
   useEffect(() => {
     surfaceRef.current?.setInteractive(options.interactive ?? true);
   }, [options.interactive]);
+  // The same, for what mosaics and lenses show: a picture that came later, or another one.
+  useEffect(() => {
+    surfaceRef.current?.setBackdrop(options.backdrop);
+  }, [options.backdrop]);
   return <div ref={ref} className={className} style={{ position: 'relative', width: '100%', height: '100%', ...style }} />;
 }

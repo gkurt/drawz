@@ -52,7 +52,7 @@ export function Playground() {
       <Board
         drawing={drawing}
         tools={TOOLS}
-        mosaic={screen}
+        backdrop={screen}
         style={{ aspectRatio: `${SCREEN.w} / ${SCREEN.h}` }}
         extra={
           <>

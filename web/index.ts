@@ -25,6 +25,7 @@ import {
   type LivePointer,
   MOSAIC_PUNCH,
   type MosaicSource,
+  type PageBox,
   SceneHandoff,
   type Shape,
   type ShapeClip,
@@ -33,7 +34,8 @@ import {
 
 /** `wasm/src/lib.rs`'s `InkCanvas`, as the bindings build it. */
 interface InkCanvas {
-  paint_scene(ctx: Context, viewport: Float64Array, clips: string | null, mosaic: number, hooks: Hooks): boolean;
+  /** {@link PAINTED_WHOLE} and {@link PAINTED_READ_BACKDROP}, as bits. */
+  paint_scene(ctx: Context, viewport: Float64Array, clips: string | null, mosaic: number, hooks: Hooks): number;
   paint_live(ctx: Context, viewport: Float64Array, mosaic: number, hooks: Hooks): void;
   update_scene(handoff: string): void;
   update_live(frame: string): void;
@@ -51,6 +53,10 @@ interface Hooks {
   backdrop(ctx: Context): boolean;
   pointer(ctx: Context, index: number): boolean;
 }
+
+/** `wasm/src/lib.rs`'s bits of how a scene paint went. */
+const PAINTED_WHOLE = 1;
+const PAINTED_READ_BACKDROP = 2;
 
 /** A context either renderer paints on. */
 type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -183,7 +189,7 @@ export function drawScene(
   const change = painter.scene.next(shapes);
   if (change) painter.ink.update_scene(JSON.stringify(change));
   painter.kept = null;
-  painter.ink.paint_scene(ctx, new Float64Array(v), clipsOf(shapes, clipOf), mosaicOf(mosaic), hooks(shapes, images, mosaic, v, null));
+  painter.ink.paint_scene(ctx, new Float64Array(v), clipsOf(shapes, clipOf), mosaicOf(mosaic), hooks(ctx, shapes, images, mosaic, v, null));
 }
 
 /** A rectangle of the page's clip, in the coordinates the context draws in. */
@@ -242,8 +248,8 @@ export function keepScene(
     return;
 
   const asked = new Map<string, CanvasImageSource | null>();
-  const answers = hooks(shapes, images, mosaic, v, null, pictures, asked);
-  let settled: boolean;
+  const answers = hooks(ctx, shapes, images, mosaic, v, null, pictures, asked);
+  let painted: number;
   if (clip) {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -253,11 +259,16 @@ export function keepScene(
     ctx.beginPath();
     for (const r of clip) ctx.rect(r.x, r.y, r.w, r.h);
     ctx.clip();
-    settled = painter.ink.paint_scene(ctx, new Float64Array(v), clips, mosaicOf(mosaic), answers);
+    painted = painter.ink.paint_scene(ctx, new Float64Array(v), clips, mosaicOf(mosaic), answers);
     ctx.restore();
   } else {
-    settled = painter.ink.paint_scene(ctx, new Float64Array(v), clips, mosaicOf(mosaic), answers);
+    painted = painter.ink.paint_scene(ctx, new Float64Array(v), clips, mosaicOf(mosaic), answers);
   }
+  // A backdrop that says when it changed is trusted to: what was painted from it is kept until
+  // it does, and the page then calls `forgetScene`.
+  const read = (painted & PAINTED_READ_BACKDROP) !== 0;
+  const trusted = typeof mosaic === 'object' && mosaic.subscribe !== undefined;
+  const settled = (painted & PAINTED_WHOLE) !== 0 && (!read || trusted);
   painter.kept = { settled, key, images, mosaic, pictures: asked };
 }
 
@@ -312,7 +323,15 @@ export function drawLive(ctx: CanvasRenderingContext2D, v: Viewport, live: LiveL
   if (!painter) return;
   painter.ink.update_live(JSON.stringify(painter.live.next(live)));
   const drafts = [...(live.draft ? [live.draft] : []), ...(live.drafts ?? []), ...(live.crop ? [live.crop.picture] : [])];
-  painter.ink.paint_live(ctx, new Float64Array(v), mosaicOf(mosaic), hooks(drafts, images, mosaic, v, live));
+  painter.ink.paint_live(ctx, new Float64Array(v), mosaicOf(mosaic), hooks(ctx, drafts, images, mosaic, v, live));
+}
+
+/** Where a context's canvas sits on the page, or null for one that is not on a page. */
+function pageBoxOf(ctx: Context): PageBox | null {
+  const canvas = ctx.canvas;
+  if (typeof HTMLCanvasElement === 'undefined' || !(canvas instanceof HTMLCanvasElement) || !canvas.isConnected) return null;
+  const r = canvas.getBoundingClientRect();
+  return { left: r.left, top: r.top, width: r.width, height: r.height };
 }
 
 /** `wasm/src/lib.rs` `MOSAIC_*`. */
@@ -324,6 +343,7 @@ function mosaicOf(mosaic: MosaicSource): number {
 /** What the renderer asks the page during one paint; each picture it was given goes in
  *  `asked`. */
 function hooks(
+  page: Context,
   shapes: readonly Shape[],
   images: ImageCache | undefined,
   mosaic: MosaicSource,
@@ -339,12 +359,23 @@ function hooks(
       asked?.set(key, picture);
       return picture;
     },
+    // The page's code runs inside a renderer call: a throw that crossed back into it would
+    // leave the renderer held, and every later paint would fail. A throw is "no pixels".
     backdrop(ctx) {
-      return typeof mosaic === 'object' ? mosaic.paint(ctx as CanvasRenderingContext2D) : false;
+      if (typeof mosaic !== 'object') return false;
+      try {
+        return mosaic.paint(ctx as CanvasRenderingContext2D, pageBoxOf(page));
+      } catch {
+        return false;
+      }
     },
     pointer(ctx, index) {
       const pointer = live?.pointers?.[index];
-      return !!pointer && !!pagePointers?.(ctx as CanvasRenderingContext2D, pointer, v);
+      try {
+        return !!pointer && !!pagePointers?.(ctx as CanvasRenderingContext2D, pointer, v);
+      } catch {
+        return false;
+      }
     },
   };
 }

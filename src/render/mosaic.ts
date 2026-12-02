@@ -10,10 +10,31 @@
  */
 import type { Shape } from '#src/model/shapes.ts';
 
-/** A surface's offer of the pixels behind the ink. `paint` gets a context whose transform
- *  matches the ink context's. `false` (or a throw) means no pixels; the caller uses {@link NEUTRAL}. */
+/** Where the canvas being painted sits on the page, in CSS px from the viewport's top-left:
+ *  what a backdrop taken from the page (an element, a snapshot of one) lines its picture up by. */
+export interface PageBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * A surface's offer of the pixels behind the ink. `paint` gets a context whose transform
+ * matches the ink context's, so CSS px of the canvas's own box, and where that box is on the
+ * page (`null` for a canvas that is not on one, as in an export). `false` (or a throw) means
+ * no pixels; the caller uses {@link NEUTRAL}.
+ *
+ * With `subscribe`, the backdrop says when its picture changed, and a surface keeps what it
+ * painted from it until then. Without, a surface cannot know, so it never keeps such a paint:
+ * the next frame anything asks for paints the scene again, and nothing asks when only the
+ * picture moved.
+ */
 export interface Backdrop {
-  paint(ctx: CanvasRenderingContext2D): boolean;
+  paint(ctx: CanvasRenderingContext2D, page: PageBox | null): boolean;
+  /** Calls `onChange` whenever the picture `paint` would paint changed; returns the
+   *  unsubscribe. */
+  subscribe?(onChange: () => void): () => void;
 }
 
 /** Leave every mosaic region and magnifier lens transparent, for a picture too small for

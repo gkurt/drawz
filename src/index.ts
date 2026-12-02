@@ -105,7 +105,14 @@ export { PointerHistory, type MouseActor, type MouseButton, type PointerEvent, t
 export { REMOTE_BEHIND_SECS, plainPointer, type PointerStyle } from './pointer/style.ts';
 export { setCanvasFactory, type CanvasFactory, type ScratchCanvas } from './render/canvas.ts';
 export { type LiveLayer, type LivePointer, type SegmentEnds, type Selection, type SpinRing, type ShapeClip } from './render/live.ts';
-export { hasMosaic, NEUTRAL as MOSAIC_NEUTRAL, PUNCH as MOSAIC_PUNCH, type Backdrop, type MosaicSource } from './render/mosaic.ts';
+export {
+  hasMosaic,
+  NEUTRAL as MOSAIC_NEUTRAL,
+  PUNCH as MOSAIC_PUNCH,
+  type Backdrop,
+  type MosaicSource,
+  type PageBox,
+} from './render/mosaic.ts';
 export { GridReveal, GRID_ACCENT, GRID_ACCENT_INK, type GridScope } from './render/grid.ts';
 export { SELECT_ACCENT } from './render/live.ts';
 export { LiveHandoff, SceneHandoff, type Handoff, type LiveFrame, type PointerPatch, type ShapePatch } from './render/handoff.ts';

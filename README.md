@@ -15,6 +15,8 @@ A collaborative drawing engine and its renderer.
 - `react/`: the same for React (`drawzee/react`).
 - `toolbar/`: a toolbar's state and commands over a drawing, with no DOM (`drawzee/toolbar`).
 - `react/toolbar.tsx`: that toolbar as unstyled React parts on Base UI (`drawzee/react/toolbar`).
+- `backdrop/`: what a mosaic or magnifier reads under the ink, from a picture, a video, a
+  canvas or the page itself (`drawzee/backdrop`).
 - `registry/`: the same parts styled with Tailwind, as shadcn registry items (`registry.json`).
 - `examples/basic`: a surface with a toolbar of plain buttons (`bun run dev`, port 36591).
 - `examples/home`: the homepage, every part running under the registry's bars: tools, sync,
@@ -108,6 +110,23 @@ a plain dot. An app draws its own:
   `paint_pointers_with(paint)` from its `#[wasm_bindgen(start)]`, and the app builds it with
   `drawzee({ crate: "path/to/that/crate" })` in place of this package's module.
 - In the page: `setPointerPainter(paint)` (`drawzee/web`) for what the module leaves.
+
+## Backdrops
+
+A mosaic or a magnifier reads the pixels under the ink from the surface's `backdrop`: a
+`Backdrop` paints them into the box the canvas covers on the page, and says through `subscribe`
+when they change, so the surface repaints with no input. One with no `subscribe` is asked
+again on every paint. `createDrawing(el, { backdrop })`, `<DrawingCanvas backdrop={…}>` or
+`surface.setBackdrop(…)` swaps it. `drawzee/backdrop` has three:
+
+- `mediaBackdrop(source, { place })`: an image, a video (every frame), a canvas or a bitmap;
+  `changed()` for a canvas the page drew into.
+- `snapshotBackdrop(element, capture)`: a part of the page as a library pictures it, e.g.
+  modern-screenshot's `(el, filter) => domToCanvas(el, { filter, scale: devicePixelRatio })`;
+  taken again after the element changes, throttled, and only while something reads it.
+  drawzee's own elements (`data-drawzee`) are left out.
+- `drawableBackdrop(canvas)`: a canvas the browser renders elements into (HTML-in-Canvas),
+  exact and synchronous; `null` where the browser has none.
 
 ```bash
 bun test             # the engine

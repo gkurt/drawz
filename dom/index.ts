@@ -8,6 +8,7 @@
  * its own still takes the press handling ({@link PointerInput}) and the text box
  * ({@link TextBox}).
  */
+export { DRAWZEE_ATTR } from './attr.ts';
 export { defaultCursor } from './cursor.ts';
 export { createDrawing, type Drawing, type DrawingHooks, type MountOptions } from './drawing.ts';
 export { pickPicture, placePicture } from './pick.ts';

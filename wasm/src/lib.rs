@@ -108,8 +108,8 @@ impl InkCanvas {
     /// The scene as handed over, painted onto `ctx` as `drawScene` paints it: the canvas
     /// cleared within whatever clip the page set, and drawn under the transform it set. `viewport` maps
     /// logical space onto that; `clips` is a JSON map of shape id to the rects that shape may
-    /// paint in, for the shapes that have one. Whether the paint is settled, `draw_scene`'s
-    /// answer: what the same scene paints again, so the page may keep it.
+    /// paint in, for the shapes that have one. How the paint went, `draw_scene`'s answer as
+    /// bits: [`PAINTED_WHOLE`] and [`PAINTED_READ_BACKDROP`].
     pub fn paint_scene(
         &mut self,
         ctx: JsValue,
@@ -117,7 +117,7 @@ impl InkCanvas {
         clips: Option<String>,
         mosaic: u8,
         hooks: &Hooks,
-    ) -> Result<bool, JsError> {
+    ) -> Result<u8, JsError> {
         let v = matrix(viewport)?;
         let clips: Option<HashMap<String, ShapeClip>> =
             clips.map(|c| serde_json::from_str(&c)).transpose()?;
@@ -127,7 +127,7 @@ impl InkCanvas {
         let source = mosaic_source(mosaic, &mut page);
         let ctx = &mut Canvas2d::on_context(ctx);
         begin(ctx);
-        Ok(draw_scene(
+        let painted = draw_scene(
             ctx,
             &v,
             self.scene.shapes(),
@@ -135,7 +135,9 @@ impl InkCanvas {
             source,
             Some(&clip_of),
             Some(&mut self.scratch),
-        ))
+        );
+        Ok(u8::from(painted.whole) * PAINTED_WHOLE
+            + u8::from(painted.read_backdrop) * PAINTED_READ_BACKDROP)
     }
 
     /// The live layer as handed over, painted as `drawLive` paints it; the arguments as
@@ -171,6 +173,11 @@ impl InkCanvas {
         Ok(())
     }
 }
+
+/// `paint_scene`'s bit for a paint that drew everything it was asked to.
+pub const PAINTED_WHOLE: u8 = 1;
+/// `paint_scene`'s bit for a paint that read the page's backdrop.
+pub const PAINTED_READ_BACKDROP: u8 = 2;
 
 fn matrix(m: &[f64]) -> Result<Viewport, JsError> {
     m.try_into()

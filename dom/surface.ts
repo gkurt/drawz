@@ -16,6 +16,7 @@ import {
   viewportScale,
 } from '#src/index.ts';
 import { drawLive, forgetScene, keepScene, type PageClip } from '#web/index.ts';
+import { DRAWZEE_ATTR } from './attr.ts';
 import { defaultCursor } from './cursor.ts';
 import { PointerInput } from './pointer.ts';
 import { TextBox, type TextBoxOptions } from './text-box.ts';
@@ -43,8 +44,10 @@ export interface SurfaceOptions {
   cursor?: (intent: CursorIntent) => string;
   /** The full pictures the page holds by blob hash, for image shapes that name one. */
   pictures?: BlobPictures;
-  /** What a mosaic or a lens shows: the page's backdrop, or a neutral block (absent). */
-  mosaic?: MosaicSource;
+  /** What a mosaic or a lens shows: the page's backdrop (`drawzee/backdrop` has ready ones),
+   *  `MOSAIC_PUNCH`, or a neutral block (absent). A backdrop that subscribes repaints the
+   *  drawing when its picture changes; {@link Surface.setBackdrop} swaps it. */
+  backdrop?: MosaicSource;
   /** The text box. */
   text?: TextBoxOptions;
   /** What of the container ink may cover, in CSS px; absent or null, all of it. */
@@ -82,6 +85,8 @@ export interface Surface {
   /** Submit the open text box, if any (what `ControllerHooks.closeTextEditor` asks). */
   closeText(): void;
   repaint(): void;
+  /** What mosaics and lenses show from now on: see {@link SurfaceOptions.backdrop}. */
+  setBackdrop(backdrop: MosaicSource): void;
   unmount(): void;
 }
 
@@ -109,6 +114,7 @@ export function paintClipped(ctx: CanvasRenderingContext2D, clip: readonly PageC
 /** The two canvases fill the container; the live one sits on top and hears the pointer. */
 function makeCanvas(container: HTMLElement, live: boolean): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
+  canvas.setAttribute(DRAWZEE_ATTR, '');
   canvas.style.cssText = `position:absolute;inset:0;width:100%;height:100%;${live ? 'touch-action:none;' : 'pointer-events:none;'}`;
   container.append(canvas);
   return canvas;
@@ -132,6 +138,8 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
   let frame = 0;
   let cursor = '';
   let gone = false;
+  let backdrop = options.backdrop;
+  let unsubscribe: (() => void) | null = null;
 
   const images = new ImageCache(() => repaint(), options.pictures);
   const text = new TextBox(container, controller, viewport, options.text);
@@ -152,19 +160,11 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
     const liveCtx = live.getContext('2d');
     if (baseCtx) {
       const shapes = placed ? controller.shapesForRender() : [];
-      keepScene(
-        baseCtx,
-        v,
-        options.scene ? options.scene(shapes) : shapes,
-        images,
-        options.mosaic,
-        (shape) => controller.clipOf(shape),
-        clip,
-      );
+      keepScene(baseCtx, v, options.scene ? options.scene(shapes) : shapes, images, backdrop, (shape) => controller.clipOf(shape), clip);
     }
     if (liveCtx) {
       paintClipped(liveCtx, clip, () => {
-        drawLive(liveCtx, v, placed ? controller.liveLayer() : {}, images, options.mosaic);
+        drawLive(liveCtx, v, placed ? controller.liveLayer() : {}, images, backdrop);
         if (placed) options.overLive?.(liveCtx, v);
       });
     }
@@ -199,6 +199,18 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
     }
     refit();
   };
+  // A new picture behind the ink: what the scene canvas kept from the old one is stale.
+  const backdropChanged = () => {
+    const ctx = base.getContext('2d');
+    if (ctx) forgetScene(ctx);
+    repaint();
+  };
+  const follow = (next: MosaicSource) => {
+    unsubscribe?.();
+    unsubscribe = typeof next === 'object' && next.subscribe ? next.subscribe(backdropChanged) : null;
+  };
+  follow(backdrop);
+
   const observer = new ResizeObserver(resize);
   observer.observe(container);
   resize();
@@ -283,9 +295,16 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
     openText: (id) => text.openOn(id),
     closeText: () => text.close(),
     repaint,
+    setBackdrop(next) {
+      if (next === backdrop) return;
+      backdrop = next;
+      follow(next);
+      backdropChanged();
+    },
     unmount() {
       if (gone) return;
       gone = true;
+      unsubscribe?.();
       if (frame !== 0) cancelAnimationFrame(frame);
       observer.disconnect();
       text.close();

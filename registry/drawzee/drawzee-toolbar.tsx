@@ -83,10 +83,11 @@ export interface ToolBarProps extends ComponentProps<typeof DrawingToolbar.Root>
 
 /** The tools, grouped. */
 export function ToolBar({ tools = DEFAULT_TOOLS, hintSide = 'bottom', className, ...props }: ToolBarProps) {
+  const layer = useLayerProps();
   const words = useChromeWords();
   return (
     <Tooltip.Provider>
-      <DrawingToolbar.Root aria-label={words.toolBar} className={cn(barClass, className)} {...props}>
+      <DrawingToolbar.Root {...layer} aria-label={words.toolBar} className={cn(barClass, className)} {...props}>
         {tools.map((group, i) => (
           <Fragment key={group.join()}>
             {i > 0 && <DrawingToolbar.Separator className={separatorClass} />}
@@ -122,10 +123,11 @@ export interface StyleBarProps extends ComponentProps<typeof DrawingToolbar.Root
 
 /** The colour and size of the selection, or of the next mark, and the history. */
 export function StyleBar({ hintSide = 'top', noHistory, className, ...props }: StyleBarProps) {
+  const layer = useLayerProps();
   const words = useChromeWords();
   return (
     <Tooltip.Provider>
-      <DrawingToolbar.Root aria-label={words.styleBar} className={cn(barClass, 'gap-2 px-2', className)} {...props}>
+      <DrawingToolbar.Root {...layer} aria-label={words.styleBar} className={cn(barClass, 'gap-2 px-2', className)} {...props}>
         <DrawingToolbar.Swatches className="flex items-center gap-1 data-mixed:opacity-70">
           {(color) => (
             <DrawingToolbar.Swatch
