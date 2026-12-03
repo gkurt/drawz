@@ -87,7 +87,8 @@ export {
 } from './model/frames.ts';
 export type { OpBatch, Provisional, PutOp, StrokeProvisional, TransformPreview } from './sync/ops.ts';
 export { isShapePut } from './sync/ops.ts';
-export { DocSync } from './sync/docsync.ts';
+export { DocSync, type DocSyncAction, type DrawSyncEnvelope } from './sync/docsync.ts';
+export { LogFollower, type LogFollowerOptions } from './sync/follow.ts';
 export {
   mergeTargets,
   rectTargets,
