@@ -177,3 +177,33 @@ fn an_apps_kind_keeps_its_own_gestures_and_its_room() {
         "round a body forty points out it starts further out: {plain} then {roomy}"
     );
 }
+
+#[test]
+fn the_dot_leaves_no_trail_however_far_it_is_dragged() {
+    let mut h = History::default();
+    h.push(event(0.0, "down", Some("primary")));
+    for i in 1..=5 {
+        let mut step = event(f64::from(i) * 0.03, "move", None);
+        step.x = 100.0 - f64::from(i) * 15.0;
+        h.push(step);
+    }
+    let (_, near, far) = paint("aim", &h, 0.16, false);
+    assert!(near > 20, "the dot is drawn");
+    assert_eq!(far, 0, "and nothing behind it");
+}
+
+/// A held press has no bound: a pointer's horizon is where its history was cleared, never its
+/// own fade, or a press held longer than that stops being drawn while still down.
+#[test]
+fn keeps_a_parked_mark_through_a_drag_longer_than_any_fade() {
+    let mut h = moved();
+    h.push(event(0.5, "down", Some("primary")));
+    // The kinds whose press the alphabet draws: a laser and an arrowhead say it in their body.
+    for kind in ["aim", "os", "ring"] {
+        let (_, _, far) = paint(kind, &h, 30.0, true);
+        assert!(
+            far > 20,
+            "{kind} still shows the parked press at thirty seconds: {far}"
+        );
+    }
+}
