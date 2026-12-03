@@ -442,6 +442,10 @@ impl Canvas2d {
         self.ctx.set_shadow_color(css);
     }
 
+    pub fn set_shadow_color_rgba(&mut self, r: f64, g: f64, b: f64, a: f64) {
+        self.ctx.set_shadow_color(&rgba(r, g, b, a));
+    }
+
     pub fn set_global_alpha(&mut self, a: f64) {
         self.ctx.set_global_alpha(a);
     }
@@ -522,6 +526,14 @@ impl Canvas2d {
             return false;
         };
         self.ctx.set_fill_style_canvas_gradient(g);
+        true
+    }
+
+    pub fn set_stroke_gradient(&mut self, handle: u32) -> bool {
+        let Some(g) = self.gradients.get(&handle) else {
+            return false;
+        };
+        self.ctx.set_stroke_style_canvas_gradient(g);
         true
     }
 
