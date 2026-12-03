@@ -63,6 +63,7 @@ const MAX_CELLS: f64 = 20_000.0;
 pub struct MosaicScratch {
     full: Option<Canvas2d>,
     region: Option<Canvas2d>,
+    halves: Vec<Option<Canvas2d>>,
     lores: Option<Canvas2d>,
     holes: Option<Holes>,
 }
@@ -102,6 +103,8 @@ pub struct MosaicPass<'a> {
     full: Option<Canvas2d>,
     full_asked: Asked,
     region: Option<Canvas2d>,
+    /// The region halved again and again on its way down to [`Self::lores`], one per step.
+    halves: Vec<Option<Canvas2d>>,
     lores: Option<Canvas2d>,
     holes: Option<Holes>,
     /// Whether ink painted before the next mosaic or lens may lie under it, so the canvas has
@@ -120,18 +123,21 @@ struct Blocks {
     honeycomb: bool,
     amount: f64,
     bounds: [f64; 4],
+    /// Where the lattice is anchored, in device pixels.
+    origin: (f64, f64),
 }
 
 impl<'a> MosaicPass<'a> {
     pub fn new(source: MosaicSource<'a>, mut scratch: Option<&'a mut MosaicScratch>) -> Self {
-        let (full, region, lores, holes) = match scratch.as_deref_mut() {
+        let (full, region, halves, lores, holes) = match scratch.as_deref_mut() {
             Some(s) => (
                 s.full.take(),
                 s.region.take(),
+                std::mem::take(&mut s.halves),
                 s.lores.take(),
                 s.holes.take(),
             ),
-            None => (None, None, None, None),
+            None => (None, None, Vec::new(), None, None),
         };
         Self {
             source,
@@ -139,6 +145,7 @@ impl<'a> MosaicPass<'a> {
             full,
             full_asked: Asked::Not,
             region,
+            halves,
             lores,
             holes,
             ink_under: false,
@@ -248,9 +255,17 @@ impl<'a> MosaicPass<'a> {
         let step = wanted
             .max((area[2] / MAX_LORES).ceil())
             .max((area[3] / MAX_LORES).ceil());
-        let read = on_lattice(area, step);
+        // The lattice is the drawing's, anchored at its origin on whole pixels, not the
+        // canvas's: blocks fall in the same place on every canvas the drawing is painted on,
+        // and pan with it rather than slide over what they hide, sampling it afresh each step.
+        let origin = (
+            (user[0] * v[4] + user[2] * v[5] + user[4]).round(),
+            (user[1] * v[4] + user[3] * v[5] + user[5]).round(),
+        );
+        let read = on_lattice(area, step, origin);
         let under = self.under(ctx, user, read, self.ground(false));
         let blocks = Blocks {
+            origin,
             read,
             step,
             blur,
@@ -295,7 +310,7 @@ impl<'a> MosaicPass<'a> {
         target.set_image_smoothing(b.blur);
         target.draw_image(&image, 0.0, 0.0, lw, lh, read[0], read[1], read[2], read[3]);
         if b.honeycomb {
-            self.honeycomb(target, size, b.amount, b.bounds, read, b.step);
+            self.honeycomb(target, size, b, read);
         }
         let scrim = mosaic_scrim(&shape.style);
         // A wash over a punched region would hide the picture its owner puts there.
@@ -400,16 +415,9 @@ impl<'a> MosaicPass<'a> {
     }
 
     /// Tile one region with hexagons, each the colour the block pass gave its middle, anchored
-    /// at the target's origin like the blocks.
-    fn honeycomb(
-        &mut self,
-        ctx: &mut Canvas2d,
-        (cw, ch): (i32, i32),
-        amount: f64,
-        bx: [f64; 4],
-        read: Area,
-        step: f64,
-    ) {
+    /// where the blocks are.
+    fn honeycomb(&mut self, ctx: &mut Canvas2d, (cw, ch): (i32, i32), b: &Blocks, read: Area) {
+        let (amount, bx, step, (ox, oy)) = (b.amount, b.bounds, b.step, b.origin);
         let lores = self
             .lores
             .as_mut()
@@ -433,10 +441,10 @@ impl<'a> MosaicPass<'a> {
         let fill = r * 1.02;
         // Every cell's corners and colour, filled in one go.
         let (mut xy, mut rgba) = (Vec::new(), Vec::new());
-        let mut col = (min_x / dx).floor() - 1.0;
-        while col * dx <= max_x + dx {
-            let cx = col * dx;
-            let offset = (((col % 2.0) + 2.0) % 2.0) * (dy / 2.0);
+        let mut col = ((min_x - ox) / dx).floor() - 1.0;
+        while ox + col * dx <= max_x + dx {
+            let cx = ox + col * dx;
+            let offset = oy + (((col % 2.0) + 2.0) % 2.0) * (dy / 2.0);
             let mut row = ((min_y - offset) / dy).floor() - 1.0;
             while row * dy + offset <= max_y + dy {
                 let cy = row * dy + offset;
@@ -504,16 +512,54 @@ impl<'a> MosaicPass<'a> {
         true
     }
 
-    /// [`Self::region`] at `w` by `h` texels, smoothed so each averages its area.
+    /// [`Self::region`] at `w` by `h` texels, each the average of its area. A smoothed draw
+    /// down to it samples a few texels round each block's middle and weighs the rest by where
+    /// they fall, so a line thinner than a block can land between the samples and leave its
+    /// block the ground: what was under the mosaic vanishes rather than blurs. Only a 2:1 draw
+    /// averages every texel evenly, so the region is halved that way while the blocks are an
+    /// even number of texels across, and what is left, an odd number, is averaged here.
     fn reduced(&mut self, w: i32, h: i32) -> drawzee_canvas::canvas2d::Image {
+        let (w, h) = (w.max(1), h.max(1));
         let region = self.region.as_mut().expect("under built it");
-        let (rw, rh) = region.size();
-        let image = region.snapshot();
-        let mut small = sized(self.lores.take(), w.max(1), h.max(1));
+        let (mut cw, mut ch) = region.size();
+        let mut image = region.snapshot();
+        let mut level = 0;
+        // The region is whole blocks, so halving it halves every block alike.
+        while cw % (w * 2) == 0 && ch % (h * 2) == 0 {
+            let (nw, nh) = (cw / 2, ch / 2);
+            if self.halves.len() == level {
+                self.halves.push(None);
+            }
+            let mut half = sized(self.halves[level].take(), nw, nh);
+            half.set_image_smoothing(true);
+            half.draw_image(
+                &image, 0.0, 0.0, cw as f64, ch as f64, 0.0, 0.0, nw as f64, nh as f64,
+            );
+            image = half.snapshot();
+            self.halves[level] = Some(half);
+            (cw, ch) = (nw, nh);
+            level += 1;
+        }
+        if (cw, ch) != (w, h) {
+            let rest = match level {
+                0 => self.region.as_mut(),
+                _ => self.halves[level - 1].as_mut(),
+            };
+            let pixels = rest.expect("drawn above").pixels();
+            let averaged = box_average(&pixels, (cw, ch), (w, h));
+            if let Some(blocks) =
+                drawzee_canvas::canvas2d::image_from_rgba(w as u32, h as u32, &averaged, true)
+            {
+                image = blocks;
+                (cw, ch) = (w, h);
+            }
+        }
+        let mut small = sized(self.lores.take(), w, h);
         small.set_image_smoothing(true);
         small.draw_image(
-            &image, 0.0, 0.0, rw as f64, rh as f64, 0.0, 0.0, w as f64, h as f64,
+            &image, 0.0, 0.0, cw as f64, ch as f64, 0.0, 0.0, w as f64, h as f64,
         );
+        drop(image);
         let out = small.snapshot();
         self.lores = Some(small);
         out
@@ -548,19 +594,20 @@ impl Drop for MosaicPass<'_> {
         if let Some(scratch) = self.scratch.as_deref_mut() {
             scratch.full = self.full.take();
             scratch.region = self.region.take();
+            scratch.halves = std::mem::take(&mut self.halves);
             scratch.lores = self.lores.take();
             scratch.holes = self.holes.take();
         }
     }
 }
 
-/// `area` grown to whole blocks of `step` on the lattice anchored at the target's origin, so
-/// a block falls in the same place whichever mosaic reads it.
-fn on_lattice([x, y, w, h]: Area, step: f64) -> Area {
-    let x0 = (x / step).floor() * step;
-    let y0 = (y / step).floor() * step;
-    let x1 = ((x + w) / step).ceil() * step;
-    let y1 = ((y + h) / step).ceil() * step;
+/// `area` grown to whole blocks of `step` on the lattice anchored at `origin`, so a block falls
+/// in the same place whichever mosaic reads it.
+fn on_lattice([x, y, w, h]: Area, step: f64, (ox, oy): (f64, f64)) -> Area {
+    let x0 = ((x - ox) / step).floor() * step + ox;
+    let y0 = ((y - oy) / step).floor() * step + oy;
+    let x1 = ((x + w - ox) / step).ceil() * step + ox;
+    let y1 = ((y + h - oy) / step).ceil() * step + oy;
     [x0, y0, (x1 - x0).max(step), (y1 - y0).max(step)]
 }
 
@@ -569,6 +616,41 @@ fn outward([x, y, w, h]: Area, by: f64) -> Area {
     let x0 = (x - by).floor();
     let y0 = (y - by).floor();
     [x0, y0, (x + w + by).ceil() - x0, (y + h + by).ceil() - y0]
+}
+
+/// Straight-alpha BGRA `pixels` of `from` averaged into `to`, premultiplied RGBA: each texel
+/// the mean of the block of texels it covers, weighted by their alpha, so a clear texel adds
+/// no colour. A side that does not divide gives its last block what is left.
+fn box_average(pixels: &[u8], from: (i32, i32), to: (i32, i32)) -> Vec<u8> {
+    let (fw, fh) = (from.0 as usize, from.1 as usize);
+    let (tw, th) = (to.0 as usize, to.1 as usize);
+    let span = |i: usize, f: usize, t: usize| (i * f / t, ((i + 1) * f / t).max(i * f / t + 1));
+    let mut out = vec![0u8; tw * th * 4];
+    for ty in 0..th {
+        let (y0, y1) = span(ty, fh, th);
+        for tx in 0..tw {
+            let (x0, x1) = span(tx, fw, tw);
+            let mut sum = [0u64; 4];
+            for y in y0..y1.min(fh) {
+                for x in x0..x1.min(fw) {
+                    let p = &pixels[(y * fw + x) * 4..][..4];
+                    let a = u64::from(p[3]);
+                    // BGRA in, premultiplied by the texel's own alpha.
+                    sum[0] += u64::from(p[2]) * a;
+                    sum[1] += u64::from(p[1]) * a;
+                    sum[2] += u64::from(p[0]) * a;
+                    sum[3] += a;
+                }
+            }
+            let n = ((y1.min(fh) - y0) * (x1.min(fw) - x0)).max(1) as u64;
+            let o = &mut out[(ty * tw + tx) * 4..][..4];
+            for c in 0..3 {
+                o[c] = ((sum[c] + n * 255 / 2) / (n * 255)) as u8;
+            }
+            o[3] = ((sum[3] + n / 2) / n) as u8;
+        }
+    }
+    out
 }
 
 /// A fresh canvas `w` by `h`, reusing `canvas` when it is already that size: what assigning

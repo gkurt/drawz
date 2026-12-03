@@ -597,3 +597,79 @@ fn a_mosaic_over_a_ruled_ground_shows_its_colour_and_none_of_its_guides() {
         "without guides, the picture is the colour alone"
     );
 }
+
+/// A thin stroke with a mosaic over the right half of it, on a white ground, through `v`.
+fn stroke_under_a_mosaic(v: &Viewport) -> Vec<u8> {
+    let shapes: Vec<Shape> = serde_json::from_value(serde_json::json!([
+        {
+            "id": "s", "type": "stroke", "transform": [1, 0, 0, 1, 0, 0],
+            "geometry": { "points": (0..=30).map(|i| serde_json::json!({ "x": 100 + i * 12, "y": 300 + (i % 2) * 6 })).collect::<Vec<_>>() },
+            "style": { "color": "#C8102E", "size": 4 },
+            "z": "a0", "parentId": null,
+            "transformInheritance": { "translate": true, "rotate": true, "scale": true },
+            "deleted": false
+        },
+        {
+            "id": "m", "type": "mosaic", "transform": [1, 0, 0, 1, 250, 220], "geometry": { "w": 250, "h": 170 },
+            "style": { "color": "#C8102E", "size": 4, "mosaic": { "effect": "mosaic", "strength": 4 } },
+            "z": "a1", "parentId": null,
+            "transformInheritance": { "translate": true, "rotate": true, "scale": true },
+            "deleted": false
+        }
+    ]))
+    .expect("a stroke and a mosaic");
+    let ground = Ground {
+        color: Some("#ffffff".into()),
+        pattern: "none".into(),
+        spacing: 20.0,
+        sheet: None,
+    };
+    let mut ctx = Canvas2d::new(600, 600);
+    draw_scene(
+        &mut ctx,
+        v,
+        &shapes,
+        None,
+        MosaicSource::Neutral,
+        None,
+        None,
+        Some(GroundPaint {
+            ground: &ground,
+            guides: true,
+            custom: None,
+        }),
+    );
+    ctx.pixels_premul()
+}
+
+#[test]
+fn a_mosaic_over_a_stroke_is_blocks_of_the_stroke() {
+    // Every block the stroke runs through, in the middle row of blocks: much thinner than a
+    // block, the stroke is a sliver of what each averages, never nothing.
+    let px = stroke_under_a_mosaic(&[1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+    for x in (258..450).step_by(12) {
+        let green = (288..320).map(|y| at(&px, 600, x, y)[1]).min();
+        assert!(
+            green.is_some_and(|g| (200..240).contains(&g)),
+            "the block at {x} is tinted by the stroke under it, not the ground: {green:?}"
+        );
+    }
+}
+
+#[test]
+fn a_mosaic_panned_is_the_same_blocks_moved() {
+    // A page and an export start the drawing at different points of their canvases: the
+    // blocks are the drawing's, so they are the same blocks wherever it starts.
+    let still = stroke_under_a_mosaic(&[1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+    let (dx, dy) = (37, 53);
+    let moved = stroke_under_a_mosaic(&[1.0, 0.0, 0.0, 1.0, dx as f64, dy as f64]);
+    for y in (220..390).step_by(5) {
+        for x in (250..500).step_by(5) {
+            assert_eq!(
+                at(&still, 600, x, y),
+                at(&moved, 600, x + dx, y + dy),
+                "the mosaic at {x},{y}"
+            );
+        }
+    }
+}
