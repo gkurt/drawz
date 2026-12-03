@@ -16,7 +16,7 @@ export { createDrawing, type Drawing, type DrawingHooks, type MountOptions } fro
 export { memoryMedia, type ThreadMedia } from './media.ts';
 export { mapCentredOn, mapCut, mapFrame, type MapRegion, mapWindow, paintMap } from './map.ts';
 export { backdropEdges, type BackdropEdges, type EdgeSnapOptions, type EdgeSource } from './edges.ts';
-export { pickPicture, placePicture } from './pick.ts';
+export { embedPicture, pickPicture, placePicture, type EmbeddedPicture, type EmbedOptions } from './pick.ts';
 export { grabScreenPicture, offersScreenPicture, type ScreenPictureOptions } from './screen.ts';
 export {
   cameraSource,

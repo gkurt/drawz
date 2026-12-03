@@ -69,7 +69,8 @@ What only the app knows, each with a web default:
   its own. `readClipboard` reads the app's clipboard where the page gets no `paste` event (a
   webview), and the container wears `data-drawzee-drop` while something is held over it.
 - `placeImage(file, at, box)`: where a pasted, dropped or picked picture goes; absent, it is
-  embedded at `EMBEDDED_PX`. `decode(src)`: how an image shape's `src` becomes pixels; absent,
+  embedded in the op (`embedPicture` in `drawzee/dom`: at most `EMBEDDED_PX` on its longest
+  side, a JPEG kept a JPEG, named by its SHA-256). `decode(src)`: how an image shape's `src` becomes pixels; absent,
   the document fetches it.
 
 ```tsx
