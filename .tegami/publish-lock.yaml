@@ -1,10 +1,10 @@
 core:changelogs:
-  - content: "---\npackages:\n  drawzee:\n    type: minor\n---\n\n### First release\n\nThe npm package `drawzee` and the crates `drawzee-canvas`, `drawzee`, `drawzee-pointer` and `drawzee-web`, published together at one version.\n"
-    filename: 2026-12-03-first-release.md
+  - content: "---\npackages:\n  drawzee:\n    type: patch\n---\n\n### `drawzee/vite` type-checks in an app\n\nThe package ships `scripts/build.d.mts`, the types of the build script `web/vite.ts` imports, so an app's type check no longer fails on it.\n"
+    filename: 2026-12-03-build-script-types.md
     v: 0.0.0
 core:packages:
   - changelogIds:
-      - 2026-12-03-first-release.md
+      - 2026-12-03-build-script-types.md
     id: npm:drawzee
     updated: true
   - id: cargo:drawzee-web
@@ -14,11 +14,11 @@ core:packages:
   - id: cargo:drawzee-pointer
     updated: true
   - changelogIds:
-      - 2026-12-03-first-release.md
+      - 2026-12-03-build-script-types.md
     id: cargo:drawzee
     updated: true
 npm:packages:
   - id: npm:drawzee
   - id: npm:drawzee-example-home
-  - id: npm:drawzee-example-shadcn
   - id: npm:drawzee-example-basic
+  - id: npm:drawzee-example-shadcn
