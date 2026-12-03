@@ -10,18 +10,17 @@ members = ["crates/canvas", "crates/draw", "crates/pointer", "wasm"]
 # native crates'.
 default-members = ["crates/canvas", "crates/draw", "crates/pointer"]
 
+# No `version` here: each crate states its own, the one Tegami bumps (its cargo plugin bumps an
+# inherited version once per crate that inherits it).
 [workspace.package]
-version = "0.0.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/gkurt/drawzee"
 homepage = "https://github.com/gkurt/drawzee"
 
-# A member's version stands beside its path: crates.io resolves the version, a checkout the path.
+# A sibling crate is named in each member's own manifest, its version beside its path (crates.io
+# resolves the version, a checkout the path), not here: Tegami rewrites a version only there.
 [workspace.dependencies]
-drawzee-canvas = { path = "crates/canvas", version = "0.0.0" }
-drawzee = { path = "crates/draw", version = "0.0.0" }
-drawzee-pointer = { path = "crates/pointer", version = "0.0.0" }
 skia-safe = "0.153"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
