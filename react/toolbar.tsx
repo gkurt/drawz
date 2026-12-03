@@ -206,7 +206,9 @@ export function useOptionLabels(): { option: (paramKey: string, option: string) 
 }
 
 export interface ToolbarProviderProps {
-  drawing: DrawingSource;
+  /** The drawing, or a model of it the page already holds ({@link useToolbarModel}) and reads
+   *  itself: one model to a drawing. */
+  drawing: DrawingSource | ToolbarModel;
   labels?: ToolbarLabels;
   /** Picks a colour off the screen. The browser's eyedropper by default, where it has one;
    *  `null` offers none. */
@@ -258,7 +260,7 @@ export function ToolbarProvider({
   recorder,
   children,
 }: ToolbarProviderProps) {
-  const model = useToolbarModel(drawing);
+  const model = useMemo(() => (drawing instanceof ToolbarModel ? drawing : new ToolbarModel(drawing)), [drawing]);
   const chrome = useMemo<Chrome>(
     () => ({
       model,

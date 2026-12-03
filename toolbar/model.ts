@@ -9,8 +9,10 @@ import {
   type ParamState,
   type ParamValue,
   type SelectionAction,
+  type SelectionStyle,
   SIZE_MAX,
   SIZE_MIN,
+  type Style,
   type ToolId,
   withOpacity,
 } from '#src/index.ts';
@@ -52,6 +54,14 @@ export interface ToolbarState {
   params: readonly ParamState[];
   /** What the drawing is made on. */
   ground: Ground;
+  /** The next mark's whole style, every role's colour and every tool's own fields, for a
+   *  palette that shows more than {@link color} and {@link size}. */
+  style: Style;
+  /** The selection's style, each field with whether the selection disagrees on it; `null`
+   *  with nothing selected. */
+  selection: SelectionStyle | null;
+  /** The number the Counter tool stamps next. */
+  nextCounter: number;
 }
 
 /** Whether two answers say the same: the state is rebuilt per change but kept when equal. */
@@ -90,6 +100,9 @@ function read(c: Controller): ToolbarState {
     actions: c.selectionActions(),
     params: c.selectionParams(),
     ground: c.ground(),
+    style,
+    selection: sel,
+    nextCounter: c.nextCounterN(),
   };
 }
 

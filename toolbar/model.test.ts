@@ -84,6 +84,22 @@ describe('ToolbarModel', () => {
     assert.deepEqual(model.state.swatches, BACKGROUNDS);
   });
 
+  it("carries the whole brush, the selection's style and the next counter for a palette of its own", () => {
+    const src = source();
+    const model = new ToolbarModel(src);
+    model.subscribe(() => {});
+    src.controller.setStyle({ background: '#102030' });
+    model.refresh();
+    assert.equal(model.state.style.background, '#102030', 'a role the colour control is not showing');
+    assert.equal(model.state.selection, null);
+    assert.equal(model.state.nextCounter, 1);
+    drawRect(src.controller);
+    src.controller.setTool('select');
+    src.controller.selectAll();
+    src.changed();
+    assert.equal(model.state.selection?.size.mixed, false);
+  });
+
   it('holds the size to its range', () => {
     const model = new ToolbarModel(source());
     model.setSize(10_000);
