@@ -48,7 +48,7 @@ import {
   setSelection,
 } from './select.ts';
 import { emitSpanPreview, spanPut, updateSpanDrag, writesStyle } from './span.ts';
-import { type ControllerState, noteHistory, pointerStyleOf } from './state.ts';
+import { type ControllerState, pointerStyleOf } from './state.ts';
 import { heldPressure, heldTail, jitterTolerance, landText, LIFT_MS, readRun, snap, SNAP_HOLD_MS, snapShape } from './stroke.ts';
 import { markedOut } from './threads.ts';
 import { beginMove, emitTransformPreview, updateXform } from './transform.ts';
@@ -190,9 +190,6 @@ function downFrom(
     cycleRulerUnit(ctl, taggedRuler);
     return;
   }
-  ctl.redoStack = [];
-  // A press that commits nothing (a tap that only selects) would leave Redo offered.
-  noteHistory(ctl);
   // Crop mode takes every press on the picture, whatever is in hand; one off it ends the mode
   // and goes on to do what it would have done.
   if (ctl.cropId !== null && cropDown(ctl, pt)) return;

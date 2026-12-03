@@ -2991,7 +2991,7 @@ describe('the toolbar hears every change to Undo and Redo', () => {
     assert.deepEqual(bar, { undo: false, redo: true });
   });
 
-  it('withdraws Redo on a press that commits nothing', () => {
+  it('keeps Redo through a press that commits nothing', () => {
     const { c, bar } = withToolbar();
     drawStroke(c);
     drawStroke(c);
@@ -2999,8 +2999,25 @@ describe('the toolbar hears every change to Undo and Redo', () => {
     assert.equal(bar.redo, true);
     c.setTool('select');
     c.pointerDown({ x: 500, y: 500 });
-    assert.equal(bar.redo, false);
     c.pointerUp({ x: 500, y: 500 });
+    assert.equal(bar.redo, true, 'a tap that only selects leaves the undone stroke to redo');
+    c.redo();
+    assert.equal(c.scene.shapes().length, 2, 'and Redo still brings it back');
+  });
+
+  it('withdraws Redo once a press commits', () => {
+    const { c, bar } = withToolbar();
+    const id = c.addImage('data:x', 100, 100, 500, 500);
+    drawStroke(c);
+    c.undo();
+    assert.equal(bar.redo, true);
+    c.setTool('select');
+    c.select(id);
+    c.pointerDown({ x: 480, y: 480 });
+    c.pointerMove({ x: 530, y: 450 });
+    assert.equal(bar.redo, true, 'not while the move is still in hand');
+    c.pointerUp({ x: 530, y: 450 });
+    assert.equal(bar.redo, false, 'the move is an action of its own');
   });
 });
 

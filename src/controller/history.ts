@@ -83,10 +83,12 @@ function patchPut(patch: FieldPatch, stamp: Stamp, fields: Record<string, unknow
 
 /** Push one undoable action, tagging each patch with what it wrote. Called after the ops
  *  are committed, so the scene already holds the stamps — and the commit's notice has gone
- *  out before Undo was possible. */
+ *  out before Undo was possible. A new action is what takes Redo away: never a press, which
+ *  may only select or look. */
 export function record(ctl: ControllerState, patches: UndoEntry): void {
   for (const patch of patches) tag(ctl, patch, patch.next);
   ctl.undoStack.push(patches);
+  ctl.redoStack = [];
   noteHistory(ctl);
 }
 
