@@ -6,6 +6,7 @@ pub mod color;
 pub mod cuts;
 pub mod erased;
 pub mod frames;
+pub mod gradient;
 pub mod matrix;
 pub mod palette;
 pub mod scene;

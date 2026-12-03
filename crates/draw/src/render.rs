@@ -15,6 +15,7 @@ pub mod measure;
 pub mod mosaic;
 #[cfg(test)]
 mod parity;
+pub mod ramp;
 pub mod renderer;
 pub mod ruler;
 pub mod viewport;
