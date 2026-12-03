@@ -133,6 +133,37 @@ export const HISTORY_ICONS: Record<HistoryAction, LucideIcon> = {
   clear: BrushCleaning,
 };
 
+/** The Counter tool's face: the number it stamps next, ringed like the badge it places. Past
+ *  99 a plus, since three digits never read in the ring at this size. */
+export function CounterIcon({ n, className }: { n: number; className?: string }) {
+  const shown = Number.isInteger(n) && n >= 0 && n <= 99 ? String(n) : '+';
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
+      <circle cx="12" cy="12" r="10" />
+      <text
+        x="12"
+        y="12"
+        dy="0.35em"
+        textAnchor="middle"
+        fill="currentColor"
+        stroke="none"
+        fontSize={shown.length > 1 ? 10 : 12}
+        fontWeight={700}
+        fontFamily="ui-sans-serif, system-ui, sans-serif"
+      >
+        {shown}
+      </text>
+    </svg>
+  );
+}
+
+/** A tool's face: its icon, or for the Counter the number it stamps next. */
+export function ToolIcon({ tool, next, className }: { tool: ToolId; next: number; className?: string }) {
+  if (tool === 'counter') return <CounterIcon n={next} className={className} />;
+  const Icon = TOOL_ICONS[tool];
+  return <Icon className={className} />;
+}
+
 /** Lines getting heavier: what a line's options are about. A single segment is already the
  *  line tool's. */
 export function WeightGlyph({ className }: { className?: string }) {

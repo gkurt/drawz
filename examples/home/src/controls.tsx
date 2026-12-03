@@ -7,7 +7,7 @@ import { ToolbarProvider } from 'drawzee/react/toolbar';
 import type { LucideIcon } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
 import { DrawzeeSelectionBar } from '@/components/drawzee/drawzee-selection-bar';
-import { barClass, buttonClass, Hint, StyleBar, ToolBar, type ToolGroups } from '@/components/drawzee/drawzee-toolbar';
+import { barClass, buttonClass, Hint, StyleBar, ToolBar, type ToolLayout } from '@/components/drawzee/drawzee-toolbar';
 import { cn } from '@/lib/utils';
 import { claimKeys, keysOf, sourceOf, useValue } from './shared.ts';
 
@@ -28,7 +28,7 @@ const INSET = { top: 56, bottom: 56 };
 
 interface BoardProps extends Omit<MountOptions, 'keys'> {
   drawing: Drawing;
-  tools: ToolGroups;
+  tools: ToolLayout;
   /** The colour, size and history bar. */
   styled?: boolean;
   /** A bar of the page's own buttons, beside the style bar. */

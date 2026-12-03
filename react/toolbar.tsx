@@ -246,13 +246,24 @@ export function useToolbar(): ToolbarModel {
   return useChrome().model;
 }
 
+/** The words for any tool or history button: for a part naming several at once, as a stack
+ *  of tools does. */
+export function useItemLabels(): (item: ToolId | HistoryAction) => { label: string; shortcut: string } {
+  const { labels } = useAbilities();
+  return useCallback(
+    (item: ToolId | HistoryAction) => {
+      const history = item === 'undo' || item === 'redo' || item === 'clear';
+      const label = history ? (labels.history?.[item] ?? HISTORY_LABELS[item]) : (labels.tools?.[item] ?? TOOL_LABELS[item]);
+      const shortcut = labels.shortcut ? labels.shortcut(item) : shortcutOf(actionOf(item));
+      return { label, shortcut };
+    },
+    [labels],
+  );
+}
+
 /** The words for a tool or a history button: its name and its shortcut. */
 export function useItemLabel(item: ToolId | HistoryAction): { label: string; shortcut: string } {
-  const { labels } = useAbilities();
-  const history = item === 'undo' || item === 'redo' || item === 'clear';
-  const label = history ? (labels.history?.[item] ?? HISTORY_LABELS[item]) : (labels.tools?.[item] ?? TOOL_LABELS[item]);
-  const shortcut = labels.shortcut ? labels.shortcut(item) : shortcutOf(actionOf(item));
-  return { label, shortcut };
+  return useItemLabels()(item);
 }
 
 export function useActionLabel(action: SelectionAction): string {
@@ -705,19 +716,106 @@ export interface ToolButtonProps extends ButtonProps {
   tool: ToolId;
 }
 
+/**
+ * What a tool bar shows and does: the tool in hand, the number the Counter stamps next, the
+ * history, and how to change them. A {@link ToolbarProvider}'s model by default; an app that
+ * holds them itself hands them to the bar's root as `held`.
+ */
+export interface ToolSource {
+  tool: ToolId;
+  /** The pointer shown in place of a tool, or `null`: no tool is in hand while one is. */
+  pointer: string | null;
+  nextCounter: number;
+  canUndo: boolean;
+  canRedo: boolean;
+  empty: boolean;
+  setTool(tool: ToolId): void;
+  history(action: HistoryAction): void;
+}
+
+const ToolsContext = createContext<ToolSource | null>(null);
+
+/** The provider's model as a {@link ToolSource}, or nothing with no provider round. */
+function useModelTools(): ToolSource | null {
+  const model = use(ChromeContext)?.model ?? null;
+  const state = useSyncExternalStore(
+    useCallback((listener: () => void) => (model ? model.subscribe(listener) : () => {}), [model]),
+    () => model?.state ?? null,
+    () => model?.state ?? null,
+  );
+  return useMemo(
+    () =>
+      model && state
+        ? {
+            tool: state.tool,
+            pointer: state.pointer,
+            nextCounter: state.nextCounter,
+            canUndo: state.canUndo,
+            canRedo: state.canRedo,
+            empty: state.empty,
+            setTool: (tool: ToolId) => model.setTool(tool),
+            history: (action: HistoryAction) => model[action](),
+          }
+        : null,
+    [model, state],
+  );
+}
+
+/** What the tool bar round this part shows and does: the tools its root was given as `held`,
+ *  or the provider's model. */
+export function useToolSource(): ToolSource {
+  const held = use(ToolsContext);
+  const own = useModelTools();
+  const source = held ?? own;
+  if (!source) throw new Error('drawzee/react/toolbar: render this inside a <ToolbarProvider> or a toolbar given `held`.');
+  return source;
+}
+
+/**
+ * Several tools behind one key: the one it wears (the tool in hand if it is one of them, else
+ * the last of them in hand, else the first), whether one of them is in hand, and picking one.
+ */
+export function useToolStack(tools: readonly ToolId[]): { worn: ToolId; inHand: boolean; pick: (tool: ToolId) => void } {
+  const source = useToolSource();
+  const inHand = source.pointer === null && tools.includes(source.tool);
+  const [last, setLast] = useState<ToolId | null>(null);
+  // Remembered as it is seen in hand, however it got there: a shortcut picks a member too.
+  if (inHand && last !== source.tool) setLast(source.tool);
+  const worn = inHand ? source.tool : last !== null && tools.includes(last) ? last : (tools[0] ?? source.tool);
+  const pick = useCallback(
+    (tool: ToolId) => {
+      setLast(tool);
+      source.setTool(tool);
+    },
+    [source],
+  );
+  return { worn, inHand, pick };
+}
+
+export interface ToolbarRootProps extends ComponentProps<typeof Toolbar.Root> {
+  /** Tools the app holds itself, in place of the provider's model: the bar drawn in a window
+   *  other than the drawing's, from what that window was told. */
+  held?: ToolSource;
+}
+
+/** Base UI's toolbar, fed the app's own tools when it is given them. */
+function ToolbarRoot({ held, ...props }: ToolbarRootProps) {
+  const root = <Toolbar.Root {...props} />;
+  return held ? <ToolsContext value={held}>{root}</ToolsContext> : root;
+}
+
 /** A tool, pressed while it is in hand. Its children are the face, its name absent. */
 function ToolButton({ tool, children, ...props }: ToolButtonProps) {
-  const { model } = useChrome();
-  const state = useToolbarState();
+  const source = useToolSource();
   const { label, shortcut } = useItemLabel(tool);
-  const pressed = state.tool === tool && state.pointer === null;
+  const pressed = source.tool === tool && source.pointer === null;
   return (
     <Toolbar.Button
       aria-label={label}
       data-tool={tool}
       data-shortcut={shortcut || undefined}
       {...props}
-      render={<Toggle pressed={pressed} onPressedChange={() => model.setTool(tool)} />}
+      render={<Toggle pressed={pressed} onPressedChange={() => source.setTool(tool)} />}
     >
       {children ?? label}
     </Toolbar.Button>
@@ -730,17 +828,16 @@ export interface HistoryButtonProps extends ButtonProps {
 
 /** Undo, redo or clear, disabled while there is nothing for it to do. */
 function HistoryButton({ action, children, ...props }: HistoryButtonProps) {
-  const { model } = useChrome();
-  const state = useToolbarState();
+  const source = useToolSource();
   const { label, shortcut } = useItemLabel(action);
-  const idle = action === 'undo' ? !state.canUndo : action === 'redo' ? !state.canRedo : state.empty;
+  const idle = action === 'undo' ? !source.canUndo : action === 'redo' ? !source.canRedo : source.empty;
   return (
     <Toolbar.Button
       aria-label={label}
       data-action={action}
       data-shortcut={shortcut || undefined}
       disabled={idle}
-      onClick={() => model[action]()}
+      onClick={() => source.history(action)}
       {...props}
     >
       {children ?? label}
@@ -817,7 +914,7 @@ export const Size = {
 
 /** The tools, history and palette, as parts of Base UI's toolbar. */
 export const DrawingToolbar = {
-  Root: Toolbar.Root,
+  Root: ToolbarRoot,
   Group: Toolbar.Group,
   Separator: Toolbar.Separator,
   Button: Toolbar.Button,
@@ -905,6 +1002,7 @@ function useModelSelection(): SelectionSource | null {
   const model = use(ChromeContext)?.model ?? null;
   const state = useSyncExternalStore(
     useCallback((listener: () => void) => (model ? model.subscribe(listener) : () => {}), [model]),
+    () => model?.state ?? null,
     () => model?.state ?? null,
   );
   return useMemo(

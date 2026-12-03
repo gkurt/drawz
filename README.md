@@ -158,6 +158,15 @@ Three layers, each usable without the next:
   `TextRow`, `SelectRow` (a menu, optionally searched), `SegmentRow`, `ChoiceRow` and
   `SegmentedControl`; `drawzee-toolbar` exports the `popupClass` and `menuItemClass` every
   popover and menu shares.
+  `ToolBar` lays out `tools`, groups of entries with a separator between each two: a tool, an
+  array of tools stacked behind one key (it wears the one last in hand; a hold, a right-click
+  or the wheel reaches the rest), `'undo'`, `'redo'` or `'clear'`, or an element of the app's
+  own. `DEFAULT_TOOLS` offers every tool, stacked by kind. Composed `children` take the
+  layout's place: `ToolGroup`, `ToolKey`, `ToolStack`, `HistoryKey`, `ToolSeparator`,
+  `ToolGroups` (a layout inside a composed bar), and `StackKey` for a stack of the app's own;
+  `useToolBarKeys` gives a key of the app's own the bar's look and side, and `ToolBarKeys` sets
+  them for keys in a strip of the app's own. A bar fed by the app
+  rather than a drawing takes `held` tools (`ToolSource`).
 
 ```tsx
 import { ToolbarProvider } from 'drawzee/react/toolbar';
@@ -172,6 +181,20 @@ import { StyleBar, ToolBar } from '@/components/drawzee/drawzee-toolbar';
     <DrawzeeSelectionBar surface={surface} inset={{ top: 64, bottom: 64 }} />
   </div>
 </ToolbarProvider>;
+
+// A shorter bar: groups, and a stack of shapes behind one key.
+<ToolBar tools={[['select'], ['pen', ['rect', 'ellipse', 'arrow'], 'text'], ['undo', 'redo']]} />;
+
+// The same, composed, with a key of the app's own.
+<ToolBar>
+  <ToolGroup>
+    <ToolKey tool="select" />
+    <ToolStack tools={['rect', 'ellipse', 'arrow']} />
+    <ShareKey />
+  </ToolGroup>
+  <ToolSeparator />
+  <ToolGroups layout={[['undo', 'redo']]} />
+</ToolBar>;
 ```
 
 ## A blank canvas

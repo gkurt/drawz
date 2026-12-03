@@ -17,7 +17,10 @@
  * The popover is portalled and fixed against the trigger, so nothing that clips or transforms
  * the trigger cuts it; or, with `portal` off, laid beside the trigger inside its wrapper. The
  * trigger and the wrapper say `data-open`, the popover `data-side`, by which a page lays it
- * out: its contents run across a popover beside the trigger and down one above or below.
+ * out: its contents run across a popover beside the trigger and down one above or below. The
+ * wrapper also says `data-hold-popover`, so a page finds every open one with
+ * `[data-hold-popover][data-open]`, portalled popover or not: a panel that tucks itself away
+ * stays out while one is open.
  */
 import {
   type MouseEvent as ReactMouseEvent,
@@ -740,7 +743,12 @@ export function HoldPopover<T>({
   if (box && portal) shown = typeof document === 'undefined' ? null : createPortal(box, document.body);
 
   return (
-    <div className={wrapperClassName} data-open={open || undefined} style={{ position: 'relative', userSelect: 'none' }}>
+    <div
+      className={wrapperClassName}
+      data-hold-popover=""
+      data-open={open || undefined}
+      style={{ position: 'relative', userSelect: 'none' }}
+    >
       {shown}
       {renderTrigger ? renderTrigger(trigger, open) : trigger}
     </div>
