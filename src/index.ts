@@ -185,6 +185,16 @@ export { EMBEDDED_PX, PLACED_IMAGE_LOGICAL, PREVIEW_PX, placedImageSize } from '
 export { erases, isDragShape, isToolId, type ToolId } from './tools/tools.ts';
 export type { OrderMove } from './controller/order.ts';
 export {
+  type BrushChange,
+  type BrushControls,
+  brushControls,
+  colorChange,
+  type ColorRole,
+  type SelectionStylePatch,
+  sizeChange,
+  type SizeMeaning,
+} from './controller/brush.ts';
+export {
   Controller,
   fontSizeFor,
   instrumentFor,

@@ -65,7 +65,7 @@ export {
   sameLadder,
   SWIPE_STEP_PX,
 } from './ladder.ts';
-export { type ColorRole, type DrawingSource, showsColor, ToolbarModel, type ToolbarState } from './model.ts';
+export { type DrawingSource, showsColor, ToolbarModel, type ToolbarState } from './model.ts';
 export {
   type ActionLayout,
   layoutActions,

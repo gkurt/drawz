@@ -1,17 +1,18 @@
 import {
   alphaOf,
-  backgroundOf,
+  brushControls,
+  colorChange,
+  type ColorRole,
   type Controller,
   type Ground,
   type GroundFields,
-  highlightOf,
   opaqueOf,
   type ParamState,
   type ParamValue,
   type SelectionAction,
   type SelectionStyle,
-  SIZE_MAX,
-  SIZE_MIN,
+  sizeChange,
+  type SizeMeaning,
   type Style,
   type ToolId,
   withOpacity,
@@ -24,10 +25,6 @@ export interface DrawingSource {
   subscribe(listener: () => void): () => void;
 }
 
-/** Which of the style's colours the colour control edits: a mark's ink, a marker's, or the
- *  scrim a mosaic is washed in. */
-export type ColorRole = 'color' | 'highlight' | 'background';
-
 /** Everything a toolbar shows, read once per change. The same object until something in it
  *  changes, so a reader can compare by identity. */
 export interface ToolbarState {
@@ -37,12 +34,18 @@ export interface ToolbarState {
   /** Whether something is selected: the style controls then show and change it. */
   held: boolean;
   colorRole: ColorRole;
+  /** Opacity included: a marker's, or a mosaic's scrim. */
   color: string;
   /** The selection disagrees about its colour; `color` is one of them. */
   colorMixed: boolean;
   /** The colours the palette offers for {@link colorRole}. */
   swatches: readonly string[];
+  /** What the size control stands for: a mosaic's strength while one is in hand or all
+   *  that is held, and {@link size} and {@link sizeRange} on its scale. */
+  sizeMeaning: SizeMeaning;
   size: number;
+  /** The number to print beside the size: a glyph's size where it sizes text. */
+  sizeShown: number;
   sizeMixed: boolean;
   sizeRange: { min: number; max: number };
   canUndo: boolean;
@@ -72,28 +75,20 @@ function same(a: ToolbarState, b: ToolbarState): boolean {
 function read(c: Controller): ToolbarState {
   const style = c.getStyle();
   const sel = c.selectionStyle();
-  const tool = c.getTool();
-  let colorRole: ColorRole = 'color';
-  if (sel) colorRole = sel.mosaicOnly ? 'background' : 'color';
-  else if (tool === 'highlighter') colorRole = 'highlight';
-  else if (tool === 'mosaic') colorRole = 'background';
-  let color: string;
-  if (sel) color = colorRole === 'background' ? sel.background.value : sel.color.value;
-  else if (colorRole === 'highlight') color = highlightOf(style);
-  else if (colorRole === 'background') color = backgroundOf(style);
-  else color = style.color;
-  const field = sel ? (colorRole === 'background' ? sel.background : sel.color) : null;
+  const brush = brushControls(c.getTool(), style, sel);
   return {
-    tool,
+    tool: c.getTool(),
     pointer: c.getPointer(),
-    held: sel !== null,
-    colorRole,
-    color,
-    colorMixed: field?.mixed ?? false,
-    swatches: colorRole === 'background' ? c.palette().backgrounds : c.palette().colors,
-    size: sel ? sel.size.value : style.size,
-    sizeMixed: sel?.size.mixed ?? false,
-    sizeRange: { min: SIZE_MIN, max: SIZE_MAX },
+    held: brush.held,
+    colorRole: brush.colorRole,
+    color: brush.color,
+    colorMixed: brush.colorMixed,
+    swatches: brush.colorRole === 'background' ? c.palette().backgrounds : c.palette().colors,
+    sizeMeaning: brush.sizeMeaning,
+    size: brush.size,
+    sizeShown: brush.sizeShown,
+    sizeMixed: brush.sizeMixed,
+    sizeRange: brush.sizeRange,
     canUndo: c.canUndo(),
     canRedo: c.canRedo(),
     empty: c.isEmpty(),
@@ -187,24 +182,21 @@ export class ToolbarModel {
   }
 
   /** Set the colour the colour control shows: the selection's, or the next mark's in the
-   *  role the tool in hand inks with. A marker keeps its own opacity. */
+   *  role the tool in hand inks with. A marker and a mosaic's wash keep their own opacity,
+   *  since a swatch has none. */
   setColor(color: string): void {
-    const { held, colorRole } = this.current;
-    if (held) {
-      this.controller.styleSelection(colorRole === 'background' ? { background: color } : { color });
-    } else if (colorRole === 'highlight') {
-      const alpha = alphaOf(highlightOf(this.controller.getStyle()));
-      this.controller.setStyle({ highlight: withOpacity(color, alpha) });
-    } else {
-      this.controller.setStyle({ [colorRole]: color });
-    }
+    const c = this.controller;
+    const brush = c.brush();
+    const keepsOpacity = brush.colorRole !== 'color';
+    const picked = keepsOpacity ? withOpacity(opaqueOf(color), alphaOf(brush.color)) : color;
+    c.applyBrushChange(colorChange(brush, c.getStyle(), picked));
     this.refresh();
   }
 
+  /** Set the size control, on whatever it stands for ({@link ToolbarState.sizeMeaning}). */
   setSize(size: number): void {
-    const clamped = Math.min(SIZE_MAX, Math.max(SIZE_MIN, size));
-    if (this.current.held) this.controller.styleSelection({ size: clamped });
-    else this.controller.setStyle({ size: clamped });
+    const c = this.controller;
+    c.applyBrushChange(sizeChange(c.brush(), c.getStyle(), size));
     this.refresh();
   }
 

@@ -27,7 +27,7 @@ import {
  * shapes commit on release only. Remote ops/frames come back via `applyRemote*`.
  */
 import { aimBandAt, clearBandAim } from './controller/band.ts';
-import { stepSize } from './controller/brush.ts';
+import { applyBrushChange, type BrushChange, type BrushControls, brushOf, type SelectionStylePatch, stepSize } from './controller/brush.ts';
 import {
   canPaste,
   canPasteStyle,
@@ -115,7 +115,7 @@ import type { Ground, GroundFields } from './model/ground.ts';
 import type { Palette } from './model/palette.ts';
 import type { ParamState, ParamValue } from './model/params.ts';
 import type { FrameLink, Scene } from './model/scene.ts';
-import { type ImageBlob, type MosaicStyle, NOTE_PIN_PX, type Point, type Shape, type Style } from './model/shapes.ts';
+import { type ImageBlob, NOTE_PIN_PX, type Point, type Shape, type Style } from './model/shapes.ts';
 import type { SnapTargets } from './model/snap.ts';
 import type { Author, MessagePart, Thread, ThreadPlace } from './model/threads.ts';
 import { bounds } from './render/geometry.ts';
@@ -521,6 +521,18 @@ export class Controller {
     return stepSize(this.ctl, delta);
   }
 
+  /** What the palette's colour and size controls show for the tool in hand and the
+   *  selection: see `brushControls`. */
+  brush(): BrushControls {
+    return brushOf(this.ctl);
+  }
+
+  /** Make what `colorChange` or `sizeChange` answered: the selection restyled as one undo,
+   *  or the next mark's style. */
+  applyBrushChange(change: BrushChange): void {
+    applyBrushChange(this.ctl, change);
+  }
+
   /** Whether the Select tool has hold of something Escape should back out of: a reshaping
    *  gesture. A surface that never takes keyboard focus asks this of an Escape the app
    *  hears globally. */
@@ -553,7 +565,7 @@ export class Controller {
   /** Restyle the selection as one undoable action, the palette inspector's edit path. A
    *  text node's `fontSize` tracks the size; mosaic options reach mosaics only. Leaves the
    *  global palette untouched. */
-  styleSelection(patch: { color?: string; background?: string; size?: number; mosaic?: Partial<MosaicStyle> }): void {
+  styleSelection(patch: SelectionStylePatch): void {
     styleSelection(this.ctl, patch);
   }
 
