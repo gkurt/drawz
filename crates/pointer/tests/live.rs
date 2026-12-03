@@ -21,6 +21,7 @@ fn event(at: f64, kind: &str, button: Option<&str>) -> Event {
         dy: None,
         mods: Vec::new(),
         client: false,
+        pressure: None,
     }
 }
 

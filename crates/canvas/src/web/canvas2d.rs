@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{
-    CanvasGradient, CanvasWindingRule, HtmlCanvasElement, HtmlImageElement, ImageBitmap,
+    CanvasGradient, CanvasWindingRule, HtmlCanvasElement, HtmlImageElement, ImageBitmap, ImageData,
     OffscreenCanvas, OffscreenCanvasRenderingContext2d as Context,
 };
 
@@ -84,6 +84,42 @@ pub fn same_image(a: &Image, b: &Image) -> bool {
 /// decodes a picture and hands it over as an [`Image::Bitmap`].
 pub fn decode_image(_bytes: &[u8]) -> Option<Image> {
     None
+}
+
+/// Pixels already decoded, RGBA row by row, as a picture: held on a canvas of their own,
+/// which `drawImage` draws from at once. `premultiplied` pixels are made straight first, since
+/// `putImageData` takes straight alpha.
+pub fn image_from_rgba(width: u32, height: u32, rgba: &[u8], premultiplied: bool) -> Option<Image> {
+    let len = (width as usize) * (height as usize) * 4;
+    if width == 0 || height == 0 || rgba.len() < len {
+        return None;
+    }
+    let mut straight = rgba[..len].to_vec();
+    if premultiplied {
+        for p in straight.chunks_exact_mut(4) {
+            let a = p[3];
+            if a != 0 && a != 255 {
+                for c in &mut p[..3] {
+                    *c = ((u32::from(*c) * 255 + u32::from(a) / 2) / u32::from(a)).min(255) as u8;
+                }
+            }
+        }
+    }
+    let data = ImageData::new_with_u8_clamped_array_and_sh(
+        wasm_bindgen::Clamped(&straight),
+        width,
+        height,
+    )
+    .ok()?;
+    let canvas = OffscreenCanvas::new(width, height).ok()?;
+    let ctx = canvas
+        .get_context("2d")
+        .ok()
+        .flatten()?
+        .dyn_into::<Context>()
+        .ok()?;
+    ctx.put_image_data(&data, 0.0, 0.0).ok()?;
+    Some(Image::Canvas(Arc::new(Mutex::new(canvas))))
 }
 
 /// A face handed over as bytes. A page registers its faces with `@font-face` before it draws,

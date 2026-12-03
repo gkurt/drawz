@@ -14,6 +14,9 @@ pub struct Event {
     pub mods: Vec<String>,
     /// Done by a peer rather than the user; its marks are dashed.
     pub client: bool,
+    /// Stylus pressure, 0 to 1, where the device reports it. `None` is no notion of it, not
+    /// zero.
+    pub pressure: Option<f64>,
 }
 
 #[derive(Clone, Debug)]

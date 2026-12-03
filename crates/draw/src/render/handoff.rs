@@ -207,6 +207,8 @@ pub struct PointerEvent {
     pub mods: Vec<String>,
     #[serde(default)]
     pub by: Option<String>,
+    #[serde(default)]
+    pub pressure: Option<f64>,
 }
 
 impl From<PointerEvent> for Event {
@@ -222,6 +224,7 @@ impl From<PointerEvent> for Event {
             dy: e.dy,
             mods: e.mods,
             client: e.by.as_deref() == Some("client"),
+            pressure: e.pressure,
         }
     }
 }
