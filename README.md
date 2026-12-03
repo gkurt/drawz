@@ -98,7 +98,8 @@ What only the app knows, each with a web default:
   webview), and the container wears `data-drawzee-drop` while something is held over it.
 - `placeImage(file, at, box)`: where a pasted, dropped or picked picture goes; absent, it is
   embedded in the op (`embedPicture` in `drawzee/dom`: at most `EMBEDDED_PX` on its longest
-  side, a JPEG kept a JPEG, named by its SHA-256). `decode(src)`: how an image shape's `src` becomes pixels; absent,
+  side, a JPEG kept a JPEG, named by its SHA-256; with `keep`, an app that stores the whole file
+  itself puts only a preview in the op, named as it kept it). `decode(src)`: how an image shape's `src` becomes pixels; absent,
   the document fetches it.
 
 ```tsx
@@ -123,7 +124,8 @@ Three layers, each usable without the next:
 - `drawzee/react/toolbar`: the model as Base UI parts with no look of their own:
   `DrawingToolbar` (`Tool`, `History`, `Swatches`, `Swatch`), `Size`, `SelectionBar`
   (fixed beside the selection, in a portal), `Param` and `HoldPopover` (a button whose
-  popover is picked from by a tap, a hold-and-slide or the wheel). Each forwards Base UI's props and says its state
+  popover is picked from by a tap, a hold-and-slide or the wheel; `pickColorInZone` and
+  `scrollPick` read a colour picker laid out in its zones). Each forwards Base UI's props and says its state
   in data attributes (`data-pressed`, `data-mixed`, `data-side`). `ToolbarProvider` takes
   the app's words (`labels`, `labels.words` for the chrome's own) and what only the app can
   do, each with a web default: `sampleColor` (the browser's eyedropper), `keptColors` (the
@@ -223,7 +225,8 @@ module):
 `pointerStyles({ marks })` draws the gestures round them: a ripple for a press (left for the
 primary button, right for the secondary), a caret for the wheel, a halo for a held modifier.
 Off by default, as a pen on a drawing wants; on, or per kind, for a presenter. A pointer sent
-no colour wears the look's `dot`.
+no colour wears the look's `dot`. `builtinPointerAtRest(kind)` is one's resting box and the
+room its marks keep, for placing it like a sprite.
 
 ```ts
 const styles = pointerStyles({ marks: (kind) => kind === 'laser' });
@@ -290,7 +293,8 @@ surface; the page's own width puts the lines exactly, at about twice the cost.
 `surface.pictureEdges()` is what was found, for an app offering the areas those lines close:
 `findRegions(field)` ranks them, and `offerAreas`/`freshAreas` merge them with areas the app
 knows some exact way. `analyze` takes any luma plane, `sampleLuma` reads one off anything a
-canvas draws, and `fieldLines` turns the edges into lines in any space.
+canvas draws, and `fieldLines` turns the edges into lines in any space; `areaTargets(field,
+areas)` adds the areas' own edges, for a crop dragged over the picture.
 
 ## Where a picture comes from
 
@@ -302,7 +306,8 @@ to it; with several, the page's chooser asks which. The sources:
 - `cameraSource()`: a photo from the camera, offered on a touch device.
 - `screenSource()`: a screen, window or tab, chosen in the browser's sharing dialog, where it
   has one; one frame is kept and the share stops. `thisTab`, `prefer`, `type` and `quality`
-  tune it; `grabScreenPicture` is the same without a surface.
+  tune it; `grabScreenPicture` is the same without a surface, `failed` telling it a capture
+  that went wrong from one the user turned down.
 - Any of the app's own: `{ kind, label?, offered?(), pick() }`, such as a desktop app's area
   picker. `pick` runs inside the press that chose it, which a dialog needs.
 

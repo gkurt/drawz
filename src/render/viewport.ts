@@ -31,14 +31,24 @@ export function viewportForRect(rect: { left: number; top: number; width: number
 
 /**
  * The logical→view viewport for one source in one view. `left`/`top`/`viewWidth` place the
- * source's content in the view's pixels; `contentWidth` (logical points) is required for window sources and ignored for displays.
+ * source's content in the view's pixels; `contentWidth` (logical points) is required for window
+ * sources and ignored for displays. `logicalWidth` is the width the drawing was made across,
+ * for one that declared its own ({@link LOGICAL_WIDTH} otherwise).
  */
-export function viewportForSource(o: { kind: SourceKind; left: number; top: number; viewWidth: number; contentWidth?: number }): Viewport {
+export function viewportForSource(o: {
+  kind: SourceKind;
+  left: number;
+  top: number;
+  viewWidth: number;
+  contentWidth?: number;
+  logicalWidth?: number;
+}): Viewport {
+  const width = o.logicalWidth !== undefined && o.logicalWidth > 0 ? o.logicalWidth : LOGICAL_WIDTH;
   if (o.kind === 'window') {
     const ref = o.contentWidth !== undefined && o.contentWidth > 0 ? o.contentWidth : o.viewWidth;
-    return scaleTranslate((WINDOW_CANVAS_WIDTH / LOGICAL_WIDTH) * (o.viewWidth / ref), o.left, o.top);
+    return scaleTranslate((WINDOW_CANVAS_WIDTH / width) * (o.viewWidth / ref), o.left, o.top);
   }
-  return viewportForRect({ left: o.left, top: o.top, width: o.viewWidth });
+  return scaleTranslate(o.viewWidth / width, o.left, o.top);
 }
 
 /** Map a logical point to view (device) px. */

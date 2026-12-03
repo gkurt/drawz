@@ -1,4 +1,4 @@
-import type { SnapTargets } from '#src/index.ts';
+import { mergeTargets, type NormRect, rectTargets, type SnapTargets } from '#src/index.ts';
 import type { EdgeField } from './field.ts';
 
 /**
@@ -18,4 +18,13 @@ export function fieldLines(
     verticals: field.verticals.filter(sure).map((e) => ({ pos: x(e.pos), sign: e.sign })),
     horizontals: field.horizontals.filter(sure).map((e) => ({ pos: y(e.pos), sign: e.sign })),
   };
+}
+
+/**
+ * What a crop or an area being dragged over the picture snaps to: the field's lines, then the
+ * edges of every area on offer, in the field's own fractions. Someone pulling an edge toward
+ * an area's is aiming at that area.
+ */
+export function areaTargets(field: EdgeField, areas: readonly NormRect[]): SnapTargets {
+  return mergeTargets(field, ...areas.map(rectTargets));
 }

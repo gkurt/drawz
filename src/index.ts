@@ -104,6 +104,7 @@ export { applyTransform, bounds, hitTest, toLocal } from './render/geometry.ts';
 export { ImageCache, type BlobPictures, type PictureDecoder } from './render/images.ts';
 export { PointerHistory, type MouseActor, type MouseButton, type PointerEvent, type Press } from './pointer/history.ts';
 export { REMOTE_BEHIND_SECS, plainPointer, type PointerStyle } from './pointer/style.ts';
+export { ARROW_CLEARANCE_PT, builtinPointerAtRest, clearanceFor, NOMINAL_GLYPH_PT, type PointerAtRest } from './pointer/rest.ts';
 export {
   BUILTIN_POINTERS,
   type BuiltinPointer,

@@ -19,6 +19,9 @@ export interface ScreenPictureOptions {
   /** How long to wait for the capture's first frame before taking what the video holds (ms).
    *  500 by default. */
   firstFrameMs?: number;
+  /** Told why there is no picture when the capture went wrong, rather than the user closing
+   *  the dialog or choosing nothing: only a failure is worth telling them about. */
+  failed?: (cause: unknown) => void;
 }
 
 /** Whether this browser can share a screen at all. Phone and tablet browsers cannot, and a
@@ -37,10 +40,14 @@ interface DisplayOptions extends DisplayMediaStreamOptions {
 /**
  * Ask for a screen and take one frame of it. Call it straight from the press that chose it:
  * the browser opens its dialog only inside a user gesture. `null` when the user closed the
- * dialog or the browser refused.
+ * dialog or the browser refused, and `failed` is told when that was no choice of theirs.
  */
 export async function grabScreenPicture(options: ScreenPictureOptions = {}): Promise<File | null> {
   if (!offersScreenPicture()) return null;
+  const fail = (cause: unknown): null => {
+    options.failed?.(cause);
+    return null;
+  };
   const type = options.type ?? 'image/png';
   const asked: DisplayOptions = {
     video: options.prefer ? { displaySurface: options.prefer } : true,
@@ -52,8 +59,8 @@ export async function grabScreenPicture(options: ScreenPictureOptions = {}): Pro
   let stream: MediaStream;
   try {
     stream = await navigator.mediaDevices.getDisplayMedia(asked);
-  } catch {
-    return null;
+  } catch (cause) {
+    return declined(cause) ? null : fail(cause);
   }
   const video = document.createElement('video');
   try {
@@ -62,23 +69,28 @@ export async function grabScreenPicture(options: ScreenPictureOptions = {}): Pro
     video.srcObject = stream;
     await video.play();
     await firstFrame(video, options.firstFrameMs ?? 500);
-    if (!(video.videoWidth > 0) || !(video.videoHeight > 0)) return null;
+    if (!(video.videoWidth > 0) || !(video.videoHeight > 0)) return fail(new Error('the capture showed nothing'));
     const canvas = document.createElement('canvas');
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
+    if (!ctx) return fail(new Error('no canvas to take the frame on'));
     ctx.drawImage(video, 0, 0);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, options.quality));
-    if (!blob) return null;
+    if (!blob) return fail(new Error('the frame could not be encoded'));
     const extension = blob.type.split('/')[1] ?? 'png';
     return new File([blob], `screen.${extension}`, { type: blob.type });
-  } catch {
-    return null;
+  } catch (cause) {
+    return fail(cause);
   } finally {
     video.srcObject = null;
     for (const track of stream.getTracks()) track.stop();
   }
+}
+
+/** Whether a refused capture was the user's choice: the dialog closed, or sharing denied. */
+function declined(cause: unknown): boolean {
+  return cause instanceof DOMException && (cause.name === 'NotAllowedError' || cause.name === 'AbortError');
 }
 
 /** A playing video can still be showing nothing: the capture's first frame is what counts. */

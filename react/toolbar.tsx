@@ -1072,6 +1072,7 @@ export {
   useDragSelection,
   useWheel,
 } from './hold-popover.tsx';
+export { hueAt, pickColorInZone, type PickOptions, scrollPick, stepPresetTone } from './pick-color.ts';
 export {
   browserClipboard,
   browserSampleColor,

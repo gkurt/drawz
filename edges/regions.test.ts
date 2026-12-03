@@ -1,7 +1,8 @@
 import { test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { type NormRect, snapRect } from '#src/index.ts';
-import { analyze } from './field.ts';
+import { analyze, type EdgeField, emptyField } from './field.ts';
+import { areaTargets } from './lines.ts';
 import { findRegions, freshAreas, offerAreas, sameArea, unionRect } from './regions.ts';
 
 const W = 200;
@@ -424,4 +425,26 @@ test('a sidebar is not a strip of the window around it', () => {
   assert.ok(offered({ x: 0.1, y: 0.113, width: 0.8, height: 0.787 }), 'the window');
   assert.ok(offered({ x: 0.11, y: 0.188, width: 0.19, height: 0.713 }), 'its sidebar');
   assert.ok(offered({ x: 0.31, y: 0.188, width: 0.59, height: 0.713 }), 'the pane beside it');
+});
+
+test("areaTargets snaps to the field's lines, then each area's edges facing both ways", () => {
+  const field: EdgeField = {
+    ...emptyField(),
+    verticals: [{ pos: 0.25, sign: 1, index: 50, energy: 1, confidence: 1, support: { pos: new Int32Array(1), neg: new Int32Array(1) } }],
+  };
+  const targets = areaTargets(field, [{ x: 0.5, y: 0.1, width: 0.25, height: 0.5 }]);
+  assert.deepEqual(
+    targets.verticals.map((m) => [m.pos, m.sign]),
+    [
+      [0.25, 1],
+      [0.5, 1],
+      [0.5, -1],
+      [0.75, 1],
+      [0.75, -1],
+    ],
+  );
+  assert.deepEqual(
+    targets.horizontals.map((m) => m.pos),
+    [0.1, 0.1, 0.6, 0.6],
+  );
 });

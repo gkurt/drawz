@@ -40,6 +40,15 @@ describe('viewportForSource / window sources', () => {
     const v = viewportForSource({ kind: 'window', left: 0, top: 0, viewWidth: 640 });
     assert.ok(near(viewportScale(v), WINDOW_CANVAS_WIDTH / LOGICAL_WIDTH));
   });
+
+  it('honours a logical width the drawing declared, for either kind', () => {
+    const display = viewportForSource({ kind: 'display', left: 0, top: 0, viewWidth: 1000, logicalWidth: 500 });
+    assert.ok(near(viewportScale(display), 2));
+    const window = viewportForSource({ kind: 'window', left: 0, top: 0, viewWidth: 800, contentWidth: 1600, logicalWidth: 640 });
+    assert.ok(near(viewportScale(window), (WINDOW_CANVAS_WIDTH / 640) * 0.5));
+    const unset = viewportForSource({ kind: 'display', left: 0, top: 0, viewWidth: 1000, logicalWidth: 0 });
+    assert.ok(near(viewportScale(unset), 1000 / LOGICAL_WIDTH));
+  });
 });
 
 describe('toScreen / toLogical', () => {
