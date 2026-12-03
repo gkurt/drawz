@@ -39,7 +39,7 @@ import { createContext, use, useState } from 'react';
 import { colorPickerWidth, ColorWheelButton, type ControlSize } from '@/components/drawzee/drawzee-color-picker';
 import { ChoiceRow, SwitchRow, ValueSlider } from '@/components/drawzee/drawzee-controls';
 import { ACTION_ICONS, GroupIcon, OptionGlyph } from '@/components/drawzee/drawzee-icons';
-import { barClass, buttonClass, Hint, separatorClass } from '@/components/drawzee/drawzee-toolbar';
+import { barClass, buttonClass, Hint, menuItemClass, popupClass, separatorClass } from '@/components/drawzee/drawzee-toolbar';
 import { cn } from '@/lib/utils';
 
 /** The colour picker's height with an opacity row, near enough to choose a side by: short of
@@ -50,9 +50,6 @@ const GROUP_W = 280;
 const ROW_H = 34;
 
 const PICKER_SIZE = { w: colorPickerWidth(168, true) + 16, h: PICKER_H };
-
-const popupClass =
-  'bg-popover text-popover-foreground origin-(--transform-origin) rounded-xl border shadow-lg outline-none transition-[transform,opacity] duration-100 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0';
 
 /** The bar's keys, by size: `md` takes a fingertip. */
 const KEY: Record<ControlSize, string> = {
@@ -307,14 +304,11 @@ function ActionItem({ action }: { action: SelectionAction }) {
   );
 }
 
-const itemClass =
-  'data-highlighted:bg-accent data-highlighted:text-accent-foreground flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none [&_svg]:size-4 [&_svg]:shrink-0';
-
 function MenuAction({ action }: { action: SelectionAction }) {
   const { label, shortcut } = useActionHint(action);
   const Icon = ACTION_ICONS[action];
   return (
-    <SelectionBar.MenuAction action={action} className={itemClass}>
+    <SelectionBar.MenuAction action={action} className={menuItemClass}>
       <Icon />
       <span className="flex-1">{label}</span>
       {shortcut ? <kbd className="text-muted-foreground ml-4 font-sans text-xs">{shortcut}</kbd> : null}
@@ -343,7 +337,7 @@ function MoreMenu({ align, menu }: { align: readonly SelectionAction[]; menu: re
           <Menu.Popup className={cn(popupClass, 'min-w-52 p-1')}>
             {align.length > 0 && (
               <Menu.SubmenuRoot>
-                <Menu.SubmenuTrigger className={itemClass}>
+                <Menu.SubmenuTrigger className={menuItemClass}>
                   <AlignStartVertical />
                   {words.align}
                 </Menu.SubmenuTrigger>

@@ -790,6 +790,7 @@ function ColorFields({ value, onChange, alpha }: { value: string | null; onChang
         </div>
       </div>
       <SegmentedControl
+        stretch
         label={words.colorFormat}
         value={format}
         options={FORMATS}

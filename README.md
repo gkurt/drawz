@@ -151,7 +151,10 @@ Three layers, each usable without the next:
   gradient behind one key: a strip of stops to add, drag, clone and colour, its shape, angle
   (`AngleDial`) and centre (`PositionDial`), presets and kept gradients (`keptGradients` on
   `ChromeProvider`). The model (`Gradient`, `gradientCss`, `addStop`, `settleStop`, …) is in
-  `drawzee`.
+  `drawzee`. `drawzee-controls` holds a panel's named rows: `ValueSlider`, `SwitchRow`,
+  `TextRow`, `SelectRow` (a menu, optionally searched), `SegmentRow`, `ChoiceRow` and
+  `SegmentedControl`; `drawzee-toolbar` exports the `popupClass` and `menuItemClass` every
+  popover and menu shares.
 
 ```tsx
 import { ToolbarProvider } from 'drawzee/react/toolbar';

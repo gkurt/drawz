@@ -228,8 +228,9 @@ function EndGlyph({ paramKey, option }: { paramKey: string; option: string }) {
 }
 
 /** An option's picture: its icon, a sketch of the line, path, plate or effect it makes, its
- *  face for a font, an arrow's end, and failing all of those its name. */
-export function OptionGlyph({ paramKey, option }: { paramKey: string; option: string }) {
+ *  face for a font, an arrow's end, and failing all of those its name: `label`, the app's own
+ *  word for it, or drawzee's. */
+export function OptionGlyph({ paramKey, option, label }: { paramKey: string; option: string; label?: string }) {
   const Icon = OPTION_ICONS[paramKey]?.[option];
   if (Icon) return <Icon className="size-4" />;
   switch (paramKey) {
@@ -283,6 +284,6 @@ export function OptionGlyph({ paramKey, option }: { paramKey: string; option: st
     case 'middle':
       return <EndGlyph paramKey={paramKey} option={option} />;
     default:
-      return <span className="px-1 text-[11px]">{optionLabel(paramKey, option)}</span>;
+      return <span className="px-1 text-[11px]">{label ?? optionLabel(paramKey, option)}</span>;
   }
 }

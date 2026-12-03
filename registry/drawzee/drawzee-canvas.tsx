@@ -6,11 +6,8 @@ import { useChromeWords, useCloseOnSurfacePress, useGround, useLayerProps, usePa
 import { type ReactNode, useState } from 'react';
 import { ColorWheelButton } from '@/components/drawzee/drawzee-color-picker';
 import { SegmentedControl } from '@/components/drawzee/drawzee-controls';
-import { buttonClass, Hint, type Side } from '@/components/drawzee/drawzee-toolbar';
+import { buttonClass, Hint, popupClass, type Side } from '@/components/drawzee/drawzee-toolbar';
 import { cn } from '@/lib/utils';
-
-const popupClass =
-  'bg-popover text-popover-foreground origin-(--transform-origin) rounded-xl border shadow-lg outline-none transition-[transform,opacity] duration-100 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0';
 
 type Spacing = keyof typeof GROUND_SPACINGS;
 const SPACINGS = Object.keys(GROUND_SPACINGS) as Spacing[];
@@ -118,6 +115,7 @@ export function CanvasPicker({ side = 'bottom', patterns = GROUND_PATTERNS, clas
             </div>
             {ground.pattern !== 'none' && (
               <SegmentedControl
+                stretch
                 label={words.spacing}
                 value={spacingOf(ground.spacing)}
                 options={SPACINGS.map((key) => ({ value: key, label: words.spacingName(key) }))}

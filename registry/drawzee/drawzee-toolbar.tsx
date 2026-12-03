@@ -27,6 +27,13 @@ export const separatorClass =
 export const buttonClass =
   "text-muted-foreground hover:bg-accent hover:text-accent-foreground data-pressed:bg-primary data-pressed:text-primary-foreground focus-visible:ring-ring/50 inline-flex size-8 shrink-0 items-center justify-center rounded-md outline-none transition-colors select-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4";
 
+/** A popover or menu's panel, scaling in from where it opened. */
+export const popupClass =
+  'bg-popover text-popover-foreground origin-(--transform-origin) rounded-xl border shadow-lg outline-none transition-[transform,opacity] duration-100 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0';
+/** A menu's row. */
+export const menuItemClass =
+  'data-highlighted:bg-accent data-highlighted:text-accent-foreground flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none [&_svg]:size-4 [&_svg]:shrink-0';
+
 export type Side = 'top' | 'bottom' | 'left' | 'right';
 
 /** A control's name and shortcut, shown on hover and focus. `children` is the one element it

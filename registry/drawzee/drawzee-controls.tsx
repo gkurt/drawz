@@ -1,9 +1,21 @@
 'use client';
 
-import { useDragSelection, useWheel } from 'drawzee/react/toolbar';
-import { type KeyboardEvent, type PointerEvent, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { Menu } from '@base-ui/react/menu';
+import { useChromeWords, useDragSelection, useLayerProps, useWheel } from 'drawzee/react/toolbar';
+import { ChevronDown, Search, Trash2 } from 'lucide-react';
+import {
+  type FocusEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  type Ref,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { OptionGlyph } from '@/components/drawzee/drawzee-icons';
-import { Hint } from '@/components/drawzee/drawzee-toolbar';
+import { Hint, popupClass } from '@/components/drawzee/drawzee-toolbar';
 import { cn } from '@/lib/utils';
 
 /**
@@ -32,7 +44,7 @@ const MAX_TICKS = 24;
  * it; a click that does not travel moves the value to where it landed. Shift scrubs finely.
  * Pulled past an end the track gives a little and springs back, which says the end was
  * reached rather than the drag ignored. The value is a button that types a number in; the
- * arrow keys (Shift for ten steps) reach it too.
+ * arrow keys (Shift for ten steps) and a double-click to revert reach it too.
  */
 export function ValueSlider({
   label,
@@ -43,6 +55,7 @@ export function ValueSlider({
   format,
   disabled,
   onChange,
+  onReset,
   className,
 }: {
   label: string;
@@ -50,11 +63,15 @@ export function ValueSlider({
   min: number;
   max: number;
   step?: number;
+  /** How the value reads in the track. The number itself by default. */
   format?: (value: number) => string;
   disabled?: boolean;
   onChange: (value: number) => void;
+  /** A double-click reverts to this. Absent leaves a double-click alone. */
+  onReset?: () => void;
   className?: string;
 }) {
+  const layer = useLayerProps();
   const track = useRef<HTMLDivElement | null>(null);
   const selection = useDragSelection();
   const [editing, setEditing] = useState(false);
@@ -126,6 +143,7 @@ export function ValueSlider({
 
   return (
     <div
+      {...layer}
       ref={track}
       role="slider"
       tabIndex={disabled ? -1 : 0}
@@ -150,6 +168,7 @@ export function ValueSlider({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onLostPointerCapture={selection.release}
+      onDoubleClick={() => onReset?.()}
       onKeyDown={onKeyDown}
     >
       <div
@@ -266,14 +285,18 @@ export function SwitchRow({
   checked,
   disabled,
   onCheckedChange,
+  className,
 }: {
   label: string;
   checked: boolean;
   disabled?: boolean;
   onCheckedChange: (on: boolean) => void;
+  className?: string;
 }) {
+  const layer = useLayerProps();
   return (
     <button
+      {...layer}
       type="button"
       role="switch"
       aria-checked={checked}
@@ -282,6 +305,7 @@ export function SwitchRow({
       className={cn(
         rowClass,
         'focus-visible:ring-ring w-full cursor-pointer outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50',
+        className,
       )}
       onClick={() => onCheckedChange(!checked)}
     >
@@ -302,6 +326,169 @@ export function SwitchRow({
         />
       </span>
     </button>
+  );
+}
+
+/** A line of text, typed where its value reads. */
+export function TextRow({
+  label,
+  value,
+  placeholder,
+  onChange,
+  className,
+}: {
+  label: string;
+  value: string;
+  placeholder?: string;
+  onChange: (value: string) => void;
+  className?: string;
+}) {
+  const layer = useLayerProps();
+  const id = useId();
+  return (
+    <div {...layer} className={cn(rowClass, 'focus-within:ring-ring focus-within:ring-2', className)}>
+      <label htmlFor={id} className={cn(rowLabelClass, 'flex-none')}>
+        {label}
+      </label>
+      <input
+        id={id}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        className="text-foreground placeholder:text-muted-foreground/60 min-w-0 flex-1 bg-transparent text-right outline-none"
+      />
+    </div>
+  );
+}
+
+/** Keys a row's search leaves to its menu: moving onto the rows, and closing it. */
+const MENU_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Escape', 'Tab']);
+
+/**
+ * One of a list, picked from a menu dropped under the row: the name on the left, what is
+ * chosen and a caret on the right, the whole row the trigger. `children` is the menu's
+ * content (`Menu.Item`s, groups, separators), so a list can be grouped, previewed or end in an
+ * action.
+ *
+ * With `search`, the open row is a field narrowing the menu below it: beside the name, in
+ * place of what is chosen, focused as it opens. What is typed goes to it rather than to the
+ * menu's own find-as-you-type; the arrows move on to the rows.
+ */
+export function SelectRow({
+  label,
+  value,
+  badge,
+  onOpenChange,
+  search,
+  children,
+  className,
+  popupClassName,
+}: {
+  label: string;
+  /** What is chosen, as it reads. */
+  value: ReactNode;
+  /** Stands before the value: a warning about what is chosen. */
+  badge?: ReactNode;
+  onOpenChange?: (open: boolean) => void;
+  search?: { value: string; onValueChange: (value: string) => void; placeholder: string };
+  children: ReactNode;
+  className?: string;
+  /** Classes for the menu's panel, over a padded panel as wide as the row. */
+  popupClassName?: string;
+}) {
+  const layer = useLayerProps();
+  const [open, setOpen] = useState(false);
+  const field = useRef<HTMLInputElement | null>(null);
+  const row = cn(
+    rowClass,
+    'focus-visible:ring-ring data-popup-open:bg-foreground/[0.09] w-full cursor-pointer outline-none focus-visible:ring-2',
+    className,
+  );
+  return (
+    <Menu.Root
+      // Searched, focus is the row's field's, outside the menu, which a modal menu takes back.
+      modal={search ? false : undefined}
+      onOpenChange={(next) => {
+        setOpen(next);
+        onOpenChange?.(next);
+      }}
+    >
+      <Menu.Trigger
+        // A field cannot sit inside a button: searched, the row is one by its role.
+        nativeButton={!search}
+        render={
+          search ? (
+            <div {...layer} role="button" tabIndex={0} aria-label={label} className={row} />
+          ) : (
+            <button {...layer} type="button" aria-label={label} className={row} />
+          )
+        }
+      >
+        <span className={rowLabelClass}>{label}</span>
+        {badge}
+        {search && open ? (
+          <RowSearch ref={field} {...search} />
+        ) : (
+          <span className="text-foreground max-w-[60%] min-w-0 shrink truncate">{value}</span>
+        )}
+        {search && open ? (
+          <Search aria-hidden className="text-muted-foreground size-3 shrink-0" />
+        ) : (
+          <ChevronDown
+            aria-hidden
+            className="text-muted-foreground size-3 shrink-0 transition-transform group-data-popup-open/row:rotate-180"
+          />
+        )}
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner {...layer} side="bottom" align="end" sideOffset={4} className="z-50">
+          {/* As wide as the row it drops from, which also never measures itself into a twitch. */}
+          <Menu.Popup
+            className={cn(popupClass, 'max-h-(--available-height) w-(--anchor-width) overflow-y-auto p-1', popupClassName)}
+            // The menu puts focus on itself as it opens: searched, it is the field's.
+            onFocus={(e: FocusEvent<HTMLDivElement>) => {
+              if (search && e.target === e.currentTarget) field.current?.focus();
+            }}
+          >
+            {children}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}
+
+/** The field an open row searches its menu with, where what is chosen reads while it is shut.
+ *  Its presses and keys are its own, not the row's, which would shut the menu. */
+function RowSearch({
+  ref,
+  value,
+  onValueChange,
+  placeholder,
+}: {
+  ref: Ref<HTMLInputElement>;
+  value: string;
+  onValueChange: (value: string) => void;
+  placeholder: string;
+}) {
+  return (
+    <input
+      ref={ref}
+      type="text"
+      value={value}
+      placeholder={placeholder}
+      aria-label={placeholder}
+      spellCheck={false}
+      autoComplete="off"
+      className="text-foreground placeholder:text-muted-foreground/60 h-full max-w-[60%] min-w-0 flex-1 cursor-text bg-transparent text-right outline-none"
+      onChange={(e) => onValueChange(e.target.value)}
+      onPointerDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        if (!MENU_KEYS.has(e.key)) e.stopPropagation();
+      }}
+    />
   );
 }
 
@@ -425,7 +612,7 @@ export function ChoiceRow({
                   if (e.detail === 0) onPick(option);
                 }}
               >
-                <OptionGlyph paramKey={paramKey} option={option} />
+                <OptionGlyph paramKey={paramKey} option={option} label={name} />
               </button>
             </Hint>
           );
@@ -435,43 +622,198 @@ export function ChoiceRow({
   );
 }
 
-/** A small set of named values filling a row, the chosen one marked by the sliding piece. */
+export interface SegmentOption<T extends string | number> {
+  value: T;
+  /** What the segment says, or with an `icon` its hint and spoken name. */
+  label: string;
+  icon?: ReactNode;
+}
+
+/**
+ * A few options side by side inside the row, the chosen one marked by the sliding piece.
+ * `stacked` puts them on a line of their own under the name, sharing the row's width, for more
+ * of them than fit beside it. A `value` of `null` marks none, for parts that disagree.
+ */
+export function SegmentRow<T extends string | number>({
+  label,
+  value,
+  options,
+  onValueChange,
+  stacked = false,
+  disabled,
+  className,
+}: {
+  label: string;
+  value: T | null;
+  options: readonly SegmentOption<T>[];
+  onValueChange: (value: T) => void;
+  stacked?: boolean;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const layer = useLayerProps();
+  const [row, setRow] = useState<HTMLDivElement | null>(null);
+  return (
+    <div
+      {...layer}
+      className={cn(
+        rowClass,
+        'h-auto min-h-7',
+        stacked ? 'flex-col items-stretch gap-0.5 p-0.5 pt-1.5' : 'gap-3 py-0.5 pr-0.5',
+        disabled && 'pointer-events-none opacity-50',
+        className,
+      )}
+    >
+      <span className={cn(rowLabelClass, 'flex-none', stacked && 'px-2')}>{label}</span>
+      <div
+        ref={setRow}
+        role="radiogroup"
+        aria-label={label}
+        className={cn('relative flex gap-0.5', stacked ? 'flex-wrap' : 'ml-auto shrink-0')}
+      >
+        <ChosenMark row={row} chosen={value === null ? null : String(value)} />
+        {options.map((option) => {
+          const on = option.value === value;
+          const segment = (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-label={option.icon === undefined ? undefined : option.label}
+              data-option={String(option.value)}
+              disabled={disabled}
+              className={cn(
+                'focus-visible:ring-ring relative flex h-6 items-center justify-center rounded-md text-xs tabular-nums outline-none transition-colors focus-visible:ring-2',
+                option.icon === undefined ? (stacked ? 'px-1' : 'px-2') : 'w-7',
+                stacked && 'min-w-0 flex-1',
+                on ? 'text-primary-foreground' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+              )}
+              onClick={() => onValueChange(option.value)}
+            >
+              <span className="relative flex min-w-0 truncate">{option.icon ?? option.label}</span>
+            </button>
+          );
+          return option.icon === undefined ? (
+            segment
+          ) : (
+            <Hint key={option.value} label={option.label} side="top">
+              {segment}
+            </Hint>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export interface SegmentedOption<T extends string> {
+  value: T;
+  label: string;
+  /** Forget this option, for a group whose members the user added. Shown only under the
+   *  pointer: a delete button on every option reads as a list of dangers. */
+  onRemove?: () => void;
+}
+
+/** One segment's classes, so a control that sits in a group without being an option (an
+ *  "Add…" button) matches the segments beside it exactly. */
+export function segmentClass(active: boolean): string {
+  return cn(
+    'focus-visible:ring-ring relative rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none',
+    active ? 'text-primary-foreground' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+  );
+}
+
+/**
+ * A small set of named values side by side, the chosen one marked by the sliding piece.
+ * `wrap` takes the full width and runs onto a second line instead of clipping, for word
+ * labels; `stretch` divides the width evenly, for a group under something whose width it
+ * should match.
+ */
 export function SegmentedControl<T extends string>({
   label,
   value,
   options,
   onValueChange,
+  wrap = false,
+  stretch = false,
+  alias,
+  className,
+  children,
 }: {
+  /** The group's name, as a screen reader says it. */
   label: string;
   value: T;
-  options: readonly { value: T; label: string }[];
+  options: readonly SegmentedOption<T>[];
   onValueChange: (value: T) => void;
+  /** Fill the width and wrap rather than clipping. */
+  wrap?: boolean;
+  /** Fill the width with an equal share per option. */
+  stretch?: boolean;
+  /** An option that stands for another, as Inherit does for the level it inherits: the other
+   *  is faintly lit while this one is chosen or hovered, so the name needs no suffix. */
+  alias?: { value: T; of: T };
+  className?: string;
+  /** Anything in the group that is not an option, styled with {@link segmentClass}. */
+  children?: ReactNode;
 }) {
+  const words = useChromeWords();
   const [row, setRow] = useState<HTMLDivElement | null>(null);
+  const [hovered, setHovered] = useState<T | null>(null);
+  const aliased = alias && (value === alias.value || hovered === alias.value) ? alias.of : null;
   return (
     <div
       ref={setRow}
       role="radiogroup"
       aria-label={label}
-      className="bg-muted/60 relative flex w-full min-w-0 items-center gap-0.5 rounded-lg p-1"
+      className={cn(
+        'bg-muted/60 relative items-center gap-0.5 rounded-lg p-1',
+        wrap || stretch ? 'flex' : 'inline-flex shrink-0',
+        // Stretching divides the row it is in, so it has to take the row.
+        stretch && 'w-full min-w-0 flex-1',
+        wrap && 'flex-wrap',
+        className,
+      )}
     >
       <ChosenMark row={row} chosen={value} />
-      {options.map((o): ReactNode => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={o.value === value}
-          data-option={o.value}
-          onClick={() => onValueChange(o.value)}
-          className={cn(
-            'focus-visible:ring-ring relative min-w-0 flex-1 truncate rounded-md px-1 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none',
-            o.value === value ? 'text-primary-foreground' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
+      {options.map((option) => {
+        const active = option.value === value;
+        const lit = !active && option.value === aliased;
+        return (
+          <span key={option.value} data-option={option.value} className={cn('group relative inline-flex', stretch && 'min-w-0 flex-1')}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => onValueChange(option.value)}
+              onPointerEnter={() => setHovered(option.value)}
+              onPointerLeave={() => setHovered(null)}
+              className={cn(
+                segmentClass(active),
+                lit && 'bg-primary/15 text-foreground',
+                wrap && 'max-w-28 truncate',
+                stretch && 'w-full truncate px-1',
+              )}
+            >
+              <span className="relative">{option.label}</span>
+            </button>
+            {option.onRemove ? (
+              <button
+                type="button"
+                aria-label={words.forgetOption(option.label)}
+                className="bg-popover text-muted-foreground hover:text-destructive absolute -top-1 -right-1 hidden size-4 items-center justify-center rounded-full border group-hover:flex"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  option.onRemove?.();
+                }}
+              >
+                <Trash2 className="size-2.5" />
+              </button>
+            ) : null}
+          </span>
+        );
+      })}
+      {children}
     </div>
   );
 }

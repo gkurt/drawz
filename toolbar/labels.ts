@@ -227,6 +227,8 @@ export interface ChromeWords {
   align: string;
   opacity: string;
   presets: string;
+  /** The cross that forgets one option a user added to a row of choices. */
+  forgetOption: (label: string) => string;
   keepColor: string;
   forgetColor: string;
   /** The hint on the swatch that copies the colour, in the format the fields show. */
@@ -323,6 +325,7 @@ export const CHROME_WORDS: ChromeWords = {
   align: 'Align',
   opacity: 'Opacity',
   presets: 'Presets',
+  forgetOption: (label) => `Forget ${label}`,
   keepColor: 'Keep this colour',
   forgetColor: 'Forget this colour',
   copyColor: (format) => `Copy as ${format}`,

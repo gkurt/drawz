@@ -6,7 +6,7 @@ import { useChromeWords, useDragSelection, useLayerProps, type ViewControls, typ
 import type { ChromeWords } from 'drawzee/toolbar';
 import { Crop, Expand, Move, Shrink, ZoomIn, ZoomOut } from 'lucide-react';
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
-import { Hint, type Side } from '@/components/drawzee/drawzee-toolbar';
+import { Hint, popupClass, type Side } from '@/components/drawzee/drawzee-toolbar';
 import { cn } from '@/lib/utils';
 
 /** The map's longest side for a drawing of ordinary shape, in CSS px. */
@@ -322,9 +322,6 @@ export function DrawzeeViewMenu({ map, target, opens, crop, fitLabel, words: own
     </ContextMenu.Root>
   );
 }
-
-const popupClass =
-  'bg-popover text-popover-foreground origin-(--transform-origin) rounded-xl border shadow-lg outline-none transition-[transform,opacity] duration-100 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0';
 
 const itemClass =
   'data-highlighted:bg-accent data-highlighted:text-accent-foreground flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none data-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0';
