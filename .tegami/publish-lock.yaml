@@ -1,21 +1,21 @@
 core:changelogs:
-  - content: "---\npackages:\n  drawzee:\n    type: minor\n---\n\n### The package ships built, with the ink module inlined: no plugin, no Rust\n\n`drawzee` now publishes compiled JavaScript and types, and `drawzee/web` loads its wasm from a copy inlined in the package, so it works in any bundler with no setup. `configureInk({ wasm })` loads it as a file instead (`drawzee/drawzee_web_bg.wasm`), and `configureInk({ bindings, wasm })` loads an app's own build over the `drawzee-web` crate, which must match the package's release. `drawzee/vite` is gone.\n"
-    filename: 2026-12-03-built-package.md
+  - content: "---\npackages:\n  drawzee:\n    type: minor\n---\n\n### Helpers an app was writing itself\n\n- `drawzee/react/toolbar`: `pickColorInZone`, `scrollPick`, `stepPresetTone` and `hueAt` read a colour picker laid out in pick zones.\n- `drawzee/edges`: `areaTargets(field, areas)` is what a crop snaps to, the picture's lines and the edges of the areas on offer.\n- `drawzee/dom`: `embedPicture`'s `keep` stores the whole file the app's way and puts only a preview in the op; `grabScreenPicture`'s `failed` tells a failed capture from one the user turned down.\n- `drawzee`: `viewportForSource` takes a drawing's own `logicalWidth`, and `builtinPointerAtRest(kind)` gives a built-in pointer's resting box and the room its marks keep.\n"
+    filename: 2026-12-03-app-helpers.md
     v: 0.0.0
 core:packages:
   - changelogIds:
-      - 2026-12-03-built-package.md
+      - 2026-12-03-app-helpers.md
     id: npm:drawzee
     updated: true
   - id: cargo:drawzee-web
     updated: true
+  - id: cargo:drawzee-canvas
+    updated: true
   - id: cargo:drawzee-pointer
     updated: true
   - changelogIds:
-      - 2026-12-03-built-package.md
+      - 2026-12-03-app-helpers.md
     id: cargo:drawzee
-    updated: true
-  - id: cargo:drawzee-canvas
     updated: true
 npm:packages:
   - id: npm:drawzee
