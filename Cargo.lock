@@ -133,7 +133,7 @@ dependencies = [
 
 [[package]]
 name = "drawzee"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "base64",
  "drawzee-canvas",
@@ -144,7 +144,7 @@ dependencies = [
 
 [[package]]
 name = "drawzee-canvas"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "js-sys",
  "objc2",
@@ -160,7 +160,7 @@ dependencies = [
 
 [[package]]
 name = "drawzee-pointer"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "drawzee",
  "drawzee-canvas",
@@ -168,7 +168,7 @@ dependencies = [
 
 [[package]]
 name = "drawzee-web"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "drawzee",
  "drawzee-canvas",
