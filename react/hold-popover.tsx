@@ -20,7 +20,6 @@
  * out: its contents run across a popover beside the trigger and down one above or below.
  */
 import {
-  type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactElement,
@@ -34,6 +33,11 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { Box, PopoverSide } from '#toolbar/index.ts';
+import { inlineStyle, isVerticalSide, type PanelBox, placementStyle, resolveSide, sameBox } from './popover-place.ts';
+
+export { isVerticalSide } from './popover-place.ts';
+
+const viewport = () => ({ w: window.innerWidth, h: window.innerHeight });
 
 /** Marks a region of a popover a pick zone: one surface a drag belongs to. The zone is handed
  *  to `pickAt` so a drag that leaves it can clamp instead of falling off. */
@@ -58,8 +62,6 @@ const DOUBLE_PRESS_MS = 300;
 const WHEEL_PEEK_MS = 900;
 /** Room a side needs before the popover flips off it, until the popover is measured. */
 const NOMINAL_ROOM = 160;
-const GAP = 8;
-const MARGIN = 8;
 
 function distanceToRect(r: DOMRect, x: number, y: number): number {
   return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
@@ -205,89 +207,6 @@ export function useDragSelection(): { grab: () => void; release: () => void } {
     [api],
   );
   return api;
-}
-
-const OPPOSITE: Record<PopoverSide, PopoverSide> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
-
-/** Keeps `preferred` unless it has less than `need` px of room and its opposite has more. */
-function resolveSide(rect: Box, preferred: PopoverSide, need: number): PopoverSide {
-  const room: Record<PopoverSide, number> = {
-    top: rect.top,
-    bottom: window.innerHeight - rect.bottom,
-    left: rect.left,
-    right: window.innerWidth - rect.right,
-  };
-  const opposite = OPPOSITE[preferred];
-  return room[preferred] < need && room[opposite] > room[preferred] ? opposite : preferred;
-}
-
-export function isVerticalSide(side: PopoverSide): boolean {
-  return side === 'top' || side === 'bottom';
-}
-
-/**
- * Fixed coordinates for a popover on `side` of `rect`. It pins the far edge on the main axis
- * rather than translating by its own size: a transform moves what is painted, not what is laid
- * out, so a popover opening leftward and pinned by `left` would wrap in the room to its right.
- * Once measured it is kept on screen along the other axis.
- */
-function placementStyle(rect: Box, side: PopoverSide, panel: PanelBox | null): CSSProperties {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const fit = (want: number, extent: number, limit: number) =>
-    extent + MARGIN * 2 >= limit ? want : Math.min(Math.max(want, MARGIN), limit - MARGIN - extent);
-  const cx = (rect.left + rect.right) / 2;
-  const cy = (rect.top + rect.bottom) / 2;
-  const left = panel ? fit(cx - panel.w / 2, panel.w, vw) : null;
-  // The spine lines up with the trigger's top; without one the whole popover is centred on it.
-  const top = panel ? fit(panel.spineTop === undefined ? cy - panel.h / 2 : rect.top - panel.spineTop, panel.h, vh) : null;
-  switch (side) {
-    case 'top':
-      return {
-        position: 'fixed',
-        left: left ?? cx,
-        bottom: vh - (rect.top - GAP),
-        transform: left === null ? 'translateX(-50%)' : undefined,
-      };
-    case 'bottom':
-      return { position: 'fixed', left: left ?? cx, top: rect.bottom + GAP, transform: left === null ? 'translateX(-50%)' : undefined };
-    case 'left':
-      return { position: 'fixed', right: vw - (rect.left - GAP), top: top ?? cy, transform: top === null ? 'translateY(-50%)' : undefined };
-    case 'right':
-      break;
-  }
-  return { position: 'fixed', left: rect.right + GAP, top: top ?? cy, transform: top === null ? 'translateY(-50%)' : undefined };
-}
-
-/** A popover's measured box, and how far down its spine ({@link POPOVER_SPINE_ATTR}) starts. */
-interface PanelBox {
-  w: number;
-  h: number;
-  spineTop?: number;
-}
-
-/** A popover laid inside the trigger's wrapper, on `side` of the trigger. */
-function inlineStyle(side: PopoverSide): CSSProperties {
-  switch (side) {
-    case 'top':
-      return { position: 'absolute', bottom: '100%', left: '50%', marginBottom: GAP, transform: 'translateX(-50%)' };
-    case 'bottom':
-      return { position: 'absolute', top: '100%', left: '50%', marginTop: GAP, transform: 'translateX(-50%)' };
-    case 'left':
-      return { position: 'absolute', right: '100%', top: '50%', marginRight: GAP, transform: 'translateY(-50%)' };
-    case 'right':
-      break;
-  }
-  return { position: 'absolute', left: '100%', top: '50%', marginLeft: GAP, transform: 'translateY(-50%)' };
-}
-
-function sameBox(a: Box, b: Box): boolean {
-  return (
-    Math.abs(a.top - b.top) < 0.5 &&
-    Math.abs(a.bottom - b.bottom) < 0.5 &&
-    Math.abs(a.left - b.left) < 0.5 &&
-    Math.abs(a.right - b.right) < 0.5
-  );
 }
 
 export interface HoldPopoverProps<T> {
@@ -438,7 +357,8 @@ export function HoldPopover<T>({
     if (sized.current) return;
     sized.current = true;
     const trigger = triggerRef.current?.getBoundingClientRect();
-    if (trigger) setSide(resolveSide(trigger, preferredSide, Math.max(NOMINAL_ROOM, isVerticalSide(preferredSide) ? r.height : r.width)));
+    if (trigger)
+      setSide(resolveSide(trigger, preferredSide, Math.max(NOMINAL_ROOM, isVerticalSide(preferredSide) ? r.height : r.width), viewport()));
   }, [preferredSide, portal]);
 
   useLayoutEffect(
@@ -481,7 +401,7 @@ export function HoldPopover<T>({
   const openWith = (next: Mode) => {
     const rect = triggerRef.current?.getBoundingClientRect();
     if (rect) {
-      setSide(resolveSide(rect, preferredSide, NOMINAL_ROOM));
+      setSide(resolveSide(rect, preferredSide, NOMINAL_ROOM, viewport()));
       setAnchor({ left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom });
     }
     if (modeRef.current === 'closed') onOpen?.();
@@ -807,7 +727,7 @@ export function HoldPopover<T>({
         onContextMenu={onContextMenu}
         className={popoverClassName}
         style={{
-          ...(portal && anchor ? placementStyle(anchor, side, panel) : inlineStyle(side)),
+          ...(portal && anchor ? placementStyle(anchor, side, panel, viewport()) : inlineStyle(side)),
           // Portalled, it is a sibling of the whole app and has to outrank everything.
           zIndex: portal ? 50 : 20,
           touchAction: 'none',
