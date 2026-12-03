@@ -340,8 +340,9 @@ under a point, outermost first, and `setAttachLadder` offers them as a ladder: a
 belongs to the rung in effect and follows it. A wheel walks it (`stepAttachRung`); a pen and a
 finger see it unasked. **`DrawzeeLadder`** (`drawzee-ladder` in the registry) is its chrome: an
 outline on the rung, the writing a stroke joins underlined, and a panel naming the rung that a
-hand swipes to step, keeping out from under the pointer. It reads `useAttachLadder(surface)`,
-which follows the ladder at the rate the surface paints (`surface.onPaint`); the rules are in
+hand swipes to step, keeping out from under the pointer. It reads `useAttachLadder(surface,
+options)`, which follows the ladder at the rate the surface paints (`surface.onPaint`); an app
+that reads the ladder itself too follows it once and hands it to **`LadderPanel`**. The rules are in
 `drawzee/toolbar` (`ladderWindow`, `rungsSwiped`, `ladderCorner`, `rungIcon`, `ladderMarks`).
 
 ## Comment threads

@@ -1,7 +1,7 @@
 'use client';
 
 import type { Surface } from 'drawzee/dom';
-import { useAttachLadder, useChromeWords, useLook } from 'drawzee/react/toolbar';
+import { type AttachLadder, type AttachLadderOptions, useAttachLadder, useChromeWords, useLook } from 'drawzee/react/toolbar';
 import { contrastOn, type LadderBox, ladderWindow, peekStrength, type RungIcon, rungIcon, rungsSwiped } from 'drawzee/toolbar';
 import { AppWindow, type LucideIcon, Monitor, RectangleHorizontal, Spline, SquareDashed, Type } from 'lucide-react';
 import { useRef } from 'react';
@@ -19,11 +19,24 @@ const RUNG_ICONS: Record<RungIcon, LucideIcon> = {
 /** A box moves between rungs rather than cutting: the movement is what explains a step. */
 const MOVES = 'transition-[left,top,width,height] duration-150 ease-out motion-reduce:transition-none';
 
-export interface DrawzeeLadderProps {
-  surface: Surface | null;
+export interface LadderPanelProps {
+  /** The ladder to draw, as `useAttachLadder` follows it; nothing while there is none. */
+  ladder: AttachLadder | null;
   /** Room the page's own bars take from the canvas's left edge and corners, in px. */
   inset?: { top?: number; bottom?: number; left?: number };
   className?: string;
+}
+
+export interface DrawzeeLadderProps extends Omit<LadderPanelProps, 'ladder'> {
+  surface: Surface | null;
+  /** How the ladder is followed: `rungs` re-measures each rung's box, for things that move. */
+  options?: AttachLadderOptions;
+}
+
+/** {@link LadderPanel} over the ladder `surface` is walking. Follow the ladder yourself and
+ *  hand it to `LadderPanel` where something else reads it too, such as a grid scoped to it. */
+export function DrawzeeLadder({ surface, options, ...props }: DrawzeeLadderProps) {
+  return <LadderPanel ladder={useAttachLadder(surface, options)} {...props} />;
 }
 
 /**
@@ -33,8 +46,7 @@ export interface DrawzeeLadderProps {
  * stylus and no wheel can; it keeps to the bottom-left corner unless the pointer is in its way.
  * None of it is part of the picture, and only the panel takes a press.
  */
-export function DrawzeeLadder({ surface, inset, className }: DrawzeeLadderProps) {
-  const ladder = useAttachLadder(surface);
+export function LadderPanel({ ladder, inset, className }: LadderPanelProps) {
   const words = useChromeWords();
   const { accent } = useLook();
   /** The swipe in hand: one finger at a time, where it started and the rungs it has spent, so a
