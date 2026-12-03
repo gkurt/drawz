@@ -870,7 +870,7 @@ export function ColorWheelButton({
       }}
       onOutsidePress={onOutsidePress}
       layerProps={layer}
-      popoverClassName="bg-popover text-popover-foreground rounded-2xl border p-2 shadow-lg"
+      popoverClassName="bg-popover text-popover-foreground flex rounded-2xl border p-2 shadow-lg data-[side=bottom]:flex-col data-[side=top]:flex-col"
       renderPopover={() => (
         <ColorPicker value={value} onChange={onPick} presets={presets} presetTones={presetTones} hue={hue} alpha={alpha} size={size} />
       )}

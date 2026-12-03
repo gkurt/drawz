@@ -16,7 +16,8 @@
  *
  * The popover is portalled and fixed against the trigger, so nothing that clips or transforms
  * the trigger cuts it; or, with `portal` off, laid beside the trigger inside its wrapper. The
- * trigger and the wrapper say `data-open`, the popover `data-side`.
+ * trigger and the wrapper say `data-open`, the popover `data-side`, by which a page lays it
+ * out: its contents run across a popover beside the trigger and down one above or below.
  */
 import {
   type CSSProperties,
@@ -803,8 +804,6 @@ export function HoldPopover<T>({
           // Portalled, it is a sibling of the whole app and has to outrank everything.
           zIndex: portal ? 50 : 20,
           touchAction: 'none',
-          display: 'flex',
-          flexDirection: isVerticalSide(side) ? 'column' : 'row',
         }}
       >
         {renderPopover({ side, active })}

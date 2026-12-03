@@ -152,7 +152,7 @@ function ChoiceKey({ param }: { param: ParamState }) {
         if (next !== undefined && next !== value) set(next);
       }}
       pickAt={(x, y, el) => hitData(el, 'choice', x, y)}
-      popoverClassName={cn(popupClass, 'gap-0.5 p-1')}
+      popoverClassName={cn(popupClass, 'flex gap-0.5 p-1 data-[side=bottom]:flex-col data-[side=top]:flex-col')}
       renderPopover={({ side: s, active }) => (
         <Tooltip.Provider>
           {options.map((option) => (
