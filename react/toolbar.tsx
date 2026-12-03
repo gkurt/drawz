@@ -92,7 +92,6 @@ import {
   ToolbarModel,
   type ToolbarState,
 } from '#toolbar/index.ts';
-import type { PictureRegion } from '#web/index.ts';
 import {
   browserClipboard,
   browserSampleColor,
@@ -266,27 +265,40 @@ export function useGround(): [Ground, (change: GroundFields) => void] {
   return [ground, useCallback((change: GroundFields) => model.setGround(change), [model])];
 }
 
-/** A camera surface's map and the ways to move its view: what `DrawzeeMinimap` and
- *  `DrawzeeViewMenu` read. */
-export interface SurfaceMap {
-  /** What is mapped, in page units. */
-  frame: PictureRegion;
-  /** The part of it on screen now. */
+/** What a map and a zoom menu read of a view, any view: a drawzee surface's camera
+ *  ({@link useSurfaceMap}) or a page's own pan and zoom over a picture. Points and regions are
+ *  fractions of what is mapped. */
+export interface ViewControls {
+  /** The part of what is mapped on screen now. May run past its edges where the view does. */
   window: MapRegion;
-  /** Whether some of it is out of view, the only time a map is worth showing. */
-  cut: boolean;
+  /** The zoom, as a multiple of whatever 100% means to this view. */
   zoom: number;
   atMin: boolean;
   atMax: boolean;
-  /** Changes whenever the drawing or the view did, for a map that must paint again. */
-  painted: number;
-  /** Put a point of the frame (fractions of it) in the middle of the view. */
+  /** Whether the view shows the whole already, when the view knows; Fit is then idle. */
+  atFit?: boolean;
+  /** Put a point in the middle of the view. */
   centreOn(at: { x: number; y: number }): void;
+  /** Show the whole of what is mapped. */
   fit(): void;
+  /** Zoom by `factor` about the middle of the view. */
   zoomBy(factor: number): void;
+  /** One screen pixel to one pixel of what is shown. */
   actualSize(): void;
-  /** Paint the drawing into `ctx`, the frame filling its canvas. */
-  paint(ctx: CanvasRenderingContext2D): void;
+  /** Show `region` whole, for a view that can: the zoom menu's Zoom to crop. */
+  frameRegion?(region: MapRegion): void;
+}
+
+/** A view's map: its {@link ViewControls}, the shape of what it maps and how to paint it small. */
+export interface ViewMap extends ViewControls {
+  /** The shape of what is mapped, in any unit: a drawing's page units, a picture's pixels. */
+  size: { width: number; height: number };
+  /** Whether some of it is out of view, the only time a map is worth showing. */
+  cut: boolean;
+  /** Changes whenever what is painted or the view did, for a map that must paint again. */
+  painted: number;
+  /** Paint the drawing into `ctx`, what is mapped filling its canvas. */
+  paint?: (ctx: CanvasRenderingContext2D) => void;
 }
 
 /** The look the drawing's chrome wears ({@link setLook}), followed as the page changes it. */
@@ -478,7 +490,7 @@ class MapChanges {
 
 /** The map of `surface`, followed as its drawing changes and its camera or container moves;
  *  `null` for a surface with no camera or a drawing with nothing in it. */
-export function useSurfaceMap(surface: Surface | null): SurfaceMap | null {
+export function useSurfaceMap(surface: Surface | null): ViewMap | null {
   const model = useToolbar();
   const store = useMemo(() => new MapChanges(surface, model), [surface, model]);
   const painted = useSyncExternalStore(store.subscribe, store.read, store.read);
@@ -491,7 +503,7 @@ export function useSurfaceMap(surface: Surface | null): SurfaceMap | null {
   const view = camera.view;
   const window = mapWindow(view, size, frame);
   return {
-    frame,
+    size: { width: frame.w, height: frame.h },
     window,
     cut: mapCut(window),
     zoom: view.zoom,
@@ -513,7 +525,7 @@ export function usePalette(): Palette {
 
 /** The chrome's own words, the app's where it gave them. */
 export function useChromeWords(): ChromeWords {
-  return useChrome().words;
+  return use(ChromeContext)?.words ?? CHROME_WORDS;
 }
 
 /** How to pick a colour off the screen, or null where there is none. */

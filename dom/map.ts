@@ -55,11 +55,17 @@ export function mapCut(window: MapRegion): boolean {
 }
 
 /**
- * The drawing into `ctx`, `frame` filling its canvas: the ground's colour and the marks, through
- * the renderer the surface paints with, so a mark on the map cannot disagree with the page. A
- * mosaic this small is a hole either way.
+ * The drawing into `ctx`, `frame` filling its canvas: the ground and the marks, through the
+ * renderer the page paints with, so a mark on the map cannot disagree with the page. A drawing
+ * over a picture has no ground, so the picture a map lays under it shows through. `images` is
+ * a surface's, or any page's own cache. A mosaic this small is a hole either way.
  */
-export function paintMap(ctx: CanvasRenderingContext2D, surface: Surface, controller: Controller, frame: PictureRegion): void {
+export function paintMap(
+  ctx: CanvasRenderingContext2D,
+  surface: Pick<Surface, 'images'>,
+  controller: Pick<Controller, 'scene' | 'clipOf' | 'ground'>,
+  frame: PictureRegion,
+): void {
   const s = ctx.canvas.width / frame.w;
   drawScene(
     ctx,

@@ -261,6 +261,7 @@ export interface ChromeWords {
   zoomIn: string;
   zoomOut: string;
   actualSize: string;
+  zoomToCrop: string;
   /** Show the whole drawing: its sheet, else its marks. */
   fit: string;
   /** The attachment ladder's panel: what the next shape will belong to. */
@@ -323,6 +324,7 @@ export const CHROME_WORDS: ChromeWords = {
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
   actualSize: 'Actual size',
+  zoomToCrop: 'Zoom to crop',
   fit: 'Fit the drawing',
   ladder: 'What this belongs to',
   ladderFrom: (name) => `From ${name}`,

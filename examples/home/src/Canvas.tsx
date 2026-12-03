@@ -4,7 +4,7 @@
 // best effort.
 import { type Author, type PointerHistory, type PointerStyle, pointerStyles, toScreen } from 'drawzee';
 import { createDrawing, type Drawing, type Surface } from 'drawzee/dom';
-import { ToolbarProvider } from 'drawzee/react/toolbar';
+import { ToolbarProvider, useSurfaceMap } from 'drawzee/react/toolbar';
 import { exportPicture, type PagePointerPainter, setPointerPainter } from 'drawzee/web';
 import { Circle, Dot, ImageDown, type LucideIcon, Maximize, Navigation2, Sparkles, Waves } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -193,8 +193,7 @@ function PeerBoard({ peer }: { peer: Peer }) {
       overlay={
         <>
           <span className="tag">{author.name}</span>
-          <DrawzeeMinimap surface={surface} corner="top-right" inset={MAP_INSET} />
-          <DrawzeeViewMenu surface={surface} />
+          <MapChrome surface={surface} />
           <DrawzeeThreads surface={surface} inset={MAP_INSET} />
           <DrawzeePictureSources surface={surface} />
         </>
@@ -239,4 +238,15 @@ function useSynced(a: Drawing, b: Drawing, net: Net): boolean {
     [a, b, net],
   );
   return synced;
+}
+
+/** The canvas's map and zoom menu, over its camera: inside the toolbar's provider, which the map reads. */
+function MapChrome({ surface }: { surface: Surface | null }) {
+  const map = useSurfaceMap(surface);
+  return (
+    <>
+      <DrawzeeMinimap map={map} corner="top-right" inset={MAP_INSET} />
+      <DrawzeeViewMenu map={map} target={surface?.element ?? null} />
+    </>
+  );
 }
