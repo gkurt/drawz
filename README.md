@@ -7,10 +7,12 @@ A collaborative drawing engine and its renderer.
   only the app around it can do (read handwriting, read the text under a pen, pick a file, open
   a text box) it asks through optional `ControllerHooks`, and does without where they are absent.
 - `web/`: the renderer for a page, `crates/draw` compiled to wasm, painting straight onto the
-  page's canvas (`drawzee/web`), and a Vite plugin that keeps it built (`drawzee/vite`).
+  page's canvas (`drawzee/web`). The package ships it built and inlined, so it loads in any
+  bundler with no setup ([The ink module](#the-ink-module)).
 - `crates/`: the renderer natively (`draw`), on a Canvas 2D over Skia (`canvas`), and the
   pointers it paints (`pointer`).
-- `wasm/`: the crate the page's module is built from (`scripts/build.mjs`).
+- `wasm/`: the crate the page's module is built from (`scripts/build.mjs`), published as
+  `drawzee-web`.
 - `dom/`: a ready surface for a page (`drawzee/dom`): the two canvases, the pointer and keys,
   the text box, where the Image tool's picture comes from, and the lines in its backdrop a
   mark snaps onto. It has no toolbar.
@@ -28,6 +30,30 @@ A collaborative drawing engine and its renderer.
   drawing over a screen of windows (tools, backdrop, frames) and a canvas two people share
   (ground, camera, sync, threads, pointers) (port 36592).
 - `examples/shadcn`: the registry items in a Tailwind app, light and dark (port 36593).
+
+## The ink module
+
+The renderer is a wasm module, published inside the package: `loadInk()` (or the first paint)
+loads it with no setup, in Vite, webpack, Rollup, Parcel, esbuild or no bundler at all, since it
+is inlined as base64 in a chunk of its own. To serve it as a file instead, which keeps the
+~700 KB of base64 off the page, hand it over before the first paint:
+
+```ts
+import wasm from 'drawzee/drawzee_web_bg.wasm?url'; // or your bundler's way to a file's URL
+import { configureInk } from 'drawzee/web';
+
+configureInk({ wasm }); // a URL, a Response, the bytes or a WebAssembly.Module
+```
+
+An app that paints its own pointers natively builds its own module over the `drawzee-web`
+crate (see [Pointers](#pointers)) and hands both halves of that build over:
+
+```ts
+configureInk({ bindings: () => import('./ink/pkg/my_ink.js'), wasm: myInkWasmUrl });
+```
+
+The module must be built from the same drawzee release as the package; `loadInk()` refuses
+another one, naming both.
 
 ## A surface
 
@@ -208,7 +234,8 @@ Any other kind is the app's: `ControllerHooks.pointerStyle(kind)` says how much 
 reads and whether it is still moving, and it is painted
 
 - natively, by a crate over `drawzee-web` whose `#[wasm_bindgen(start)]` calls
-  `paint_pointers_with(paint)`, built with `drawzee({ crate: "path/to/that/crate" })`; asked
+  `paint_pointers_with(paint)`, built by the app (`wasm-bindgen --target web`) and handed to
+  `configureInk({ bindings, wasm })`; asked
   first, so it may restyle drawzee's kinds too, and hand them on to
   `drawzee_pointer::live::paint_live`;
 - or in the page, by `setPointerPainter(paint)` (`drawzee/web`), for what the module leaves.
@@ -330,6 +357,7 @@ What only the app can do goes through either provider, with web defaults:
 
 ```bash
 bun test             # the engine
-bun run build        # the wasm renderer into dist/
+bun run build        # the package into dist/: the wasm module, then the JavaScript and types
+bun scripts/consumers/check.ts  # the built package in a bare Vite and webpack app, in Chromium
 cargo test
 ```

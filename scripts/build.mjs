@@ -1,12 +1,13 @@
-// Builds the wasm half into `dist/`: cargo for `wasm32-unknown-unknown`, then wasm-bindgen
-// for a page's ES module, then (for a release) wasm-opt when it is installed. Quick when
-// nothing changed: cargo is incremental, and the binding is redone only when cargo wrote a
-// module other than the one bound last.
+// Builds the wasm half into `wasm/pkg/`: cargo for `wasm32-unknown-unknown`, then wasm-bindgen
+// for a page's ES module, then (for a release) wasm-opt when it is installed, then the module
+// as base64 (`drawzee_web_inline.js`), which `drawzee/web` loads when the app hands it no wasm.
+// Quick when nothing changed: cargo is incremental, and the binding is redone only when cargo
+// wrote a module other than the one bound last. `scripts/build-package.ts` bundles the result.
 //
 //   node scripts/build.mjs          # what ships: LTO, wasm-opt
 //   node scripts/build.mjs --dev    # what a dev server rebuilds on every edit: no LTO, no wasm-opt
 //
-// `web/vite.mjs` runs it for every app that loads the renderer. Needs the
+// The examples' dev server runs it on every Rust edit (`scripts/vite-wasm.ts`). Needs the
 // `wasm32-unknown-unknown` target (rust-toolchain.toml lists it) and wasm-bindgen-cli at the
 // version `wasm/Cargo.toml` pins:
 //   cargo install wasm-bindgen-cli --version 0.2.121
@@ -20,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** This package's own module: every pointer the page does not paint is the plain dot. */
 export const OWN_CRATE = join(root, 'wasm');
-export const OWN_DIST = join(root, 'dist');
+export const OWN_DIST = join(root, 'wasm', 'pkg');
 const PINNED = '0.2.121';
 /** The name every module is bound under, whichever crate it was built from, which is what
  *  `web/index.ts` imports. */
@@ -109,8 +110,21 @@ export async function build({ dev = false, crate = OWN_CRATE, dist = OWN_DIST } 
       crate,
     ).catch(() => console.warn('drawzee: no wasm-opt, so the module ships unoptimised (brew install binaryen)'));
   }
+  unbindDefault(join(dist, `${OUT_NAME}.js`));
+  const wasm = readFileSync(join(dist, `${OUT_NAME}_bg.wasm`));
+  writeFileSync(join(dist, `${OUT_NAME}_inline.js`), `export default ${JSON.stringify(wasm.toString('base64'))};\n`);
   writeFileSync(stamp, now);
   return true;
+}
+
+/** The bindings' own fallback, a URL beside them, taken out: the page always hands the module
+ *  its wasm (`web/index.ts`), and a bundler that saw `new URL(…, import.meta.url)` would ship a
+ *  second copy of it that nothing loads. */
+function unbindDefault(glue) {
+  const fallback = `new URL('${OUT_NAME}_bg.wasm', import.meta.url)`;
+  const source = readFileSync(glue, 'utf8');
+  if (!source.includes(fallback)) throw new Error(`drawzee: ${glue} no longer falls back to ${fallback}; check the wasm-bindgen output`);
+  writeFileSync(glue, source.replace(fallback, `(() => { throw new Error('drawzee: the module was handed no wasm'); })()`));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

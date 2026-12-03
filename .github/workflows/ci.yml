@@ -33,3 +33,26 @@ jobs:
       - run: cargo test
       # The page module, which `cargo test` (the native crates) leaves out.
       - run: cargo check -p drawzee-web --target wasm32-unknown-unknown
+
+  # The package as an app gets it: built, packed, installed into a bare Vite app and a bare
+  # webpack app (no Rust, no plugin, no config), built, and loaded in Chromium.
+  consumers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      # rustup reads rust-toolchain.toml, which adds the wasm32 target.
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      # The wasm-bindgen CLI at the version `wasm/Cargo.toml` pins; wasm-opt shrinks the module.
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@0.2.121
+      - run: sudo apt-get update && sudo apt-get install -y binaryen
+      - run: bun i
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run build
+      - run: bun scripts/consumers/check.ts

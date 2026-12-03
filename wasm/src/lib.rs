@@ -63,6 +63,14 @@ pub fn paint_pointers_with(paint: NativePointers) {
     NATIVE_POINTERS.with(|native| native.set(Some(paint)));
 }
 
+/// The drawzee release this module was built from: `drawzee/web` refuses a module from another
+/// one, an app's own build over this crate included, since the bindings and the page's half
+/// must match.
+#[wasm_bindgen]
+pub fn drawzee_version() -> String {
+    env!("CARGO_PKG_VERSION").to_string()
+}
+
 /// The page's look (`src/render/look.ts`), for every paint from now on.
 #[wasm_bindgen]
 pub fn set_look(

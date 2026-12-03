@@ -27,76 +27,63 @@
   },
   "exports": {
     ".": {
-      "types": "./src/index.ts",
-      "default": "./src/index.ts"
+      "drawzee@dev": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     },
     "./web": {
-      "types": "./web/index.ts",
-      "default": "./web/index.ts"
+      "drawzee@dev": "./web/index.ts",
+      "types": "./dist/web.d.ts",
+      "default": "./dist/web.js"
     },
     "./dom": {
-      "types": "./dom/index.ts",
-      "default": "./dom/index.ts"
+      "drawzee@dev": "./dom/index.ts",
+      "types": "./dist/dom.d.ts",
+      "default": "./dist/dom.js"
     },
     "./edges": {
-      "types": "./edges/index.ts",
-      "default": "./edges/index.ts"
+      "drawzee@dev": "./edges/index.ts",
+      "types": "./dist/edges.d.ts",
+      "default": "./dist/edges.js"
     },
     "./backdrop": {
-      "types": "./backdrop/index.ts",
-      "default": "./backdrop/index.ts"
+      "drawzee@dev": "./backdrop/index.ts",
+      "types": "./dist/backdrop.d.ts",
+      "default": "./dist/backdrop.js"
     },
     "./toolbar": {
-      "types": "./toolbar/index.ts",
-      "default": "./toolbar/index.ts"
+      "drawzee@dev": "./toolbar/index.ts",
+      "types": "./dist/toolbar.d.ts",
+      "default": "./dist/toolbar.js"
     },
     "./react": {
-      "types": "./react/index.tsx",
-      "default": "./react/index.tsx"
+      "drawzee@dev": "./react/index.tsx",
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
     },
     "./react/threads": {
-      "types": "./react/threads.tsx",
-      "default": "./react/threads.tsx"
+      "drawzee@dev": "./react/threads.tsx",
+      "types": "./dist/react/threads.d.ts",
+      "default": "./dist/react/threads.js"
     },
     "./react/toolbar": {
-      "types": "./react/toolbar.tsx",
-      "default": "./react/toolbar.tsx"
+      "drawzee@dev": "./react/toolbar.tsx",
+      "types": "./dist/react/toolbar.d.ts",
+      "default": "./dist/react/toolbar.js"
     },
-    "./vite": {
-      "types": "./web/vite.d.mts",
-      "default": "./web/vite.mjs"
-    },
+    "./drawzee_web_bg.wasm": "./dist/drawzee_web_bg.wasm",
     "./fonts.css": "./fonts/fonts.css"
   },
   "files": [
-    "src",
-    "web",
-    "dom",
-    "edges",
-    "backdrop",
-    "toolbar",
-    "react",
+    "dist",
     "fonts/fonts.css",
-    "scripts/build.mjs",
-    "scripts/build.d.mts",
-    "Cargo.toml",
-    "Cargo.lock",
-    "rust-toolchain.toml",
-    "crates/*/Cargo.toml",
-    "crates/*/src",
     "crates/draw/fonts",
-    "wasm/Cargo.toml",
-    "wasm/src",
-    "THIRD-PARTY-LICENSES.md",
-    "!**/*.test.ts",
-    "!**/*.test.tsx",
-    "!**/*.gen.ts",
-    "!**/*.fixtures.json",
-    "!**/tests.rs",
-    "!src/render/golden"
+    "THIRD-PARTY-LICENSES.md"
   ],
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/build.mjs && tsdown",
+    "build:wasm": "node scripts/build.mjs --dev",
+    "prepack": "bun run build",
     "lint": "oxlint && bun fmt --check",
     "fix": "oxlint --fix && bun fmt",
     "test": "bun test",
@@ -133,9 +120,11 @@
     "@types/react-dom": "^19",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
+    "playwright": "^1.65.2",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "tegami": "^1.5.0",
+    "tsdown": "^0.23.8",
     "typescript": "^7.1.0-beta",
     "vite": "^8.3.0"
   }

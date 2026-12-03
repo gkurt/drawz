@@ -16,7 +16,9 @@ bun fmt            # Format (Bun's built-in formatter)
 bun run lint       # Lint + format check
 bun run fix        # Lint autofix + format
 bun run checks     # Everything: lint + type check + test
-bun run build      # The wasm renderer into dist/
+bun run build      # The package into dist/ (wasm module, then tsdown)
+bun run build:wasm # Only the ink module, into wasm/pkg/, for the tests and examples
+bun scripts/consumers/check.ts  # The packed package in bare Vite + webpack apps, in Chromium
 cargo test         # The Rust half
 bun run --cwd examples/basic dev                  # The example, on port 36591
 bun run --cwd examples/home dev                   # The homepage demoing every feature, on port 36592
@@ -45,7 +47,7 @@ never npm or pnpm. `cargo fmt` formats the Rust.
   saved format is `drawzee/scene@1`.
 - **Pointers paint natively.** drawzee keeps every pointer's history and draws unknown kinds
   as a dot; an app paints its own through `pointerStyle`, a crate over `drawzee-web` calling
-  `paint_pointers_with` (built with `drawzee({ crate })` from `drawzee/vite`), and
+  `paint_pointers_with` (built by the app, handed over with `configureInk({ bindings, wasm })`), and
   `setPointerPainter` for what only the page can paint.
 - `crates/draw` is the only ink renderer. A browser gets it as wasm over its own canvas,
   never Skia.
@@ -57,9 +59,11 @@ never npm or pnpm. `cargo fmt` formats the Rust.
   and asserted on both sides. A failing side means they drifted: port the change, never
   regenerate to make a test pass. `src/render/golden/` holds reference pictures the same way.
   The formatter skips the generated JSON so a regeneration diffs only what changed.
-- **`drawzee/vite` must run `enforce: "pre"`**: without it Vite's resolver wins and an app
-  silently bundles this package's plain module instead of its own crate's. For the same
-  reason `web/index.ts` keeps its `../dist/` imports rather than the `#` alias.
+- **The package ships built code that needs nothing from an app's toolchain.** JavaScript and
+  types from tsdown (`dist/`), the sources only behind the `drawzee@dev` condition, the ink
+  module built and inlined (`configureInk` for a file or an app's own build). No bundler
+  plugin, no Rust, no `?url`. `scripts/package.test.ts` holds the shape;
+  `scripts/consumers/check.ts` proves it in a bare Vite and webpack app before a release.
 
 - **The registry's items are copied into apps.** They import each other at
   `@/components/drawzee/*`, where `shadcn add` puts them (each file's `target` in

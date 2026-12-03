@@ -1,13 +1,14 @@
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { drawzee } from 'drawzee/vite';
 import { defineConfig } from 'vite';
+// oxlint-disable-next-line no-restricted-imports -- the repo's dev loop, outside any package on purpose (never shipped)
+import { drawzeeDev } from '../../scripts/vite-wasm.ts';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), drawzee()],
+  plugins: [react(), tailwindcss(), drawzeeDev()],
   resolve: {
     // The registry's components, where `shadcn add` would put them.
     alias: {

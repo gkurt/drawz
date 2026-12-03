@@ -39,6 +39,12 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libfreetype-dev libfontconfig1-dev
       - run: rustup show
       - uses: Swatinem/rust-cache@v2
+      # The npm package ships the ink module built (`prepack`: `bun run build`): the
+      # wasm-bindgen CLI at the version `wasm/Cargo.toml` pins, and wasm-opt to shrink it.
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@0.2.121
+      - run: sudo apt-get install -y binaryen
 
       # A crates.io token for this run, from the crates' trusted publisher. Only a run with no
       # pending changelogs publishes; a run that opens the Version Packages PR needs none.

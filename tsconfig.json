@@ -11,6 +11,7 @@
 
     "jsx": "react-jsx",
     "moduleResolution": "nodenext",
+    "customConditions": ["drawzee@dev"],
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "allowJs": true,
