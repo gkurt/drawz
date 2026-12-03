@@ -671,7 +671,7 @@ function Part({ part }: { part: MessagePart }) {
     case 'text':
       return <p className="break-words whitespace-pre-wrap">{part.text}</p>;
     case 'image': {
-      const src = media?.url(part.blob) ?? part.preview ?? null;
+      const src = media.url(part.blob) ?? part.preview ?? null;
       return src ? (
         <img src={src} alt={part.name ?? ''} className="max-h-40 w-full rounded-md border object-contain" />
       ) : (
@@ -679,7 +679,7 @@ function Part({ part }: { part: MessagePart }) {
       );
     }
     case 'video': {
-      const src = media?.url(part.blob) ?? null;
+      const src = media.url(part.blob);
       return src ? (
         <video src={src} controls className="max-h-40 w-full rounded-md" />
       ) : (
@@ -687,7 +687,7 @@ function Part({ part }: { part: MessagePart }) {
       );
     }
     case 'audio': {
-      const src = media?.url(part.blob) ?? null;
+      const src = media.url(part.blob);
       return (
         <div className="flex flex-col gap-1">
           {src ? (
@@ -700,7 +700,7 @@ function Part({ part }: { part: MessagePart }) {
       );
     }
     case 'file':
-      return <FileRow name={part.name} href={media?.url(part.blob) ?? null} />;
+      return <FileRow name={part.name} href={media.url(part.blob)} />;
   }
 }
 

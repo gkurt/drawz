@@ -67,7 +67,7 @@ let keys = 0;
 /**
  * The box a message is written in: words, files pasted, dropped or attached, and voice notes
  * recorded here, each kept ({@link useThreadMedia}) as it arrives so a post carries names
- * rather than bytes; with nowhere to keep them, a message is words and voice notes the
+ * rather than bytes; where the keeper takes none, a message is words and voice notes the
  * recorder keeps itself. A voice note shows what it seems to say while it records and its
  * transcript once known; posting never waits for one, the parts it hands over do.
  *
@@ -129,20 +129,21 @@ export function ThreadComposer({
         for (const piece of live.current) if (piece.kind === 'file' && piece.preview) URL.revokeObjectURL(piece.preview);
         if (posted.current) return;
         for (const r of recording.values()) r.cancel();
-        for (const landing of kept.values()) void landing.then((blob) => blob && media?.forget?.(blob));
+        for (const landing of kept.values()) void landing.then((blob) => blob && media.forget?.(blob));
       };
     },
     [media],
   );
 
   const addFiles = (files: File[]) => {
-    if (!media) return;
+    const keep = media.keep?.bind(media);
+    if (!keep) return;
     setError(null);
     for (const file of files) {
       const key = `p${++keys}`;
       const preview = file.type.startsWith('image/') ? URL.createObjectURL(file) : null;
       setPieces((all) => [...all, { key, kind: 'file', file, preview, blob: null }]);
-      const keeping = media.keep(file).then(
+      const keeping = keep(file).then(
         (blob) => {
           update(key, { blob });
           return blob;
@@ -171,7 +172,7 @@ export function ThreadComposer({
         void clip.transcript.then((t) => update(key, { state: 'done', transcript: t?.text ?? null }));
         // A recorder that keeps its clips itself has named it already.
         if (!('file' in clip)) return clip.blob;
-        if (!media) throw new Error('nowhere to keep a voice note');
+        if (!media.keep) throw new Error('nowhere to keep a voice note');
         const blob = await media.keep(clip.file);
         update(key, { blob });
         return blob;
@@ -227,7 +228,7 @@ export function ThreadComposer({
     }
     const landing = pending.current.get(piece.key);
     pending.current.delete(piece.key);
-    void landing?.then((blob) => blob && media?.forget?.(blob));
+    void landing?.then((blob) => blob && media.forget?.(blob));
   };
 
   // Marked posted before anything is awaited: an owner may close the box at once, and what is
@@ -272,16 +273,17 @@ export function ThreadComposer({
   }));
 
   const keep = (e: { preventDefault(): void }) => e.preventDefault();
+  const takesFiles = media.keep !== undefined;
   return (
     <div
       className={cn('flex w-80 flex-col gap-1.5', className)}
       onKeyDown={(e) => e.stopPropagation()}
       onDragOver={(e) => {
-        if (media && e.dataTransfer.types.includes('Files')) e.preventDefault();
+        if (takesFiles && e.dataTransfer.types.includes('Files')) e.preventDefault();
       }}
       onDrop={(e) => {
         const files = Array.from(e.dataTransfer.files);
-        if (!media || files.length === 0) return;
+        if (!takesFiles || files.length === 0) return;
         e.preventDefault();
         e.stopPropagation();
         addFiles(files);
@@ -305,7 +307,7 @@ export function ThreadComposer({
           onChange={(e) => setText(e.target.value)}
           onPaste={(e) => {
             const files = Array.from(e.clipboardData.files);
-            if (!media || files.length === 0) return;
+            if (!takesFiles || files.length === 0) return;
             e.preventDefault();
             addFiles(files);
           }}
@@ -320,7 +322,7 @@ export function ThreadComposer({
           }}
         />
         <InputGroupAddon align="block-end">
-          {media ? (
+          {takesFiles ? (
             <>
               <input
                 ref={picker}

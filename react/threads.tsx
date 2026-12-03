@@ -178,7 +178,7 @@ const DRAWZEE_LAYER: Readonly<Record<string, string>> = { [DRAWZEE_ATTR]: '' };
 interface ThreadsChrome {
   source: ThreadsSource;
   words: ThreadWords;
-  media: ThreadMedia | null;
+  media: ThreadMedia;
   recorder: VoiceRecorder | null;
   layer: Readonly<Record<string, string>>;
 }
@@ -197,8 +197,8 @@ export interface ThreadsProviderProps {
   /** The app's words for threads, English otherwise. */
   words?: Partial<ThreadWords>;
   /** Where the files a comment carries are kept. The page's memory by default, shared by every
-   *  drawing on the page and gone with it; `null` takes no files, and a message is words. */
-  media?: ThreadMedia | null;
+   *  drawing on the page and gone with it. */
+  media?: ThreadMedia;
   /** What records a voice note. The browser's by default, transcribing on the device where it
    *  can; `null` offers none. */
   recorder?: VoiceRecorder | null;
@@ -215,7 +215,7 @@ export function ThreadsProvider({ source, words, media, recorder, layer, childre
     () => ({
       source,
       words: { ...THREAD_WORDS, ...words },
-      media: media === undefined ? defaultMedia() : media,
+      media: media ?? defaultMedia(),
       recorder: recorder === undefined ? defaultRecorder() : recorder,
       layer: layer ? { ...DRAWZEE_LAYER, ...layer } : DRAWZEE_LAYER,
     }),
@@ -241,8 +241,8 @@ export function useThreadWords(): ThreadWords {
   return useThreadsChrome().words;
 }
 
-/** Where the files a comment carries are kept, or `null` where a message is words only. */
-export function useThreadMedia(): ThreadMedia | null {
+/** Where the files a comment carries are kept. */
+export function useThreadMedia(): ThreadMedia {
   return useThreadsChrome().media;
 }
 

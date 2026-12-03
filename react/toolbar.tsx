@@ -212,7 +212,7 @@ export interface ToolbarProviderProps {
    *  that tells its interface apart from what is under it, as a click-through window does. */
   layer?: Readonly<Record<string, string>>;
   /** Where the files a comment carries are kept, as `ThreadsProvider` takes it. */
-  media?: ThreadMedia | null;
+  media?: ThreadMedia;
   /** What records a voice note, as `ThreadsProvider` takes it. */
   recorder?: VoiceRecorder | null;
   children: ReactNode;

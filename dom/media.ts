@@ -7,8 +7,9 @@
 
 /** A keeper of a message's files. */
 export interface ThreadMedia {
-  /** Keep `file`, answering the name a message part carries for it. */
-  keep(file: Blob): Promise<string>;
+  /** Keep `file`, answering the name a message part carries for it. Absent where files are
+   *  shown but none are taken, and a message is written in words. */
+  keep?(file: Blob): Promise<string>;
   /** A kept file as a URL this page can load, or `null` where it holds none by that name. */
   url(blob: string): string | null;
   /** A file kept for a message that was never posted. */
@@ -20,7 +21,7 @@ export interface ThreadMedia {
  * and every drawing on the page that shares this keeper reads what another kept. Gone when the
  * page is.
  */
-export function memoryMedia(): ThreadMedia {
+export function memoryMedia(): Required<ThreadMedia> {
   const urls = new Map<string, string>();
   return {
     async keep(file) {

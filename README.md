@@ -320,7 +320,7 @@ What only the app can do goes through either provider, with web defaults:
 
 - `media` (`ThreadMedia`): where a message's files are kept and loaded from. By default
   `memoryMedia()`, the page's memory, named by SHA-256 and shared by every drawing on the page.
-  `null` keeps none, and a message is words.
+  One with no `keep` shows files and takes none, and a message is words.
 - `recorder` (`VoiceRecorder`): what records a voice note. By default `browserRecorder()`:
   `MediaRecorder` and the microphone's level, with the Web Speech API transcribing on the
   device where the browser can (`transcribe: 'any'` allows a speech service; `false`, none).
