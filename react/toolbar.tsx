@@ -130,13 +130,75 @@ export interface ToolbarLabels {
 interface Chrome {
   model: ToolbarModel;
   labels: ToolbarLabels;
+}
+
+/** What the chrome can do and say, whether or not a drawing is round it: a colour picker on a
+ *  settings page needs the kept colours and the eyedropper as much as one on a toolbar. */
+interface Abilities {
   words: ChromeWords;
   sampleColor: SampleColor | null;
   keptColors: KeptColors;
   clipboard: ChromeClipboard;
+  layer: Readonly<Record<string, string>> | null;
 }
 
 const ChromeContext = createContext<Chrome | null>(null);
+const AbilitiesContext = createContext<Abilities | null>(null);
+
+/** What a page gets with no provider round it: the browser's eyedropper and clipboard, the
+ *  page's `localStorage` for kept colours, the default words. Made once. */
+let pageAbilities: Abilities | null = null;
+function defaultAbilities(): Abilities {
+  pageAbilities ??= {
+    words: CHROME_WORDS,
+    sampleColor: browserSampleColor(),
+    keptColors: localKeptColors,
+    clipboard: browserClipboard,
+    layer: null,
+  };
+  return pageAbilities;
+}
+
+function useAbilities(): Abilities {
+  return use(AbilitiesContext) ?? defaultAbilities();
+}
+
+export interface ChromeProviderProps {
+  /** The chrome's words, over the defaults (and over a provider round this one). */
+  words?: Partial<ChromeWords>;
+  /** Picks a colour off the screen. The browser's eyedropper by default, where it has one;
+   *  `null` offers none. */
+  sampleColor?: SampleColor | null;
+  /** Where the user's kept colours live. The page's `localStorage` by default. */
+  keptColors?: KeptColors;
+  /** The clipboard a picker copies to, and reads from where the page gets no `paste` event.
+   *  The page's own by default, write only. */
+  clipboard?: ChromeClipboard;
+  /** Attributes put on every layer of the chrome, beside `data-drawzee`: see
+   *  {@link ToolbarProviderProps.layer}. */
+  layer?: Readonly<Record<string, string>>;
+  children: ReactNode;
+}
+
+/**
+ * The app's words and abilities for every drawzee part under it, with or without a drawing:
+ * a colour picker, a map, a zoom menu. A {@link ToolbarProvider} inside takes what it does not
+ * set itself from here, so an app sets its eyedropper and kept colours once at its root.
+ */
+export function ChromeProvider({ words, sampleColor, keptColors, clipboard, layer, children }: ChromeProviderProps) {
+  const outer = useAbilities();
+  const abilities = useMemo<Abilities>(
+    () => ({
+      words: words ? { ...outer.words, ...words } : outer.words,
+      sampleColor: sampleColor === undefined ? outer.sampleColor : sampleColor,
+      keptColors: keptColors ?? outer.keptColors,
+      clipboard: clipboard ?? outer.clipboard,
+      layer: layer ?? outer.layer,
+    }),
+    [outer, words, sampleColor, keptColors, clipboard, layer],
+  );
+  return <AbilitiesContext value={abilities}>{children}</AbilitiesContext>;
+}
 
 function useChrome(): Chrome {
   const chrome = use(ChromeContext);
@@ -231,29 +293,29 @@ export function ToolbarProvider({
   children,
 }: ToolbarProviderProps) {
   const model = useMemo(() => (drawing instanceof ToolbarModel ? drawing : new ToolbarModel(drawing)), [drawing]);
-  const chrome = useMemo<Chrome>(
-    () => ({
-      model,
-      labels: labels ?? {},
-      words: { ...CHROME_WORDS, ...labels?.words },
-      sampleColor: sampleColor === undefined ? browserSampleColor() : sampleColor,
-      keptColors: keptColors ?? localKeptColors,
-      clipboard: clipboard ?? browserClipboard,
-    }),
-    [model, labels, sampleColor, keptColors, clipboard],
-  );
+  const chrome = useMemo<Chrome>(() => ({ model, labels: labels ?? {} }), [model, labels]);
   const threads = useMemo(() => drawingThreads({ controller: model.controller, subscribe: (l) => model.subscribeChanges(l) }), [model]);
+  const outerLayer = useAbilities().layer;
+  const shownLayer = layer ?? outerLayer ?? undefined;
   return (
     <ChromeContext value={chrome}>
-      <ThreadsProvider
-        source={threads}
-        {...(labels?.threadWords ? { words: labels.threadWords } : {})}
-        {...(media === undefined ? {} : { media })}
-        {...(recorder === undefined ? {} : { recorder })}
+      <ChromeProvider
+        {...(labels?.words ? { words: labels.words } : {})}
+        {...(sampleColor === undefined ? {} : { sampleColor })}
+        {...(keptColors ? { keptColors } : {})}
+        {...(clipboard ? { clipboard } : {})}
         {...(layer ? { layer } : {})}
       >
-        {children}
-      </ThreadsProvider>
+        <ThreadsProvider
+          source={threads}
+          {...(labels?.threadWords ? { words: labels.threadWords } : {})}
+          {...(media === undefined ? {} : { media })}
+          {...(recorder === undefined ? {} : { recorder })}
+          {...(shownLayer ? { layer: shownLayer } : {})}
+        >
+          {children}
+        </ThreadsProvider>
+      </ChromeProvider>
     </ChromeContext>
   );
 }
@@ -525,22 +587,24 @@ export function usePalette(): Palette {
 
 /** The chrome's own words, the app's where it gave them. */
 export function useChromeWords(): ChromeWords {
-  return use(ChromeContext)?.words ?? CHROME_WORDS;
+  return useAbilities().words;
 }
 
 /** How to pick a colour off the screen, or null where there is none. */
 export function useSampleColor(): SampleColor | null {
-  return useChrome().sampleColor;
+  return useAbilities().sampleColor;
 }
 
 /** The app's clipboard. */
 export function useChromeClipboard(): ChromeClipboard {
-  return useChrome().clipboard;
+  return useAbilities().clipboard;
 }
 
 /** The attributes for a layer the chrome floats in a portal: the provider's `layer`. */
 export function useLayerProps(): Readonly<Record<string, string>> {
-  return useThreadsLayer();
+  const threads = useThreadsLayer();
+  const own = use(AbilitiesContext)?.layer;
+  return own ? { ...threads, ...own } : threads;
 }
 
 /** The user's kept colours, newest first, followed live wherever they change. */
@@ -550,7 +614,7 @@ export function useKeptColors(): {
   keep: (color: string) => void;
   forget: (color: string) => void;
 } {
-  const { keptColors: store } = useChrome();
+  const { keptColors: store } = useAbilities();
   // The same array until the list changes, as `useSyncExternalStore` asks.
   const kept = useRef<{ key: string; items: readonly string[] }>({ key: '', items: [] });
   const items = useSyncExternalStore(

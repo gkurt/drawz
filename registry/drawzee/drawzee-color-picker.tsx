@@ -46,7 +46,7 @@ import { cn } from '@/lib/utils';
 
 /** The transparency chequer, painted as the element's own background: a child would clip to
  *  the padding box and show a crescent at a rounded cap. Translucent, for either theme. */
-const CHEQUER: CSSProperties = {
+export const CHEQUER: CSSProperties = {
   backgroundColor: 'rgba(255, 255, 255, 0.16)',
   backgroundImage:
     'linear-gradient(45deg, rgba(0,0,0,0.28) 25%, transparent 25%, transparent 75%, rgba(0,0,0,0.28) 75%), ' +
@@ -55,16 +55,23 @@ const CHEQUER: CSSProperties = {
   backgroundSize: '8px 8px, 8px 8px',
 };
 
-/** A flat colour over the chequer, in one background, so a faded colour reads as faded. */
-export function overChequer(color: string | null): CSSProperties {
-  const c = color ?? 'transparent';
+/** Any background layer over the chequer, in one background on one element (a child would clip
+ *  to the padding box): a gradient ramp, an opacity track. Laid from the border box, so a ramp
+ *  does not repeat a sliver of its far end under a bordered track's border. */
+export function chequerUnder(image: string): CSSProperties {
   return {
     ...CHEQUER,
-    backgroundImage: `linear-gradient(${c}, ${c}), ${String(CHEQUER.backgroundImage)}`,
+    backgroundImage: `${image}, ${String(CHEQUER.backgroundImage)}`,
     backgroundPosition: `0 0, ${String(CHEQUER.backgroundPosition)}`,
     backgroundSize: `auto, ${String(CHEQUER.backgroundSize)}`,
     backgroundOrigin: 'border-box',
   };
+}
+
+/** A flat colour over the chequer, so a faded colour reads as faded. */
+export function overChequer(color: string | null): CSSProperties {
+  const c = color ?? 'transparent';
+  return chequerUnder(`linear-gradient(${c}, ${c})`);
 }
 
 const HUE_GRADIENT =
@@ -815,6 +822,11 @@ export function ColorWheelButton({
   renderTrigger,
   row = false,
   size = 'sm',
+  onReset,
+  showOpacity = false,
+  wheelWhileClosed = false,
+  diameter = 168,
+  portal,
 }: {
   value: string | null;
   onPick: (color: string) => void;
@@ -833,6 +845,18 @@ export function ColorWheelButton({
   row?: boolean;
   /** `md` where a swatch has to take a fingertip. */
   size?: ControlSize;
+  /** A double-click or a double-tap puts the default colour back. */
+  onReset?: () => void;
+  /** Wear the opacity as a percentage under the wheel, for a palette where opacity used to be
+   *  a control of its own. Only with an {@link alpha} bar. */
+  showOpacity?: boolean;
+  /** Scroll over the closed button steps the colour, for a palette where nothing around it
+   *  scrolls; elsewhere a notch is the page's, and the colour answers only while open. */
+  wheelWhileClosed?: boolean;
+  /** The wheel's size, in CSS px. */
+  diameter?: number;
+  /** Open in a portal, for a button inside something that clips. */
+  portal?: boolean;
 }) {
   const layer = useLayerProps();
   // The hue the wheel is turned to, held rather than read from the colour: over a near-black
@@ -858,6 +882,10 @@ export function ColorWheelButton({
         ))
       }
       onPick={onPick}
+      onReset={onReset}
+      portal={portal}
+      triggerProps={layer}
+      triggerWheelWhileOpen={!wheelWhileClosed}
       onTriggerWheel={(dir) => onPick(alpha ? nudgeOpacity(value, dir) : nudgeBrightness(value, dir))}
       pickAt={(x, y, popover, _sliding, zone) => pickColorInZone(zone ?? pickZoneAt(popover, x, y), x, y, value, opts)}
       onPopoverWheel={(e, popover, held) => {
@@ -872,7 +900,16 @@ export function ColorWheelButton({
       layerProps={layer}
       popoverClassName="bg-popover text-popover-foreground flex rounded-2xl border p-2 shadow-lg data-[side=bottom]:flex-col data-[side=top]:flex-col"
       renderPopover={() => (
-        <ColorPicker value={value} onChange={onPick} presets={presets} presetTones={presetTones} hue={hue} alpha={alpha} size={size} />
+        <ColorPicker
+          value={value}
+          onChange={onPick}
+          presets={presets}
+          presetTones={presetTones}
+          hue={hue}
+          alpha={alpha}
+          size={size}
+          diameter={diameter}
+        />
       )}
     >
       {row ? (
@@ -884,13 +921,18 @@ export function ColorWheelButton({
           <span className={cn('size-4 shrink-0 rounded-[4px]', swatchEdge)} style={overChequer(value)} />
         </>
       ) : (
-        <span className="pointer-events-none flex items-center justify-center">
+        <span className="pointer-events-none flex flex-col items-center justify-center leading-none">
           <span className="block size-4 rounded-full" style={{ background: HUE_GRADIENT, padding: 2 }}>
             <span
               className="border-background block size-full rounded-full border"
               style={alpha ? overChequer(value) : { backgroundColor: value ?? 'transparent' }}
             />
           </span>
+          {alpha && showOpacity ? (
+            <span className={cn('mt-0.5 font-semibold tabular-nums', size === 'md' ? 'text-[10px]' : 'text-[8px]')}>
+              {Math.round(alphaOf(value ?? '') * 100)}%
+            </span>
+          ) : null}
         </span>
       )}
     </HoldPopover>
