@@ -183,6 +183,34 @@ export {
 export type { SourcePixels } from './render/ruler.ts';
 export { EMBEDDED_PX, PLACED_IMAGE_LOGICAL, PREVIEW_PX, placedImageSize } from './render/raster.ts';
 export { erases, isDragShape, isToolId, type ToolId } from './tools/tools.ts';
+export {
+  addStop,
+  centred,
+  cloneStop,
+  colorAt,
+  colorStop,
+  type Gradient,
+  GRADIENT_CENTRE,
+  GRADIENT_DEFAULT,
+  GRADIENT_PRESETS,
+  type GradientChoice,
+  gradientCss,
+  type GradientOrigin,
+  gradientRampCss,
+  type GradientShape,
+  type GradientStop,
+  gradientStops,
+  moveOrigin,
+  moveStop,
+  normalizeGradient,
+  originOf,
+  removeStop,
+  reverseGradient,
+  sameGradient,
+  settleStop,
+  splitEnd,
+  turns,
+} from './model/gradient.ts';
 export type { OrderMove } from './controller/order.ts';
 export {
   type BrushChange,

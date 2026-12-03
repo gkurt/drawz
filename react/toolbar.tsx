@@ -41,15 +41,18 @@ import {
   type AttachRung,
   type AttachState,
   type Controller,
+  type Gradient,
   type Ground,
   type GroundFields,
   type Look,
   look,
+  normalizeGradient,
   opaqueOf,
   type Palette,
   type ParamState,
   type ParamValue,
   type PicturePlace,
+  sameGradient,
   type SelectionAction,
   subscribeLook,
   type ToolId,
@@ -98,7 +101,9 @@ import {
   type ChromeClipboard,
   type KeptColors,
   keptForm,
+  type KeptGradients,
   localKeptColors,
+  localKeptGradients,
   type SampleColor,
 } from './host.ts';
 import { drawingThreads, ThreadsProvider, useThreadsLayer } from './threads.tsx';
@@ -138,6 +143,7 @@ interface Abilities {
   words: ChromeWords;
   sampleColor: SampleColor | null;
   keptColors: KeptColors;
+  keptGradients: KeptGradients;
   clipboard: ChromeClipboard;
   layer: Readonly<Record<string, string>> | null;
 }
@@ -153,6 +159,7 @@ function defaultAbilities(): Abilities {
     words: CHROME_WORDS,
     sampleColor: browserSampleColor(),
     keptColors: localKeptColors,
+    keptGradients: localKeptGradients,
     clipboard: browserClipboard,
     layer: null,
   };
@@ -171,6 +178,8 @@ export interface ChromeProviderProps {
   sampleColor?: SampleColor | null;
   /** Where the user's kept colours live. The page's `localStorage` by default. */
   keptColors?: KeptColors;
+  /** Where the user's kept gradients live. The page's `localStorage` by default. */
+  keptGradients?: KeptGradients;
   /** The clipboard a picker copies to, and reads from where the page gets no `paste` event.
    *  The page's own by default, write only. */
   clipboard?: ChromeClipboard;
@@ -185,17 +194,18 @@ export interface ChromeProviderProps {
  * a colour picker, a map, a zoom menu. A {@link ToolbarProvider} inside takes what it does not
  * set itself from here, so an app sets its eyedropper and kept colours once at its root.
  */
-export function ChromeProvider({ words, sampleColor, keptColors, clipboard, layer, children }: ChromeProviderProps) {
+export function ChromeProvider({ words, sampleColor, keptColors, keptGradients, clipboard, layer, children }: ChromeProviderProps) {
   const outer = useAbilities();
   const abilities = useMemo<Abilities>(
     () => ({
       words: words ? { ...outer.words, ...words } : outer.words,
       sampleColor: sampleColor === undefined ? outer.sampleColor : sampleColor,
       keptColors: keptColors ?? outer.keptColors,
+      keptGradients: keptGradients ?? outer.keptGradients,
       clipboard: clipboard ?? outer.clipboard,
       layer: layer ?? outer.layer,
     }),
-    [outer, words, sampleColor, keptColors, clipboard, layer],
+    [outer, words, sampleColor, keptColors, keptGradients, clipboard, layer],
   );
   return <AbilitiesContext value={abilities}>{children}</AbilitiesContext>;
 }
@@ -643,6 +653,39 @@ export function useKeptColors(): {
         const k = keptForm(color);
         if (k) store.write(store.read().filter((c) => c !== k));
       },
+    }),
+    [items, store],
+  );
+}
+
+/** The user's kept gradients, newest first, followed live wherever they change. */
+export function useKeptGradients(): {
+  items: readonly Gradient[];
+  has: (gradient: Gradient) => boolean;
+  keep: (gradient: Gradient) => void;
+  forget: (gradient: Gradient) => void;
+} {
+  const { keptGradients: store } = useAbilities();
+  const kept = useRef<{ key: string; items: readonly Gradient[] }>({ key: '', items: [] });
+  const items = useSyncExternalStore(
+    useCallback((listener) => store.subscribe(listener), [store]),
+    () => {
+      const read = store.read();
+      const key = JSON.stringify(read);
+      if (key !== kept.current.key) kept.current = { key, items: [...read] };
+      return kept.current.items;
+    },
+    () => kept.current.items,
+  );
+  return useMemo(
+    () => ({
+      items,
+      has: (gradient) => items.some((g) => sameGradient(g, gradient)),
+      keep: (gradient) => {
+        const g = normalizeGradient(gradient);
+        if (g) store.write([g, ...store.read().filter((k) => !sameGradient(k, g))]);
+      },
+      forget: (gradient) => store.write(store.read().filter((k) => !sameGradient(k, gradient))),
     }),
     [items, store],
   );
@@ -1140,8 +1183,10 @@ export {
   browserSampleColor,
   type ChromeClipboard,
   type KeptColors,
+  type KeptGradients,
   KEPT_LIMIT,
   keptForm,
   localKeptColors,
+  localKeptGradients,
   type SampleColor,
 } from './host.ts';

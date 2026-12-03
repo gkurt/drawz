@@ -264,6 +264,30 @@ export interface ChromeWords {
   zoomToCrop: string;
   /** Show the whole drawing: its sheet, else its marks. */
   fit: string;
+  /** A gradient control, and the strip its stops are edited on. */
+  gradient: string;
+  gradientStrip: string;
+  gradientStart: string;
+  gradientEnd: string;
+  gradientStop: string;
+  /** A middle stop, by where it sits (`0..1`). */
+  gradientStopAt: (at: number) => string;
+  removeStop: string;
+  endNotRemovable: string;
+  reverseGradient: string;
+  gradientShapes: string;
+  /** A ramp's shape by its id: `linear`, `radial`, `conic`. */
+  gradientShapeName: (shape: string) => string;
+  /** A kept or preset ramp, as a screen reader names its swatch. */
+  gradientChip: (shape: string, from: string, to: string) => string;
+  keepGradient: string;
+  forgetGradient: string;
+  angle: string;
+  /** A dial's name and its heading, in degrees. */
+  angleReadout: (label: string, degrees: number) => string;
+  position: string;
+  /** A dial's name and where its point is, in percent across and down. */
+  positionReadout: (label: string, x: number, y: number) => string;
   /** The attachment ladder's panel: what the next shape will belong to. */
   ladder: string;
   /** An arrow's first end, on a rung the second is not. */
@@ -283,6 +307,8 @@ const PATTERN_NAMES: Record<string, string> = {
   lines: 'Lined',
   isometric: 'Isometric',
 };
+
+const GRADIENT_SHAPE_NAMES: Record<string, string> = { linear: 'Linear', radial: 'Radial', conic: 'Conic' };
 
 const SPACING_NAMES: Record<string, string> = { small: 'Small', medium: 'Medium', large: 'Large' };
 
@@ -326,6 +352,24 @@ export const CHROME_WORDS: ChromeWords = {
   actualSize: 'Actual size',
   zoomToCrop: 'Zoom to crop',
   fit: 'Fit the drawing',
+  gradient: 'Gradient',
+  gradientStrip: 'Gradient stops',
+  gradientStart: 'Gradient start',
+  gradientEnd: 'Gradient end',
+  gradientStop: 'Gradient stop',
+  gradientStopAt: (at) => `Colour stop at ${Math.round(at * 100)}%`,
+  removeStop: 'Remove this stop',
+  endNotRemovable: "The ends can't be removed",
+  reverseGradient: 'Reverse the gradient',
+  gradientShapes: 'How the ramp runs',
+  gradientShapeName: (shape) => GRADIENT_SHAPE_NAMES[shape] ?? shape,
+  gradientChip: (shape, from, to) => `${shape} gradient, ${from} to ${to}`,
+  keepGradient: 'Keep this gradient',
+  forgetGradient: 'Forget this gradient',
+  angle: 'Angle',
+  angleReadout: (label, degrees) => `${label}, ${degrees}°`,
+  position: 'Position',
+  positionReadout: (label, x, y) => `${label}, ${x}% across and ${y}% down`,
   ladder: 'What this belongs to',
   ladderFrom: (name) => `From ${name}`,
   pictureFrom: 'Add a picture from',

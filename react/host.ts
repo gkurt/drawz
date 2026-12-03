@@ -3,13 +3,21 @@
  * screen, keep the user's colours, reach the clipboard, and mark the chrome's floating layers.
  * Given to {@link ToolbarProvider}; the defaults are what a plain page can do on its own.
  */
-import { hexDigits } from '#src/index.ts';
+import { type Gradient, hexDigits, normalizeGradient } from '#src/index.ts';
 
 /** Where the colours the user kept live, newest first. Every picker under one provider shares
  *  them; an app with its own list hands it in so its other pickers share it too. */
 export interface KeptColors {
   read(): readonly string[];
   write(list: readonly string[]): void;
+  /** Calls `onChange` when the list changes from anywhere; returns the unsubscribe. */
+  subscribe(onChange: () => void): () => void;
+}
+
+/** Where the gradients the user kept live, newest first, as {@link KeptColors} keeps colours. */
+export interface KeptGradients {
+  read(): readonly Gradient[];
+  write(list: readonly Gradient[]): void;
   /** Calls `onChange` when the list changes from anywhere; returns the unsubscribe. */
   subscribe(onChange: () => void): () => void;
 }
@@ -70,6 +78,43 @@ export const localKeptColors: KeptColors = {
     window.addEventListener('storage', onChange);
     return () => {
       window.removeEventListener(KEPT_CHANGED, onChange);
+      window.removeEventListener('storage', onChange);
+    };
+  },
+};
+
+const KEPT_GRADIENTS_KEY = 'drawzee.kept-gradients';
+const KEPT_GRADIENTS_CHANGED = 'drawzee:kept-gradients';
+
+/** The browser's own list of kept gradients, beside {@link localKeptColors} and kept as it is. */
+export const localKeptGradients: KeptGradients = {
+  read() {
+    try {
+      const parsed: unknown = JSON.parse(window.localStorage.getItem(KEPT_GRADIENTS_KEY) ?? '[]');
+      if (!Array.isArray(parsed)) return [];
+      const out: Gradient[] = [];
+      for (const entry of parsed) {
+        const g = normalizeGradient(entry);
+        if (g) out.push(g);
+      }
+      return out.slice(0, KEPT_LIMIT);
+    } catch {
+      return [];
+    }
+  },
+  write(list) {
+    try {
+      window.localStorage.setItem(KEPT_GRADIENTS_KEY, JSON.stringify(list.slice(0, KEPT_LIMIT)));
+      window.dispatchEvent(new Event(KEPT_GRADIENTS_CHANGED));
+    } catch {
+      // Nothing to keep it in.
+    }
+  },
+  subscribe(onChange) {
+    window.addEventListener(KEPT_GRADIENTS_CHANGED, onChange);
+    window.addEventListener('storage', onChange);
+    return () => {
+      window.removeEventListener(KEPT_GRADIENTS_CHANGED, onChange);
       window.removeEventListener('storage', onChange);
     };
   },

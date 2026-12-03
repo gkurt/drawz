@@ -100,6 +100,40 @@
       ]
     },
     {
+      "name": "drawzee-gradient-picker",
+      "type": "registry:component",
+      "title": "Gradient picker",
+      "description": "A gradient behind one button: a ramp strip whose stops are added, dragged, cloned and coloured, with its shape, angle and centre, presets and kept gradients, in a hold popover.",
+      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "files": [
+        {
+          "path": "registry/drawzee/drawzee-icons.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-icons.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-toolbar.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-toolbar.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-controls.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-controls.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-color-picker.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-color-picker.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-gradient-picker.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-gradient-picker.tsx"
+        }
+      ]
+    },
+    {
       "name": "drawzee-selection-bar",
       "type": "registry:component",
       "title": "drawzee selection bar",

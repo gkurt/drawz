@@ -147,7 +147,11 @@ Three layers, each usable without the next:
   (`useCloseOnSurfacePress`, `useSwallowSurfacePress`); presses elsewhere are untouched.
   `drawzee-slider-button` is a number behind one key (its icon and value on it, a slider in a
   hold popover, with `sizeSliderTrack` and `opacitySliderTrack`), the slider's counterpart of
-  `ColorWheelButton` for a palette with no room for a track.
+  `ColorWheelButton` for a palette with no room for a track. `drawzee-gradient-picker` is a
+  gradient behind one key: a strip of stops to add, drag, clone and colour, its shape, angle
+  (`AngleDial`) and centre (`PositionDial`), presets and kept gradients (`keptGradients` on
+  `ChromeProvider`). The model (`Gradient`, `gradientCss`, `addStop`, `settleStop`, …) is in
+  `drawzee`.
 
 ```tsx
 import { ToolbarProvider } from 'drawzee/react/toolbar';
