@@ -1,3 +1,9 @@
+## drawzee@0.1.2
+
+### `drawzee/vite` loads from an installed package
+
+The Vite plugin ships as JavaScript (`web/vite.mjs`, typed by `web/vite.d.mts`): Node strips no types under `node_modules`, so a Vite config importing the TypeScript plugin failed to load.
+
 ## drawzee@0.1.1
 
 ### `drawzee/vite` type-checks in an app
