@@ -3,7 +3,7 @@
 import { Menu } from '@base-ui/react/menu';
 import { Popover } from '@base-ui/react/popover';
 import { Tooltip } from '@base-ui/react/tooltip';
-import { alphaOf, type ParamState, type SelectionAction, tonesOf } from 'drawzee';
+import { type ParamState, type SelectionAction, tonesOf } from 'drawzee';
 import type { Surface } from 'drawzee/dom';
 import {
   hitData,
@@ -24,7 +24,16 @@ import {
   useSelectionPopoverSide,
   useSwallowSurfacePress,
 } from 'drawzee/react/toolbar';
-import { cellHintSide, type ParamGroup, PRESSED_ACTIONS, soleChoice, storedPick, wornChoice } from 'drawzee/toolbar';
+import {
+  cellHintSide,
+  colorSwatches,
+  type ParamGroup,
+  PRESSED_ACTIONS,
+  shownColor,
+  soleChoice,
+  storedPick,
+  wornChoice,
+} from 'drawzee/toolbar';
 import { AlignStartVertical, Ellipsis } from 'lucide-react';
 import { createContext, use, useState } from 'react';
 import { colorPickerWidth, ColorWheelButton, type ControlSize } from '@/components/drawzee/drawzee-color-picker';
@@ -33,8 +42,6 @@ import { ACTION_ICONS, GroupIcon, OptionGlyph } from '@/components/drawzee/drawz
 import { barClass, buttonClass, Hint, separatorClass } from '@/components/drawzee/drawzee-toolbar';
 import { cn } from '@/lib/utils';
 
-/** A colour that may be taken away offers the clear swatch first. */
-const CLEAR = '#00000000';
 /** The colour picker's height with an opacity row, near enough to choose a side by: short of
  *  it, a side the picker does not fit is chosen and the popover then flips over the selection. */
 const PICKER_H = 380;
@@ -62,9 +69,8 @@ function useHintSide(): 'top' | 'bottom' {
   return useSelectionBarSide() === 'above' ? 'top' : 'bottom';
 }
 
-/** A primary colour on the bar, as a colour wheel button. A colour picked clear is stored as
- *  none, which has no colour to show: the picker keeps showing the clear colour it was handed,
- *  or the next pick on the ring would start from black. */
+/** A primary colour on the bar, as a colour wheel button, showing a colour picked clear as
+ *  that colour ({@link shownColor}). */
 function ColorKey({
   param,
   presets,
@@ -83,14 +89,12 @@ function ColorKey({
   const [picked, setPicked] = useState<string | null>(null);
   if (decl.control.kind !== 'color') return null;
   const control = decl.control;
-  let none: string | null = null;
-  if (control.none === true) none = picked !== null && alphaOf(picked) === 0 ? picked : CLEAR;
   return (
     <ColorWheelButton
       label={label}
-      value={typeof value === 'string' ? value : none}
+      value={shownColor(control, value, picked)}
       alpha={control.alpha}
-      presets={control.none === true ? [CLEAR, ...presets] : presets}
+      presets={colorSwatches(control, presets)}
       presetTones={presetTones}
       side={side}
       size={size}

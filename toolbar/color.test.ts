@@ -1,6 +1,6 @@
 import { describe, it } from 'bun:test';
 import assert from 'node:assert/strict';
-import { channelsOf, formatColor, parseColor } from './color.ts';
+import { channelsOf, CLEAR_COLOR, colorSwatches, formatColor, parseColor, shownColor, storedPick } from './color.ts';
 
 describe('formatColor', () => {
   it('writes each model the way the tools that read it do', () => {
@@ -55,5 +55,29 @@ describe('parseColor', () => {
     assert.equal(parseColor('rebeccapurple'), null);
     assert.equal(parseColor('rgb(1 2)'), null);
     assert.equal(parseColor('lab(50% 40 59)'), null);
+  });
+});
+
+describe('a colour that may be taken away', () => {
+  const fill = { none: true } as const;
+
+  it('stores a clear pick as none, and a clear contrasting colour as clear', () => {
+    const contrasted = { ...fill, keepsClear: true } as const;
+    assert.equal(storedPick(fill, '#c8102e00'), null);
+    assert.equal(storedPick(fill, '#c8102e0d'), '#c8102e0d');
+    assert.equal(storedPick(contrasted, '#c8102e00'), '#c8102e00');
+    assert.equal(storedPick({}, '#c8102e00'), '#c8102e00');
+  });
+
+  it('shows none as the clear colour it was picked as, so the next pick starts from that', () => {
+    assert.equal(shownColor(fill, '#c8102e', null), '#c8102e');
+    assert.equal(shownColor(fill, null, '#2e7dee00'), '#2e7dee00');
+    assert.equal(shownColor(fill, null, '#2e7dee'), CLEAR_COLOR, 'a pick that was not clear is not what none stands for');
+    assert.equal(shownColor({}, null, '#2e7dee00'), null);
+  });
+
+  it('offers the clear swatch first', () => {
+    assert.deepEqual(colorSwatches(fill, ['#fff']), [CLEAR_COLOR, '#fff']);
+    assert.deepEqual(colorSwatches({}, ['#fff']), ['#fff']);
   });
 });

@@ -1,24 +1,36 @@
-import type { ParamState, SelectionAction } from '#src/index.ts';
+import type { ParamDecl, ParamState, ParamValue, SelectionAction } from '#src/index.ts';
+
+/**
+ * A parameter as a bar lays it out and shows it: the part of a {@link ParamState} that
+ * survives a trip to another window, where how to read it off a shape does not.
+ */
+export interface ShownParam {
+  decl: Pick<ParamDecl, 'key' | 'group' | 'control' | 'primary' | 'label' | 'alias'>;
+  value: ParamValue;
+  mixed: boolean;
+  /** It means nothing on any shape held. */
+  disabled?: boolean;
+}
 
 /** Parameters edited together, in one popover. */
-export interface ParamGroup {
+export interface ParamGroup<P extends ShownParam = ParamState> {
   key: string;
-  params: readonly ParamState[];
+  params: readonly P[];
 }
 
 /** How a bar lays the selection's parameters out. */
-export interface ParamLayout {
+export interface ParamLayout<P extends ShownParam = ParamState> {
   /** Colours common enough to stand on the bar as their own buttons. */
-  primary: readonly ParamState[];
+  primary: readonly P[];
   /** The rest, by group, in the order their first parameter is declared. */
-  groups: readonly ParamGroup[];
+  groups: readonly ParamGroup<P>[];
 }
 
 /** Splits the selection's parameters the way they declare: the primary colours on their own,
  *  the rest by group. */
-export function layoutParams(params: readonly ParamState[]): ParamLayout {
-  const primary: ParamState[] = [];
-  const groups = new Map<string, ParamState[]>();
+export function layoutParams<P extends ShownParam>(params: readonly P[]): ParamLayout<P> {
+  const primary: P[] = [];
+  const groups = new Map<string, P[]>();
   for (const p of params) {
     if (p.decl.primary === true && p.decl.control.kind === 'color') {
       primary.push(p);
@@ -32,7 +44,7 @@ export function layoutParams(params: readonly ParamState[]): ParamLayout {
 }
 
 /** A group that is one choice, which needs no popover of rows: its button is the choice. */
-export function soleChoice(group: ParamGroup): ParamState | null {
+export function soleChoice<P extends ShownParam>(group: ParamGroup<P>): P | null {
   const [only, ...rest] = group.params;
   return only && rest.length === 0 && only.decl.control.kind === 'choice' ? only : null;
 }
@@ -42,7 +54,7 @@ export function soleChoice(group: ParamGroup): ParamState | null {
 const WORN_CHOICE: Readonly<Record<string, string>> = { finish: 'finish' };
 
 /** The choice a group's button wears, or null for one that shows its icon. */
-export function wornChoice(group: ParamGroup): { param: ParamState; option: string } | null {
+export function wornChoice<P extends ShownParam>(group: ParamGroup<P>): { param: P; option: string } | null {
   const param = group.params.find((p) => p.decl.key === WORN_CHOICE[group.key]);
   const control = param?.decl.control;
   if (!param || control?.kind !== 'choice') return null;

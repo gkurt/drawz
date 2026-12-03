@@ -6,6 +6,8 @@
 export {
   channelsOf,
   clamp,
+  CLEAR_COLOR,
+  colorSwatches,
   type ColorFormat,
   contrastOn,
   formatColor,
@@ -26,6 +28,7 @@ export {
   shadeAt,
   shadeCorners,
   shadePoint,
+  shownColor,
   storedPick,
   workingHue,
 } from './color.ts';
@@ -69,6 +72,7 @@ export {
   type ParamGroup,
   type ParamLayout,
   PRESSED_ACTIONS,
+  type ShownParam,
   soleChoice,
   wornChoice,
 } from './params.ts';

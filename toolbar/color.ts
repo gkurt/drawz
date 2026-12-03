@@ -244,6 +244,27 @@ export function shadePoint(hue: number, s: number, v: number): Point {
   return { x: a.x * wa + b.x * wb + c.x * wc, y: a.y * wa + b.y * wb + c.y * wc };
 }
 
+/** The clear swatch a colour that may be taken away offers first. */
+export const CLEAR_COLOR = '#00000000';
+
+/** The swatches a colour's button offers: `presets`, after the clear one where the colour may
+ *  be taken away. */
+export function colorSwatches(control: { none?: boolean }, presets: readonly string[]): readonly string[] {
+  return control.none === true ? [CLEAR_COLOR, ...presets] : presets;
+}
+
+/**
+ * What a colour's button shows for `value`. A colour picked clear is stored as none, which
+ * has no colour of its own: shown as a clear black, the next pick on the ring or the triangle
+ * would start from black and stay there. So it shows `picked`, the colour last picked on it,
+ * while that is the clear one none stands for, and the clear swatch otherwise.
+ */
+export function shownColor(control: { none?: boolean }, value: unknown, picked: string | null): string | null {
+  if (typeof value === 'string') return value;
+  if (control.none !== true) return null;
+  return picked !== null && alphaOf(picked) === 0 ? picked : CLEAR_COLOR;
+}
+
 /** What a colour pick writes: a clear pick on a colour that may be taken away is none, except
  *  where none reads back as a contrasting colour, which would turn a fade to clear into a jump
  *  to opaque. */
