@@ -131,9 +131,11 @@ interface BarKeys {
   /** Where hints and popovers open: away from the edge the bar stands on. */
   side: Side;
   size: KeySize;
+  /** The bar and its groups lay out nothing: see {@link ToolBarProps.flat}. */
+  flat: boolean;
 }
 
-const BarContext = createContext<BarKeys>({ side: 'bottom', size: 'sm' });
+const BarContext = createContext<BarKeys>({ side: 'bottom', size: 'sm', flat: false });
 
 /** The side the bar round a part opens its hints and popovers on, and its keys' size: for a
  *  key of the app's own to match the bar's. */
@@ -144,8 +146,18 @@ export function useToolBarKeys(): BarKeys & { className: string; iconClassName: 
 
 /** The side and size the keys under it take outside a {@link ToolBar}: a {@link StackKey} or a
  *  {@link ToolStack} laid in a strip of the app's own. */
-export function ToolBarKeys({ side = 'bottom', size = 'sm', children }: { side?: Side; size?: KeySize; children: ReactNode }) {
-  return <BarContext value={{ side, size }}>{children}</BarContext>;
+export function ToolBarKeys({
+  side = 'bottom',
+  size = 'sm',
+  flat = false,
+  children,
+}: {
+  side?: Side;
+  size?: KeySize;
+  flat?: boolean;
+  children: ReactNode;
+}) {
+  return <BarContext value={{ side, size, flat }}>{children}</BarContext>;
 }
 
 /** One tool, pressed while it is in hand. */
@@ -295,7 +307,8 @@ export function ToolStack({ tools }: { tools: readonly ToolId[] }) {
 
 /** A run of keys, between separators. */
 export function ToolGroup({ className, children }: { className?: string; children: ReactNode }) {
-  return <DrawingToolbar.Group className={cn(groupClass, className)}>{children}</DrawingToolbar.Group>;
+  const { flat } = use(BarContext);
+  return <DrawingToolbar.Group className={cn(flat ? 'contents' : groupClass, className)}>{children}</DrawingToolbar.Group>;
 }
 
 export function ToolSeparator({ className }: { className?: string }) {
@@ -343,6 +356,10 @@ export interface ToolBarProps extends ToolbarRootProps {
   /** Where hints and stacks open: away from the edge the bar stands on. */
   hintSide?: Side;
   size?: KeySize;
+  /** Lay out nothing: the bar and its groups are `display: contents`, so its keys and
+   *  separators are laid out by the element the bar is in, beside anything else there. For a
+   *  container that folds its keys itself, as a grid wrapping them into rows does. */
+  flat?: boolean;
 }
 
 /**
@@ -351,13 +368,21 @@ export interface ToolBarProps extends ToolbarRootProps {
  * {@link ToolSeparator}, {@link ToolGroups} and the app's own keys ({@link useToolBarKeys}).
  * `held` feeds it tools the app holds itself, in place of a provider's drawing.
  */
-export function ToolBar({ tools = DEFAULT_TOOLS, hintSide = 'bottom', size = 'sm', className, children, ...props }: ToolBarProps) {
+export function ToolBar({
+  tools = DEFAULT_TOOLS,
+  hintSide = 'bottom',
+  size = 'sm',
+  flat = false,
+  className,
+  children,
+  ...props
+}: ToolBarProps) {
   const layer = useLayerProps();
   const words = useChromeWords();
   return (
     <Tooltip.Provider>
-      <ToolBarKeys side={hintSide} size={size}>
-        <DrawingToolbar.Root {...layer} aria-label={words.toolBar} className={cn(barClass, className)} {...props}>
+      <ToolBarKeys side={hintSide} size={size} flat={flat}>
+        <DrawingToolbar.Root {...layer} aria-label={words.toolBar} className={cn(flat ? 'contents' : barClass, className)} {...props}>
           {children ?? <ToolGroups layout={tools} />}
         </DrawingToolbar.Root>
       </ToolBarKeys>
@@ -377,7 +402,7 @@ export function StyleBar({ hintSide = 'top', noHistory, className, ...props }: S
   const words = useChromeWords();
   return (
     <Tooltip.Provider>
-      <BarContext value={{ side: hintSide, size: 'sm' }}>
+      <ToolBarKeys side={hintSide}>
         <DrawingToolbar.Root {...layer} aria-label={words.styleBar} className={cn(barClass, 'gap-2 px-2', className)} {...props}>
           <DrawingToolbar.Swatches className="flex items-center gap-1 data-mixed:opacity-70">
             {(color) => (
@@ -408,7 +433,7 @@ export function StyleBar({ hintSide = 'top', noHistory, className, ...props }: S
             </>
           )}
         </DrawingToolbar.Root>
-      </BarContext>
+      </ToolBarKeys>
     </Tooltip.Provider>
   );
 }

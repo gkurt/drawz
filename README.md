@@ -166,7 +166,8 @@ Three layers, each usable without the next:
   `ToolGroups` (a layout inside a composed bar), and `StackKey` for a stack of the app's own;
   `useToolBarKeys` gives a key of the app's own the bar's look and side, and `ToolBarKeys` sets
   them for keys in a strip of the app's own. A bar fed by the app
-  rather than a drawing takes `held` tools (`ToolSource`).
+  rather than a drawing takes `held` tools (`ToolSource`). `flat` lays out nothing of its own: its
+  keys and separators are laid out by the element it is in, for a container that folds them itself.
 
 ```tsx
 import { ToolbarProvider } from 'drawzee/react/toolbar';
