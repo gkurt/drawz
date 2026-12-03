@@ -360,7 +360,7 @@ export function ThreadComposer({
             <InputGroupButton
               size="icon-xs"
               variant="default"
-              className="ml-auto rounded-full"
+              className="ml-auto"
               aria-label={submitLabel}
               disabled={text.trim() === '' && pieces.length === 0}
               onMouseDown={keep}

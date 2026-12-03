@@ -90,7 +90,7 @@ export function VoicePlayer({ src, secs, className }: { src: string; secs?: numb
       />
       <Button
         size="icon-sm"
-        className="shrink-0 rounded-full"
+        className="shrink-0"
         aria-label={playing ? words.pause : words.play}
         onMouseDown={(e) => e.preventDefault()}
         onClick={toggle}
