@@ -15,7 +15,8 @@
  * for the whole drag. {@link PICK_INERT_ATTR} marks parts typed in rather than slid across.
  *
  * The popover is portalled and fixed against the trigger, so nothing that clips or transforms
- * the trigger cuts it. The trigger says `data-open`, the popover `data-side`.
+ * the trigger cuts it; or, with `portal` off, laid beside the trigger inside its wrapper. The
+ * trigger and the wrapper say `data-open`, the popover `data-side`.
  */
 import {
   type CSSProperties,
@@ -43,6 +44,10 @@ export const PICK_INERT_ATTR = 'data-pick-inert';
 /** Marks a zone a shape other than its box: `ring:<hole>`, the hole the fraction of the radius
  *  not part of it, since a hue ring's box would swallow every press meant for its middle. */
 export const PICK_SHAPE_ATTR = 'data-pick-shape';
+
+/** Marks the panel a popover of several panels is anchored by: its top lines up with the
+ *  trigger's, so a panel appearing above it grows away rather than moving the one in use. */
+export const POPOVER_SPINE_ATTR = 'data-popover-spine';
 
 /** How far outside a zone still counts as it, so the gaps between zones go to the nearest. */
 const ZONE_SLOP = 8;
@@ -218,7 +223,7 @@ export function isVerticalSide(side: PopoverSide): boolean {
  * out, so a popover opening leftward and pinned by `left` would wrap in the room to its right.
  * Once measured it is kept on screen along the other axis.
  */
-function placementStyle(rect: Box, side: PopoverSide, panel: { w: number; h: number } | null): CSSProperties {
+function placementStyle(rect: Box, side: PopoverSide, panel: PanelBox | null): CSSProperties {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const fit = (want: number, extent: number, limit: number) =>
@@ -226,7 +231,8 @@ function placementStyle(rect: Box, side: PopoverSide, panel: { w: number; h: num
   const cx = (rect.left + rect.right) / 2;
   const cy = (rect.top + rect.bottom) / 2;
   const left = panel ? fit(cx - panel.w / 2, panel.w, vw) : null;
-  const top = panel ? fit(cy - panel.h / 2, panel.h, vh) : null;
+  // The spine lines up with the trigger's top; without one the whole popover is centred on it.
+  const top = panel ? fit(panel.spineTop === undefined ? cy - panel.h / 2 : rect.top - panel.spineTop, panel.h, vh) : null;
   switch (side) {
     case 'top':
       return {
@@ -245,6 +251,28 @@ function placementStyle(rect: Box, side: PopoverSide, panel: { w: number; h: num
   return { position: 'fixed', left: rect.right + GAP, top: top ?? cy, transform: top === null ? 'translateY(-50%)' : undefined };
 }
 
+/** A popover's measured box, and how far down its spine ({@link POPOVER_SPINE_ATTR}) starts. */
+interface PanelBox {
+  w: number;
+  h: number;
+  spineTop?: number;
+}
+
+/** A popover laid inside the trigger's wrapper, on `side` of the trigger. */
+function inlineStyle(side: PopoverSide): CSSProperties {
+  switch (side) {
+    case 'top':
+      return { position: 'absolute', bottom: '100%', left: '50%', marginBottom: GAP, transform: 'translateX(-50%)' };
+    case 'bottom':
+      return { position: 'absolute', top: '100%', left: '50%', marginTop: GAP, transform: 'translateX(-50%)' };
+    case 'left':
+      return { position: 'absolute', right: '100%', top: '50%', marginRight: GAP, transform: 'translateY(-50%)' };
+    case 'right':
+      break;
+  }
+  return { position: 'absolute', left: '100%', top: '50%', marginLeft: GAP, transform: 'translateY(-50%)' };
+}
+
 function sameBox(a: Box, b: Box): boolean {
   return (
     Math.abs(a.top - b.top) < 0.5 &&
@@ -261,6 +289,10 @@ export interface HoldPopoverProps<T> {
   className?: string;
   /** The trigger and its popover's wrapper. */
   wrapperClassName?: string;
+  /** For a trigger whose tap toggles something: whether it is on, announced as `aria-pressed`. */
+  pressed?: boolean;
+  /** Attributes for the trigger, as {@link HoldPopoverProps.layerProps} are the popover's. */
+  triggerProps?: Readonly<Record<string, string>>;
   /** Wraps the trigger, for a hint; `open` says the popover is up, when a hint should step aside. */
   renderTrigger?: (trigger: ReactElement, open: boolean) => ReactNode;
   /** The side to open on, flipped when it lacks room. */
@@ -271,13 +303,19 @@ export interface HoldPopoverProps<T> {
   /** The value nearest a point, or null off every surface. `sliding` is true during a hold
    *  from the trigger; `zone` is the surface the drag began on, or null. */
   pickAt: (x: number, y: number, popover: HTMLElement, sliding: boolean, zone: HTMLElement | null) => T | null;
-  /** Commits, or live-updates, a pick. */
-  onPick: (value: T) => void;
+  /** Commits, or live-updates, a pick. `false` keeps the popover open: a menu that arms on its
+   *  first pick and acts on its second. */
+  onPick: (value: T) => void | boolean;
   /** A picker that updates live and stays open, as against a menu that commits and closes. */
   continuous?: boolean;
   /** Lights the item under a crossing pointer on an open popover. A menu always does; a picker
    *  of surfaces does not, since lighting a swatch merely crossed reads as choosing it. */
   hoverLights?: boolean;
+  /** Whether a hold slides across the popover picking as it passes. Off for a menu of actions,
+   *  where a hold only opens it and every pick is a press on a row. */
+  slide?: boolean;
+  /** A hold picks only once the pointer has left the trigger, so a flick on it sets nothing. */
+  armOnLeaveTrigger?: boolean;
   /** A quick tap opens the popover instead of firing `onTap`. */
   openOnTap?: boolean;
   onTap?: () => void;
@@ -290,6 +328,11 @@ export interface HoldPopoverProps<T> {
   holdMs?: number;
   /** A double press reverts the control, for one with a default worth reverting to. */
   onReset?: () => void;
+  /** On each opening, for contents fetched rather than fixed. */
+  onOpen?: () => void;
+  /** Opens the popover, or closes it, each time this changes: for a key that opens it. A
+   *  counter, so two presses in a row both count; the value it mounts with is no press. */
+  openSignal?: number;
   /** The wheel over the closed trigger steps the control (`dir` +1 for up), glimpsing the popover. */
   onTriggerWheel?: (dir: 1 | -1) => void;
   /** Leave the wheel over a closed trigger to what scrolls around it. */
@@ -300,6 +343,9 @@ export interface HoldPopoverProps<T> {
   /** Attributes for the popover, which is portalled out of the app's tree: see
    *  `ToolbarProvider`'s `layer`. */
   layerProps?: Readonly<Record<string, string>>;
+  /** Portal the popover, fixed against the trigger. Off, it is laid inside the wrapper beside
+   *  the trigger, for a toolbar floating over what it should move with. */
+  portal?: boolean;
 }
 
 type Mode = 'closed' | 'gesture' | 'sticky';
@@ -310,6 +356,8 @@ export function HoldPopover<T>({
   children,
   className,
   wrapperClassName,
+  pressed,
+  triggerProps,
   renderTrigger,
   side: preferredSide = 'top',
   renderPopover,
@@ -318,22 +366,27 @@ export function HoldPopover<T>({
   onPick,
   continuous = false,
   hoverLights = !continuous,
+  slide = true,
+  armOnLeaveTrigger = false,
   openOnTap = false,
   onTap,
   pickOnCommit = false,
   onPopoverWheel,
   holdMs = 180,
   onReset,
+  onOpen,
+  openSignal = 0,
   onTriggerWheel,
   triggerWheelWhileOpen = false,
   onOutsidePress,
   layerProps,
+  portal = true,
 }: HoldPopoverProps<T>) {
   const [mode, setMode] = useState<Mode>('closed');
   const [active, setActive] = useState<T | null>(null);
   const [side, setSide] = useState<PopoverSide>(preferredSide);
   const [anchor, setAnchor] = useState<Box | null>(null);
-  const [panel, setPanel] = useState<{ w: number; h: number } | null>(null);
+  const [panel, setPanel] = useState<PanelBox | null>(null);
   const modeRef = useRef<Mode>('closed');
   const holdTimer = useRef<number | undefined>(undefined);
   const peekTimer = useRef<number | undefined>(undefined);
@@ -365,14 +418,20 @@ export function HoldPopover<T>({
 
   const measure = useCallback(() => {
     const el = popoverRef.current;
-    if (!el) return;
+    if (!el || !portal) return;
     const r = el.getBoundingClientRect();
-    setPanel((prev) => (prev && Math.abs(prev.w - r.width) < 1 && Math.abs(prev.h - r.height) < 1 ? prev : { w: r.width, h: r.height }));
+    const spine = el.querySelector<HTMLElement>(`[${POPOVER_SPINE_ATTR}]`);
+    const spineTop = spine ? spine.getBoundingClientRect().top - r.top : undefined;
+    setPanel((prev) =>
+      prev && Math.abs(prev.w - r.width) < 1 && Math.abs(prev.h - r.height) < 1 && Math.abs((prev.spineTop ?? -1) - (spineTop ?? -1)) < 1
+        ? prev
+        : { w: r.width, h: r.height, ...(spineTop === undefined ? {} : { spineTop }) },
+    );
     if (sized.current) return;
     sized.current = true;
     const trigger = triggerRef.current?.getBoundingClientRect();
     if (trigger) setSide(resolveSide(trigger, preferredSide, Math.max(NOMINAL_ROOM, isVerticalSide(preferredSide) ? r.height : r.width)));
-  }, [preferredSide]);
+  }, [preferredSide, portal]);
 
   useLayoutEffect(
     function measureWhileOpen() {
@@ -387,6 +446,11 @@ export function HoldPopover<T>({
     },
     [open, measure],
   );
+  // And after every render: a panel appearing inside is placed in the commit that added it,
+  // where an observer would deliver a frame later, one painted flinch. An unchanged box renders nothing.
+  useLayoutEffect(function measureEachRender() {
+    if (open) measure();
+  });
 
   const clearHold = () => {
     window.clearTimeout(holdTimer.current);
@@ -412,8 +476,26 @@ export function HoldPopover<T>({
       setSide(resolveSide(rect, preferredSide, NOMINAL_ROOM));
       setAnchor({ left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom });
     }
+    if (modeRef.current === 'closed') onOpen?.();
     setModeNow(next);
   };
+
+  // A key toggled it. Only a change since the last render counts: the value this mounted with
+  // is history, and a remounted toolbar must not open its menu.
+  const openWithRef = useRef(openWith);
+  useLayoutEffect(function keepLatestOpenWith() {
+    openWithRef.current = openWith;
+  });
+  const seenSignal = useRef(openSignal);
+  useEffect(
+    function toggleOnSignal() {
+      if (openSignal === seenSignal.current) return;
+      seenSignal.current = openSignal;
+      if (modeRef.current === 'closed') openWithRef.current('sticky');
+      else close();
+    },
+    [openSignal, close],
+  );
 
   const outside = useRef(onOutsidePress);
   useLayoutEffect(function keepLatestOutsidePress() {
@@ -446,7 +528,7 @@ export function HoldPopover<T>({
   // its rect is read every frame the popover is up; a still one renders nothing.
   useEffect(
     function followTrigger() {
-      if (mode === 'closed') return undefined;
+      if (mode === 'closed' || !portal) return undefined;
       let frame = 0;
       const follow = () => {
         frame = requestAnimationFrame(follow);
@@ -458,7 +540,7 @@ export function HoldPopover<T>({
       follow();
       return () => cancelAnimationFrame(frame);
     },
-    [mode],
+    [mode, portal],
   );
 
   useEffect(function clearTimersOnUnmount() {
@@ -514,9 +596,10 @@ export function HoldPopover<T>({
     const r = triggerRef.current?.getBoundingClientRect();
     return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
   };
-  /** A secondary press picks only once it has left the trigger: choosing is the left button's. */
+  /** A secondary press picks only once it has left the trigger, since choosing is the left
+   *  button's; and any hold does with `armOnLeaveTrigger`. */
   const mayPick = (x: number, y: number) => {
-    if (!secondary.current) return true;
+    if (!armOnLeaveTrigger && !secondary.current) return true;
     if (!armed.current && !insideTrigger(x, y)) armed.current = true;
     return armed.current;
   };
@@ -551,7 +634,7 @@ export function HoldPopover<T>({
     holdTimer.current = window.setTimeout(() => openWith('gesture'), holdMs);
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
-    if (modeRef.current !== 'gesture' || !popoverRef.current || !mayPick(e.clientX, e.clientY)) return;
+    if (modeRef.current !== 'gesture' || !popoverRef.current || !slide || !mayPick(e.clientX, e.clientY)) return;
     const v = pickAt(e.clientX, e.clientY, popoverRef.current, true, null);
     setActive(v);
     if (v === null) return;
@@ -559,8 +642,13 @@ export function HoldPopover<T>({
     if (!pickOnCommit) onPick(v);
   };
   const commitGesture = (e: ReactPointerEvent, stickyFallback: boolean) => {
-    const v = mayPick(e.clientX, e.clientY) && popoverRef.current ? pickAt(e.clientX, e.clientY, popoverRef.current, false, null) : null;
-    if (v !== null) onPick(v);
+    const v =
+      slide && mayPick(e.clientX, e.clientY) && popoverRef.current ? pickAt(e.clientX, e.clientY, popoverRef.current, false, null) : null;
+    // A pick that asked to stay open leaves the popover up.
+    if (v !== null && onPick(v) === false) {
+      setModeNow('sticky');
+      return;
+    }
     if (v !== null || didPick.current) {
       close();
     } else if (stickyFallback) {
@@ -669,7 +757,7 @@ export function HoldPopover<T>({
       setActive(null);
       return;
     }
-    onPick(v);
+    if (onPick(v) === false) return;
     close();
   };
 
@@ -677,7 +765,9 @@ export function HoldPopover<T>({
     <button
       ref={setTrigger}
       type="button"
+      {...triggerProps}
       aria-label={ariaLabel}
+      aria-pressed={pressed}
       aria-haspopup="dialog"
       aria-expanded={open}
       data-open={open || undefined}
@@ -693,38 +783,38 @@ export function HoldPopover<T>({
     </button>
   );
 
-  const shown =
-    open && anchor && typeof document !== 'undefined'
-      ? createPortal(
-          <div
-            {...layerProps}
-            ref={setPopover}
-            data-side={side}
-            onPointerDown={onPopoverPointerDown}
-            onPointerMove={(e) => stickyPick(e, e.buttons > 0)}
-            onPointerLeave={(e) => {
-              if (modeRef.current === 'sticky' && hoverLights && e.buttons === 0) setActive(null);
-            }}
-            onPointerUp={onPopoverPointerUp}
-            onPointerCancel={endPopoverDrag}
-            onContextMenu={onContextMenu}
-            className={popoverClassName}
-            style={{
-              ...placementStyle(anchor, side, panel),
-              zIndex: 50,
-              touchAction: 'none',
-              display: 'flex',
-              flexDirection: isVerticalSide(side) ? 'column' : 'row',
-            }}
-          >
-            {renderPopover({ side, active })}
-          </div>,
-          document.body,
-        )
-      : null;
+  const box =
+    open && (anchor || !portal) ? (
+      <div
+        {...layerProps}
+        ref={setPopover}
+        data-side={side}
+        onPointerDown={onPopoverPointerDown}
+        onPointerMove={(e) => stickyPick(e, e.buttons > 0)}
+        onPointerLeave={(e) => {
+          if (modeRef.current === 'sticky' && hoverLights && e.buttons === 0) setActive(null);
+        }}
+        onPointerUp={onPopoverPointerUp}
+        onPointerCancel={endPopoverDrag}
+        onContextMenu={onContextMenu}
+        className={popoverClassName}
+        style={{
+          ...(portal && anchor ? placementStyle(anchor, side, panel) : inlineStyle(side)),
+          // Portalled, it is a sibling of the whole app and has to outrank everything.
+          zIndex: portal ? 50 : 20,
+          touchAction: 'none',
+          display: 'flex',
+          flexDirection: isVerticalSide(side) ? 'column' : 'row',
+        }}
+      >
+        {renderPopover({ side, active })}
+      </div>
+    ) : null;
+  let shown: ReactNode = box;
+  if (box && portal) shown = typeof document === 'undefined' ? null : createPortal(box, document.body);
 
   return (
-    <div className={wrapperClassName} style={{ position: 'relative', userSelect: 'none' }}>
+    <div className={wrapperClassName} data-open={open || undefined} style={{ position: 'relative', userSelect: 'none' }}>
       {shown}
       {renderTrigger ? renderTrigger(trigger, open) : trigger}
     </div>

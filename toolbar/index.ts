@@ -3,6 +3,7 @@
  * DOM and no framework: `drawzee/react/toolbar` draws it with Base UI, and a page with its
  * own components reads {@link ToolbarModel.state} and calls its commands.
  */
+export { applyCommand, shownParams, type ToolbarCommand } from './commands.ts';
 export {
   channelsOf,
   clamp,
@@ -77,6 +78,7 @@ export {
   wornChoice,
 } from './params.ts';
 export {
+  type BarAt,
   type BarPlacement,
   type Box,
   cellHintSide,
@@ -84,5 +86,6 @@ export {
   type PopoverSide,
   placeSelectionBar,
   popoverSide,
+  selectionBarAt,
   type SelectionPlace,
 } from './place.ts';

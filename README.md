@@ -118,13 +118,17 @@ Three layers, each usable without the next:
   colour and size of the selection or of the next mark, the palette, history, the selection's
   actions and parameters) and changes it (`setTool`, `setColor`, `setSize`, `setParam`,
   `act`, `undo`, ...). A controller says nothing about changes the page makes on it directly,
-  so a page that calls the controller itself calls `refresh()`. How a selection bar lays out
+  so a page that calls the controller itself calls `refresh()`. A toolbar in another window
+  than the drawing sends `ToolbarCommand`s, which the drawing's side runs with
+  `applyCommand(controller, command)`; `shownParams` is the selection's parameters as they
+  cross, and `selectionBarAt` stands that window's bar beside the selection. How a selection bar lays out
   (`layoutParams`, `layoutActions`, `placeSelectionBar`, `popoverSide`), colour maths for a
   picker, and the English labels are here too.
 - `drawzee/react/toolbar`: the model as Base UI parts with no look of their own:
   `DrawingToolbar` (`Tool`, `History`, `Swatches`, `Swatch`), `Size`, `SelectionBar`
   (fixed beside the selection, in a portal), `Param` and `HoldPopover` (a button whose
-  popover is picked from by a tap, a hold-and-slide or the wheel; `pickColorInZone` and
+  popover is picked from by a tap, a hold-and-slide or the wheel, portalled or laid beside
+  the trigger, a key's `openSignal` toggling it; `pickColorInZone` and
   `scrollPick` read a colour picker laid out in its zones). Each forwards Base UI's props and says its state
   in data attributes (`data-pressed`, `data-mixed`, `data-side`). `ToolbarProvider` takes
   the app's words (`labels`, `labels.words` for the chrome's own) and what only the app can

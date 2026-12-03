@@ -61,6 +61,7 @@ import {
   ACTION_LABELS,
   type ActionLayout,
   actionOf,
+  type BarAt,
   type Box,
   CHROME_WORDS,
   type ChromeWords,
@@ -79,11 +80,11 @@ import {
   paramLabel,
   type ParamLayout,
   type PlaceOptions,
-  placeSelectionBar,
   type PopoverSide,
   popoverSide,
   sameLadder,
   selectionActionOf,
+  selectionBarAt,
   shortcutOf,
   showsColor,
   type ThreadWords,
@@ -698,15 +699,6 @@ export const DrawingToolbar = {
   Swatch,
 };
 
-interface BarAt {
-  /** The bar's top-left corner in the viewport. */
-  left: number;
-  top: number;
-  side: 'above' | 'below';
-  /** The selection's box in the viewport. */
-  selection: Box;
-}
-
 function useSelectionPlace(surface: Surface | null, measured: { width: number; height: number }, options: PlaceOptions): BarAt | null {
   const { model } = useChrome();
   // The same object until the answer changes, as `useSyncExternalStore` asks.
@@ -731,23 +723,23 @@ function useSelectionPlace(surface: Surface | null, measured: { width: number; h
       let at: BarAt | null = null;
       if (surface && place) {
         const stage = surface.element.getBoundingClientRect();
-        const bar = placeSelectionBar(
-          place,
-          measured,
-          { width: surface.element.clientWidth, height: surface.element.clientHeight },
-          options,
-        );
-        at = {
-          left: stage.left + bar.left,
-          top: stage.top + bar.top,
-          side: bar.side,
-          selection: {
+        at = selectionBarAt(
+          {
+            ...place,
             left: stage.left + place.left,
             top: stage.top + place.top,
             right: stage.left + place.right,
             bottom: stage.top + place.bottom,
           },
-        };
+          {
+            left: stage.left,
+            top: stage.top,
+            right: stage.left + surface.element.clientWidth,
+            bottom: stage.top + surface.element.clientHeight,
+          },
+          measured,
+          options,
+        );
       }
       const key = JSON.stringify(at);
       if (key !== kept.current.key) kept.current = { key, at };
@@ -836,16 +828,7 @@ function SelectionBarRoot({ surface, gap, inset, margin, style, ...props }: Sele
     observer.current.observe(el);
   }, []);
   const at = useSelectionPlace(surface, size, { gap, inset, margin });
-  const context = useMemo<BarContext | null>(
-    () =>
-      at && {
-        surface,
-        side: at.side,
-        bar: { left: at.left, top: at.top, right: at.left + size.width, bottom: at.top + size.height },
-        selection: at.selection,
-      },
-    [at, surface, size],
-  );
+  const context = useMemo<BarContext | null>(() => at && { surface, side: at.side, bar: at.bar, selection: at.selection }, [at, surface]);
   if (!at || !context || state.actions.length === 0 || typeof document === 'undefined') return null;
   return createPortal(
     <BarContext value={context}>
@@ -854,7 +837,7 @@ function SelectionBarRoot({ surface, gap, inset, margin, style, ...props }: Sele
         data-side={at.side}
         // Placed once measured, so it never flashes at the corner.
         data-placed={size.width > 0 || undefined}
-        style={{ position: 'fixed', left: at.left, top: at.top, visibility: size.width > 0 ? undefined : 'hidden', ...style }}
+        style={{ position: 'fixed', left: at.bar.left, top: at.bar.top, visibility: size.width > 0 ? undefined : 'hidden', ...style }}
         // Still inside the surface for React's bubbling: neither a press nor a right-click
         // on the bar is the drawing's.
         onPointerDown={(e) => e.stopPropagation()}
@@ -1069,6 +1052,7 @@ export {
   PICK_SHAPE_ATTR,
   PICK_ZONE_ATTR,
   pickZoneAt,
+  POPOVER_SPINE_ATTR,
   useDragSelection,
   useWheel,
 } from './hold-popover.tsx';

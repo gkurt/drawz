@@ -61,6 +61,46 @@ export interface Box {
 
 export type PopoverSide = 'top' | 'bottom' | 'left' | 'right';
 
+/** A selection's bar fixed in the viewport: where it stands, which side of the selection it
+ *  took, and both boxes, for a popover to keep clear of them. */
+export interface BarAt {
+  side: 'above' | 'below';
+  bar: Box;
+  selection: Box;
+}
+
+/**
+ * {@link placeSelectionBar} in the viewport: `selection` and `area`, the part of the viewport
+ * the bar keeps inside (the stage, or a whole window over it), both in viewport px. For a bar
+ * fixed in the viewport through a portal, or drawn by another window laid over the drawing.
+ */
+export function selectionBarAt(
+  selection: Box & { prefer: 'above' | 'below' },
+  area: Box,
+  bar: { width: number; height: number },
+  options: PlaceOptions = {},
+): BarAt {
+  const placed = placeSelectionBar(
+    {
+      left: selection.left - area.left,
+      top: selection.top - area.top,
+      right: selection.right - area.left,
+      bottom: selection.bottom - area.top,
+      prefer: selection.prefer,
+    },
+    bar,
+    { width: area.right - area.left, height: area.bottom - area.top },
+    options,
+  );
+  const left = area.left + placed.left;
+  const top = area.top + placed.top;
+  return {
+    side: placed.side,
+    bar: { left, top, right: left + bar.width, bottom: top + bar.height },
+    selection: { left: selection.left, top: selection.top, right: selection.right, bottom: selection.bottom },
+  };
+}
+
 /** Clear of the selection's frame and its handles. */
 const POPOVER_GAP = 14;
 /** Kept off the window's edges. */
