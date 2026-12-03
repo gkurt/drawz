@@ -66,7 +66,7 @@ export type InkWasm = RequestInfo | URL | Response | BufferSource | WebAssembly.
  * this too.
  */
 export interface InkBindings {
-  default(options: { module_or_path: InkWasm | Promise<InkWasm> }): Promise<unknown>;
+  default(options: { module_or_path: InkWasm }): Promise<unknown>;
   InkCanvas: new () => InkCanvas;
   set_look(accent: string, handle: string, hover: string, dot: string, hand: string, sans: string, mono: string): void;
   /** The drawzee release the module was built from (`wasm/src/lib.rs`). */
@@ -150,7 +150,8 @@ let loading: Promise<void> | null = null;
 export function loadInk(): Promise<void> {
   loading ??= (async () => {
     const { module, wasm } = await resolveModule();
-    await module.default({ module_or_path: wasm });
+    // Settled here: wasm-bindgen fetches a URL it is handed, but not one a promise resolves to.
+    await module.default({ module_or_path: await wasm });
     const built = module.drawzee_version();
     const mismatch = `drawzee: the ink module was built from drawzee ${built}, the page's drawzee is ${PACKAGE_VERSION}; build it over drawzee-web ${PACKAGE_VERSION}`;
     if (built !== PACKAGE_VERSION) throw new Error(mismatch);
