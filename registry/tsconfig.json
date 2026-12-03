@@ -1,0 +1,7 @@
+{
+  // The registry's items as the shadcn example checks them (its `@/` paths, drawzee's sources
+  // through `drawzee@dev`), so the linter's type-aware rules see them the same way rather than
+  // reaching for a built `dist/` that may not be there.
+  "extends": "../examples/shadcn/tsconfig.json",
+  "include": ["."]
+}
