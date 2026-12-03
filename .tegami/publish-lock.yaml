@@ -1,10 +1,10 @@
 core:changelogs:
-  - content: "---\npackages:\n  drawzee:\n    type: patch\n---\n\n### `drawzee/vite` type-checks in an app\n\nThe package ships `scripts/build.d.mts`, the types of the build script `web/vite.ts` imports, so an app's type check no longer fails on it.\n"
-    filename: 2026-12-03-build-script-types.md
+  - content: "---\npackages:\n  drawzee:\n    type: patch\n---\n\n### `drawzee/vite` loads from an installed package\n\nThe Vite plugin ships as JavaScript (`web/vite.mjs`, typed by `web/vite.d.mts`): Node strips no types under `node_modules`, so a Vite config importing the TypeScript plugin failed to load.\n"
+    filename: 2026-12-03-vite-plugin-javascript.md
     v: 0.0.0
 core:packages:
   - changelogIds:
-      - 2026-12-03-build-script-types.md
+      - 2026-12-03-vite-plugin-javascript.md
     id: npm:drawzee
     updated: true
   - id: cargo:drawzee-web
@@ -14,7 +14,7 @@ core:packages:
   - id: cargo:drawzee-pointer
     updated: true
   - changelogIds:
-      - 2026-12-03-build-script-types.md
+      - 2026-12-03-vite-plugin-javascript.md
     id: cargo:drawzee
     updated: true
 npm:packages:
