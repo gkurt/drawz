@@ -1,0 +1,43 @@
+# drawzee's Rust half: the Canvas 2D on Skia (or on a page's canvas, in wasm), the renderer
+# that paints a scene with it, the pointers, and the page module (`wasm`) built from them. Each
+# crate mirrors `src/` file for file where a counterpart exists, because the two are held to the
+# same pixels. All four are published to crates.io at the npm package's version; the npm package
+# ships their sources too, for `drawzee/vite` to build the page module from.
+[workspace]
+resolver = "2"
+members = ["crates/canvas", "crates/draw", "crates/pointer", "wasm"]
+# The page module builds for the browser only (`scripts/build.mjs`); a plain `cargo test` is the
+# native crates'.
+default-members = ["crates/canvas", "crates/draw", "crates/pointer"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/gkurt/drawzee"
+homepage = "https://github.com/gkurt/drawzee"
+
+# A member's version stands beside its path: crates.io resolves the version, a checkout the path.
+[workspace.dependencies]
+drawzee-canvas = { path = "crates/canvas", version = "0.0.0" }
+drawzee = { path = "crates/draw", version = "0.0.0" }
+drawzee-pointer = { path = "crates/pointer", version = "0.0.0" }
+skia-safe = "0.153"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+# The page module's profiles: a workspace's profiles are its root's, and only the wasm is built
+# for release here. An app building its own module over `drawzee-web` sets its own.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+
+# What a dev server rebuilds on every edit (`scripts/build.mjs --dev`): optimised enough to
+# paint at speed, without the LTO that makes a release build take tens of seconds.
+[profile.web-dev]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
+opt-level = 2

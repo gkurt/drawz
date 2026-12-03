@@ -1,0 +1,53 @@
+# Release via Tegami (https://tegami.fuma-nama.dev).
+#
+# `tegami ci` versions when pending .tegami/*.md changelogs exist (opening a
+# "Version Packages" PR via the github plugin), otherwise it publishes from the
+# committed .tegami/publish-lock.yaml: the npm package and the four crates.
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: write # commit version bumps, push the Version Packages branch
+  id-token: write # npm and crates.io trusted publishing (OIDC) — no NPM_TOKEN, no crates.io token
+  pull-requests: write # open the Version Packages PR
+
+jobs:
+  release:
+    name: Version & publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      - uses: oven-sh/setup-bun@v2
+      - run: bun i
+
+      # `cargo publish` builds each crate before it uploads it. Skia's prebuilt binaries link the
+      # system's FreeType and Fontconfig; rustup reads rust-toolchain.toml.
+      - run: sudo apt-get update && sudo apt-get install -y libfreetype-dev libfontconfig1-dev
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+
+      # A crates.io token for this run, from the crates' trusted publisher. Only a run with no
+      # pending changelogs publishes; a run that opens the Version Packages PR needs none.
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: crates-io
+        if: hashFiles('.tegami/*.md') == ''
+
+      - name: Version & publish
+        run: bun run tegami ci
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CARGO_REGISTRY_TOKEN: ${{ steps.crates-io.outputs.token }}

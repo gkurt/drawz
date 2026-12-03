@@ -30,6 +30,6 @@ jobs:
       # rustup reads rust-toolchain.toml, so the pinned toolchain installs on first use.
       - run: rustup show
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: crates
-      - run: cargo test --manifest-path crates/Cargo.toml
+      - run: cargo test
+      # The page module, which `cargo test` (the native crates) leaves out.
+      - run: cargo check -p drawzee-web --target wasm32-unknown-unknown

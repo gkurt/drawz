@@ -38,7 +38,7 @@ export const DEFAULT_LOOK: Look = {
   hover: '#e4dcf9',
   dot: '#E5484D',
   fonts: {
-    // Bundled (`fonts/`), so the hand looks the same on every machine once the page loads it.
+    // Bundled (`crates/draw/fonts/`), so the hand looks the same on every machine once the page loads it.
     hand: '"Patrick Hand", "Comic Sans MS", "Comic Neue", "Chalkboard SE", "Comic Relief", cursive',
     sans: "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif",
     mono: "ui-monospace, Menlo, Consolas, 'Cascadia Mono', monospace",

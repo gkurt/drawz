@@ -1,5 +1,5 @@
 //! `render/fonts.ts`: the face on-canvas text is written in. Patrick Hand is bundled
-//! (`fonts/`) so the text shape looks the same on every machine; the rest are fallbacks.
+//! (`crates/draw/fonts/`) so the text shape looks the same on every machine; the rest are fallbacks.
 
 use std::sync::OnceLock;
 
@@ -14,7 +14,7 @@ pub const SANS_FONT_FAMILY: &str =
 pub const MONO_FONT_FAMILY: &str = "ui-monospace, Menlo, Consolas, 'Cascadia Mono', monospace";
 
 /// The bundled face, the same file a page's `@font-face` loads.
-const PATRICK_HAND: &[u8] = include_bytes!("../../../../fonts/PatrickHand-Regular.woff2");
+const PATRICK_HAND: &[u8] = include_bytes!("../../fonts/PatrickHand-Regular.woff2");
 
 /// Make the bundled face answer to its family on every canvas made from now on. A canvas
 /// asked for it before this falls back, as a browser's does before the webfont lands.

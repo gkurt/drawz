@@ -58,6 +58,13 @@ function bindgen() {
   return found;
 }
 
+/** Where cargo builds `crate`: its workspace's target directory, which is the crate's own only
+ *  when it is a workspace of its own (an app's), and honours `CARGO_TARGET_DIR`. */
+function targetOf(crate) {
+  const meta = execFileSync('cargo', ['metadata', '--format-version', '1', '--no-deps'], { cwd: crate, encoding: 'utf8', env });
+  return JSON.parse(meta).target_directory;
+}
+
 /** The file cargo names a crate's module after: its package name, as an identifier. */
 function artifactOf(crate) {
   const name = /^name\s*=\s*"([^"]+)"/m.exec(readFileSync(join(crate, 'Cargo.toml'), 'utf8'))?.[1];
@@ -74,7 +81,7 @@ export async function build({ dev = false, crate = OWN_CRATE, dist = OWN_DIST } 
   dist = resolve(dist);
   const profile = dev ? 'web-dev' : 'release';
   await run('cargo', ['build', '--profile', profile, '--target', 'wasm32-unknown-unknown'], crate);
-  const target = process.env.CARGO_TARGET_DIR || join(crate, 'target');
+  const target = targetOf(crate);
   const built = join(target, 'wasm32-unknown-unknown', profile, artifactOf(crate));
   /** What was bound last: the module's profile and when cargo wrote it. */
   const stamp = join(dist, '.built');

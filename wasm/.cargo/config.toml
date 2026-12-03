@@ -1,0 +1,4 @@
+# The page module compiles only for the browser: any cargo run from here, `cargo publish`'s
+# verify build included, targets wasm32. `scripts/build.mjs` names the target itself.
+[build]
+target = "wasm32-unknown-unknown"

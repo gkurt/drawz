@@ -80,6 +80,10 @@ export function drawzee(options: DrawzeeOptions = {}): Plugin {
         // One React: a linked checkout has its own beside its sources, and two of them break
         // every hook.
         resolve: { dedupe: ['react', 'react-dom'] },
+        // Installed, the package would be pre-bundled, which skips this plugin: its renderer
+        // would then load the package's own module, never an app crate's, from a folder the
+        // module's wasm is not beside.
+        optimizeDeps: { exclude: ['drawzee'] },
         // This package's files, wherever it is, beside the app's own workspace (Vite's
         // default, which naming any folder replaces).
         server: { fs: { allow: [searchForWorkspaceRoot(root), PACKAGE_DIR] } },

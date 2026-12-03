@@ -126,7 +126,7 @@ fn a_picture_played_in_strips_is_the_picture_drawn_directly() {
 fn a_family_list_falls_through_to_the_first_face_there_is() {
     let face = std::fs::read(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../fonts/PatrickHand-Regular.woff2"
+        "/../draw/fonts/PatrickHand-Regular.woff2"
     ))
     .expect("the bundled face");
     assert!(register_font(&face, "Patrick Hand"));

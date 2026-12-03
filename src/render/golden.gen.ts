@@ -26,8 +26,8 @@ import { baselineOffset, textFont, textLayout } from "./measure.ts";
 import type { ShapeClip } from "./live.ts";
 
 const OUT = fileURLToPath(new URL("./golden/", import.meta.url));
-const CRATES = fileURLToPath(new URL("../../crates/Cargo.toml", import.meta.url));
-const FACE = fileURLToPath(new URL("../../fonts/PatrickHand-Regular.woff2", import.meta.url));
+const MANIFEST = fileURLToPath(new URL("../../Cargo.toml", import.meta.url));
+const FACE = fileURLToPath(new URL("../../crates/draw/fonts/PatrickHand-Regular.woff2", import.meta.url));
 
 // What a browser supplies and Bun does not: the engine's canvases, for the measuring context
 // (`measure.ts`). No document, so the first baseline comes from the canvas's own metrics,
@@ -647,7 +647,7 @@ function main(): void {
   // The pictures, as the renderer paints the scenes just written.
   execFileSync(
     "cargo",
-    ["test", "--manifest-path", CRATES, "-p", "drawzee", "--lib", "write_the_goldens", "--", "--ignored"],
+    ["test", "--manifest-path", MANIFEST, "-p", "drawzee", "--lib", "write_the_goldens", "--", "--ignored"],
     { stdio: "inherit" },
   );
   console.log(`wrote ${SCENES.length} scenes and their pictures to ${OUT}`);

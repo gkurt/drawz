@@ -17,7 +17,7 @@ bun run lint       # Lint + format check
 bun run fix        # Lint autofix + format
 bun run checks     # Everything: lint + type check + test
 bun run build      # The wasm renderer into dist/
-cargo test --manifest-path crates/Cargo.toml      # The Rust half
+cargo test         # The Rust half
 bun run --cwd examples/basic dev                  # The example, on port 36591
 bun run --cwd examples/home dev                   # The homepage demoing every feature, on port 36592
 bun run --cwd examples/shadcn dev                 # The shadcn registry items in a Tailwind app, on port 36593
@@ -31,10 +31,13 @@ never npm or pnpm. `cargo fmt` formats the Rust.
 
 ## Standing decisions (the owner's)
 
-- **Never publish** to npm or crates.io until the owner says so. `private: true` stays.
-- **Nothing here names Drasyn**, the app it was extracted from, or leans on its vocabulary:
-  say "the user", "the app", "an export". Drasyn is one consumer among others. What only an
-  embedding app can do goes through `ControllerHooks` (or a `drawzee/dom` option) with a
+- **Releases go through Tegami** (`scripts/tegami.mts`, `.github/workflows/release.yml`): a
+  change that ships gets a `.tegami/` entry (the `changelog` skill), and the npm package and
+  the four crates publish together at one version from CI. Never publish by hand, never bump
+  a `version` yourself.
+- **Nothing here names an app that uses it**, the one it was extracted from included, or leans
+  on its vocabulary: say "the user", "the app", "an export". Every app is one consumer among
+  others. What only an embedding app can do goes through `ControllerHooks` (or a `drawzee/dom` option) with a
   sensible web default, never an import of the app's code. That includes taste: colours,
   faces and the palette come from `setLook` and `ControllerHooks.palette`, never a constant
   a renderer or chrome reads directly.

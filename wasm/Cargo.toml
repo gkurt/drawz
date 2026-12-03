@@ -1,37 +1,28 @@
 # The ink renderer for a page: `crates/draw` compiled to wasm, painting on the page's own
 # canvas through `crates/canvas`'s browser backend, so no Skia ships. `scripts/build.mjs`
-# builds it into `../dist`, which `web/index.ts` loads.
+# builds it into `../dist`, which `web/index.ts` loads. An app with pointers of its own builds
+# its module over this crate (`drawzee({ crate })`).
 [package]
 name = "drawzee-web"
-version = "0.0.0"
 description = "The drawzee ink renderer for a web page: crates/draw on the browser's canvas."
-edition = "2021"
-license = "MIT"
-publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
 
 [lib]
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-drawzee-canvas = { path = "../crates/canvas" }
-drawzee = { path = "../crates/draw" }
-drawzee-pointer = { path = "../crates/pointer" }
-serde_json = { version = "1", features = ["preserve_order"] }
+drawzee-canvas = { workspace = true }
+drawzee = { workspace = true }
+drawzee-pointer = { workspace = true }
+serde_json = { workspace = true }
 # Pinned to the CLI that binds it (`scripts/build.mjs`): the two must agree exactly.
 wasm-bindgen = "=0.2.121"
 js-sys = "0.3"
 web-sys = { version = "0.3", features = ["OffscreenCanvas", "OffscreenCanvasRenderingContext2d"] }
 
-[profile.release]
-opt-level = "s"
-lto = true
-codegen-units = 1
-
-# What a dev server rebuilds on every edit (`scripts/build.mjs --dev`): optimised enough to
-# paint at speed, without the LTO that makes a release build take tens of seconds.
-[profile.web-dev]
-inherits = "release"
-lto = false
-codegen-units = 16
-incremental = true
-opt-level = 2
+[package.metadata.docs.rs]
+targets = ["wasm32-unknown-unknown"]

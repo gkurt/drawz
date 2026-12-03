@@ -331,5 +331,5 @@ What only the app can do goes through either provider, with web defaults:
 ```bash
 bun test             # the engine
 bun run build        # the wasm renderer into dist/
-cargo test --manifest-path crates/Cargo.toml
+cargo test
 ```

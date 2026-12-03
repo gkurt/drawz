@@ -25,8 +25,6 @@ jobs:
       # rustup reads rust-toolchain.toml, which adds the wasm32 target.
       - run: rustup show
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: wasm
       # The wasm-bindgen CLI at the version `wasm/Cargo.toml` pins; wasm-opt shrinks the module.
       - uses: taiki-e/install-action@v2
         with:
