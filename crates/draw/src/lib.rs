@@ -9,10 +9,11 @@
 //! part a native surface uses); it never holds something the twin does not. Two have no
 //! twin: `render/renderer.rs` and `render/mosaic.rs`'s painting, which need no TypeScript
 //! versions because every page paints with this renderer, and `render/freehand.rs`, the
-//! `perfect-freehand` package ported.
+//! `perfect-freehand` package ported. [`toolbar`] mirrors the root `toolbar/` entry the same way.
 
 pub mod export;
 pub mod model;
 pub mod pointer;
 pub mod render;
 pub mod sync;
+pub mod toolbar;

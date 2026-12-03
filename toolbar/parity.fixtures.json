@@ -1,0 +1,256 @@
+{
+  "comment": "Cross-language parity for the ladder panel, shared by toolbar/parity.test.ts and crates/draw/src/toolbar/parity.rs. Written by parity.fixtures.gen.ts from the TypeScript side; the Rust side only ever asserts.",
+  "constants": {
+    "PEEK_DEPTH": 2,
+    "PEEK_ROWS": 5
+  },
+  "peekStrength": [
+    {
+      "offset": -4,
+      "strength": 0
+    },
+    {
+      "offset": -3,
+      "strength": 0
+    },
+    {
+      "offset": -2,
+      "strength": 0.25
+    },
+    {
+      "offset": -1,
+      "strength": 0.5
+    },
+    {
+      "offset": 0,
+      "strength": 1
+    },
+    {
+      "offset": 1,
+      "strength": 0.5
+    },
+    {
+      "offset": 2,
+      "strength": 0.25
+    },
+    {
+      "offset": 3,
+      "strength": 0
+    },
+    {
+      "offset": 4,
+      "strength": 0
+    }
+  ],
+  "ladderWindow": [
+    {
+      "why": "the middle of a long ladder",
+      "rungs": ["a", "b", "c", "d", "e", "f", "g"],
+      "index": 3,
+      "rows": [
+        {
+          "rung": "f",
+          "offset": 2
+        },
+        {
+          "rung": "e",
+          "offset": 1
+        },
+        {
+          "rung": "d",
+          "offset": 0
+        },
+        {
+          "rung": "c",
+          "offset": -1
+        },
+        {
+          "rung": "b",
+          "offset": -2
+        }
+      ]
+    },
+    {
+      "why": "the first rung, so the rows above ran out",
+      "rungs": ["a", "b", "c", "d"],
+      "index": 0,
+      "rows": [
+        {
+          "rung": "c",
+          "offset": 2
+        },
+        {
+          "rung": "b",
+          "offset": 1
+        },
+        {
+          "rung": "a",
+          "offset": 0
+        },
+        {
+          "rung": null,
+          "offset": -1
+        },
+        {
+          "rung": null,
+          "offset": -2
+        }
+      ]
+    },
+    {
+      "why": "the last rung, so the rows below ran out",
+      "rungs": ["a", "b", "c", "d"],
+      "index": 3,
+      "rows": [
+        {
+          "rung": null,
+          "offset": 2
+        },
+        {
+          "rung": null,
+          "offset": 1
+        },
+        {
+          "rung": "d",
+          "offset": 0
+        },
+        {
+          "rung": "c",
+          "offset": -1
+        },
+        {
+          "rung": "b",
+          "offset": -2
+        }
+      ]
+    },
+    {
+      "why": "a ladder shorter than the window",
+      "rungs": ["a"],
+      "index": 0,
+      "rows": [
+        {
+          "rung": null,
+          "offset": 2
+        },
+        {
+          "rung": null,
+          "offset": 1
+        },
+        {
+          "rung": "a",
+          "offset": 0
+        },
+        {
+          "rung": null,
+          "offset": -1
+        },
+        {
+          "rung": null,
+          "offset": -2
+        }
+      ]
+    },
+    {
+      "why": "no ladder at all",
+      "rungs": [],
+      "index": 0,
+      "rows": [
+        {
+          "rung": null,
+          "offset": 2
+        },
+        {
+          "rung": null,
+          "offset": 1
+        },
+        {
+          "rung": null,
+          "offset": 0
+        },
+        {
+          "rung": null,
+          "offset": -1
+        },
+        {
+          "rung": null,
+          "offset": -2
+        }
+      ]
+    },
+    {
+      "why": "an index past the end",
+      "rungs": ["a", "b"],
+      "index": 5,
+      "rows": [
+        {
+          "rung": null,
+          "offset": 2
+        },
+        {
+          "rung": null,
+          "offset": 1
+        },
+        {
+          "rung": null,
+          "offset": 0
+        },
+        {
+          "rung": null,
+          "offset": -1
+        },
+        {
+          "rung": null,
+          "offset": -2
+        }
+      ]
+    }
+  ],
+  "rungIcon": [
+    {
+      "kind": "screen",
+      "role": null,
+      "icon": "screen"
+    },
+    {
+      "kind": "window",
+      "role": "AXButton",
+      "icon": "window"
+    },
+    {
+      "kind": "mark",
+      "role": null,
+      "icon": "mark"
+    },
+    {
+      "kind": "element",
+      "role": "AXButton",
+      "icon": "button"
+    },
+    {
+      "kind": "element",
+      "role": "link",
+      "icon": "button"
+    },
+    {
+      "kind": "element",
+      "role": "AXTextArea",
+      "icon": "text"
+    },
+    {
+      "kind": "element",
+      "role": "heading",
+      "icon": "text"
+    },
+    {
+      "kind": "element",
+      "role": "AXGroup",
+      "icon": "element"
+    },
+    {
+      "kind": "element",
+      "role": null,
+      "icon": "element"
+    }
+  ]
+}
