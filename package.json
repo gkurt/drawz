@@ -78,6 +78,7 @@
     "react",
     "fonts/fonts.css",
     "scripts/build.mjs",
+    "scripts/build.d.mts",
     "Cargo.toml",
     "Cargo.lock",
     "rust-toolchain.toml",
