@@ -34,6 +34,7 @@ export type Side = 'top' | 'bottom' | 'left' | 'right';
  *  `shown` holds it up, for the cell a slide is over. */
 export function Hint({
   label,
+  detail,
   shortcut,
   side = 'bottom',
   suppressed,
@@ -41,6 +42,8 @@ export function Hint({
   children,
 }: {
   label: string;
+  /** A line under the name, for what the name alone does not say. */
+  detail?: string;
   shortcut?: string;
   side?: Side;
   suppressed?: boolean;
@@ -54,7 +57,14 @@ export function Hint({
       <Tooltip.Portal>
         <Tooltip.Positioner {...layer} side={side} sideOffset={8} className="z-50">
           <Tooltip.Popup className="bg-foreground text-background flex origin-(--transform-origin) items-center gap-2 rounded-md px-2.5 py-1 text-xs transition-[transform,opacity] duration-100 data-ending-style:scale-95 data-ending-style:opacity-0 data-instant:transition-none data-starting-style:scale-95 data-starting-style:opacity-0">
-            {label}
+            {detail ? (
+              <span className="flex max-w-56 flex-col">
+                {label}
+                <span className="opacity-70">{detail}</span>
+              </span>
+            ) : (
+              label
+            )}
             {shortcut ? <kbd className="font-sans opacity-60">{shortcut}</kbd> : null}
           </Tooltip.Popup>
         </Tooltip.Positioner>

@@ -66,6 +66,40 @@
       ]
     },
     {
+      "name": "drawzee-slider-button",
+      "type": "registry:component",
+      "title": "Slider button",
+      "description": "A number behind one button: its icon and value on the key, a slider in a hold popover, with size and opacity tracks.",
+      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "files": [
+        {
+          "path": "registry/drawzee/drawzee-icons.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-icons.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-toolbar.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-toolbar.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-controls.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-controls.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-color-picker.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-color-picker.tsx"
+        },
+        {
+          "path": "registry/drawzee/drawzee-slider-button.tsx",
+          "type": "registry:component",
+          "target": "components/drawzee/drawzee-slider-button.tsx"
+        }
+      ]
+    },
+    {
       "name": "drawzee-selection-bar",
       "type": "registry:component",
       "title": "drawzee selection bar",

@@ -145,6 +145,9 @@ Three layers, each usable without the next:
   wearing it, and any other group as a popover of rows; then its main actions, and a menu of
   the rest. A press on the drawing while one of its popovers is open only closes it
   (`useCloseOnSurfacePress`, `useSwallowSurfacePress`); presses elsewhere are untouched.
+  `drawzee-slider-button` is a number behind one key (its icon and value on it, a slider in a
+  hold popover, with `sizeSliderTrack` and `opacitySliderTrack`), the slider's counterpart of
+  `ColorWheelButton` for a palette with no room for a track.
 
 ```tsx
 import { ToolbarProvider } from 'drawzee/react/toolbar';
