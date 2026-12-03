@@ -17,6 +17,7 @@ import {
   use,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -40,6 +41,7 @@ import {
 } from '#dom/index.ts';
 import {
   alphaOf,
+  type AttachRung,
   type AttachState,
   type Author,
   type Controller,
@@ -329,15 +331,18 @@ class LadderFollower {
   private viewport: Viewport | null = null;
   private readonly surface: Surface | null;
   private readonly controller: Controller;
-  constructor(surface: Surface | null, controller: Controller) {
+  private readonly options: { current: AttachLadderOptions };
+  constructor(surface: Surface | null, controller: Controller, options: { current: AttachLadderOptions }) {
     this.surface = surface;
     this.controller = controller;
+    this.options = options;
   }
   readonly subscribe = (listener: () => void): (() => void) => {
     const surface = this.surface;
     if (!surface) return () => {};
     const read = (v: Viewport) => {
-      const state = this.controller.attachState();
+      const resolved = this.controller.attachState();
+      const state = resolved && { ...resolved, rungs: this.options.current.rungs?.(resolved.rungs) ?? resolved.rungs };
       const moved = !this.viewport || v.some((n, i) => n !== this.viewport?.[i]);
       if (!moved && sameLadder(state, this.snapshot?.state ?? null) && this.snapshot?.corner === this.corner) return;
       this.viewport = v;
@@ -373,10 +378,20 @@ class LadderFollower {
   }
 }
 
+/** How an app follows the things a ladder names. */
+export interface AttachLadderOptions {
+  /** Where each rung stands now, read every frame, for an app that tracks the things rungs name
+   *  as they move: a rung's box is not settled with it. `rungs` itself where nothing moved. */
+  rungs?: (rungs: AttachRung[]) => AttachRung[];
+}
+
 /** The attachment ladder of `surface`'s drawing, while something is being placed; `null` otherwise. */
-export function useAttachLadder(surface: Surface | null): AttachLadder | null {
+export function useAttachLadder(surface: Surface | null, options: AttachLadderOptions = {}): AttachLadder | null {
   const { controller } = useToolbar();
-  const follower = useMemo(() => new LadderFollower(surface, controller), [surface, controller]);
+  const latest = useRef(options);
+  // Read by the follower every frame; it is never rebuilt for a function passed inline.
+  useLayoutEffect(() => void (latest.current = options));
+  const follower = useMemo(() => new LadderFollower(surface, controller, latest), [surface, controller]);
   return useSyncExternalStore(follower.subscribe, follower.read, follower.read);
 }
 
