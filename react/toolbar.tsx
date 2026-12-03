@@ -24,15 +24,12 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { DRAWZEE_ATTR } from '#dom/attr.ts';
 import {
-  browserRecorder,
   mapCentredOn,
   mapCut,
   mapFrame,
   type MapRegion,
   mapWindow,
-  memoryMedia,
   paintMap,
   type PictureSource,
   type Surface,
@@ -43,7 +40,6 @@ import {
   alphaOf,
   type AttachRung,
   type AttachState,
-  type Author,
   type Controller,
   type Ground,
   type GroundFields,
@@ -54,11 +50,8 @@ import {
   type ParamState,
   type ParamValue,
   type PicturePlace,
-  type Point,
   type SelectionAction,
   subscribeLook,
-  type Thread,
-  type ThreadPlace,
   type ToolId,
   toScreen,
   type Viewport,
@@ -93,7 +86,6 @@ import {
   selectionActionOf,
   shortcutOf,
   showsColor,
-  THREAD_WORDS,
   type ThreadWords,
   TOOL_LABELS,
   ToolbarModel,
@@ -109,6 +101,7 @@ import {
   localKeptColors,
   type SampleColor,
 } from './host.ts';
+import { drawingThreads, ThreadsProvider, useThreadsLayer } from './threads.tsx';
 
 /** An app's own words for the chrome, and how it spells a shortcut. */
 export interface ToolbarLabels {
@@ -138,13 +131,9 @@ interface Chrome {
   model: ToolbarModel;
   labels: ToolbarLabels;
   words: ChromeWords;
-  threadWords: ThreadWords;
-  media: ThreadMedia;
-  recorder: VoiceRecorder | null;
   sampleColor: SampleColor | null;
   keptColors: KeptColors;
   clipboard: ChromeClipboard;
-  layer: Readonly<Record<string, string>>;
 }
 
 const ChromeContext = createContext<Chrome | null>(null);
@@ -222,31 +211,12 @@ export interface ToolbarProviderProps {
    *  selection bar, its popovers, menus and hints) included, beside `data-drawzee`: for a host
    *  that tells its interface apart from what is under it, as a click-through window does. */
   layer?: Readonly<Record<string, string>>;
-  /** Where the files a comment carries are kept. The page's memory by default, shared by every
-   *  drawing on the page and gone with it. */
-  media?: ThreadMedia;
-  /** What records a voice note. The browser's by default, transcribing on the device where it
-   *  can; `null` offers none. */
+  /** Where the files a comment carries are kept, as `ThreadsProvider` takes it. */
+  media?: ThreadMedia | null;
+  /** What records a voice note, as `ThreadsProvider` takes it. */
   recorder?: VoiceRecorder | null;
   children: ReactNode;
 }
-
-/** The page's own keeper, one for every drawing on it, so what one keeps another can show. */
-let pageMedia: ThreadMedia | null = null;
-function defaultMedia(): ThreadMedia {
-  pageMedia ??= memoryMedia();
-  return pageMedia;
-}
-
-/** The browser's recorder, asked for once. */
-let pageRecorder: VoiceRecorder | null | undefined;
-function defaultRecorder(): VoiceRecorder | null {
-  if (pageRecorder === undefined) pageRecorder = browserRecorder();
-  return pageRecorder;
-}
-
-/** Every layer is drawzee's, so a backdrop taken from the page leaves the chrome out. */
-const DRAWZEE_LAYER: Readonly<Record<string, string>> = { [DRAWZEE_ATTR]: '' };
 
 /** Gives every part under it the drawing's toolbar model, and the app's words and abilities. */
 export function ToolbarProvider({
@@ -266,17 +236,26 @@ export function ToolbarProvider({
       model,
       labels: labels ?? {},
       words: { ...CHROME_WORDS, ...labels?.words },
-      threadWords: { ...THREAD_WORDS, ...labels?.threadWords },
-      media: media ?? defaultMedia(),
-      recorder: recorder === undefined ? defaultRecorder() : recorder,
       sampleColor: sampleColor === undefined ? browserSampleColor() : sampleColor,
       keptColors: keptColors ?? localKeptColors,
       clipboard: clipboard ?? browserClipboard,
-      layer: layer ? { ...DRAWZEE_LAYER, ...layer } : DRAWZEE_LAYER,
     }),
-    [model, labels, sampleColor, keptColors, clipboard, layer, media, recorder],
+    [model, labels, sampleColor, keptColors, clipboard],
   );
-  return <ChromeContext value={chrome}>{children}</ChromeContext>;
+  const threads = useMemo(() => drawingThreads({ controller: model.controller, subscribe: (l) => model.subscribeChanges(l) }), [model]);
+  return (
+    <ChromeContext value={chrome}>
+      <ThreadsProvider
+        source={threads}
+        {...(labels?.threadWords ? { words: labels.threadWords } : {})}
+        {...(media === undefined ? {} : { media })}
+        {...(recorder === undefined ? {} : { recorder })}
+        {...(layer ? { layer } : {})}
+      >
+        {children}
+      </ThreadsProvider>
+    </ChromeContext>
+  );
 }
 
 /** What the drawing is made on, and the way to change it. */
@@ -394,99 +373,6 @@ export function useAttachLadder(surface: Surface | null, options: AttachLadderOp
   // Read by the follower every frame; it is never rebuilt for a function passed inline.
   useLayoutEffect(() => void (latest.current = options));
   const follower = useMemo(() => new LadderFollower(surface, controller, latest), [surface, controller]);
-  return useSyncExternalStore(follower.subscribe, follower.read, follower.read);
-}
-
-/** What a thread layer over a surface shows. */
-export interface ThreadsView {
-  threads: Thread[];
-  /** The thread whose note is the one thing held: its card is open. */
-  open: string | null;
-  /** The threads whose notes are held, and those the pointer is over. */
-  held: readonly string[];
-  hovered: readonly string[];
-  /** Where the Comment tool asked for a new thread. */
-  draft: ThreadPlace | null;
-  /** Who writes here; nothing can be written until it is known. */
-  author: Author | null;
-  /** A page point as px over the surface. */
-  place(at: Point): { x: number; y: number };
-  /** The surface's size, for keeping a card inside it. */
-  size: { width: number; height: number };
-}
-
-/** Follows the threads as the drawing changes, and where they are as the surface paints. */
-class ThreadsFollower {
-  private snapshot: ThreadsView | null = null;
-  private threads: Thread[] = [];
-  private viewport: Viewport | null = null;
-  private readonly surface: Surface | null;
-  private readonly model: ToolbarModel;
-  constructor(surface: Surface | null, model: ToolbarModel) {
-    this.surface = surface;
-    this.model = model;
-  }
-  readonly subscribe = (listener: () => void): (() => void) => {
-    const surface = this.surface;
-    const controller = this.model.controller;
-    const refresh = (changed: boolean) => {
-      if (changed) this.threads = controller.threads();
-      const v = surface?.viewport ?? IDENTITY;
-      const moved = !this.viewport || v.some((n, i) => n !== this.viewport?.[i]);
-      this.viewport = v;
-      const next = this.viewOf(surface, controller, v);
-      if (!changed && !moved && this.snapshot && sameView(this.snapshot, next)) return;
-      this.snapshot = next;
-      listener();
-    };
-    const stops = [this.model.subscribeChanges(() => refresh(true))];
-    if (surface) stops.push(surface.onPaint(() => refresh(false)));
-    const resized = surface && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => refresh(false)) : null;
-    if (surface) resized?.observe(surface.element);
-    refresh(true);
-    return () => {
-      for (const stop of stops) stop();
-      resized?.disconnect();
-    };
-  };
-  readonly read = (): ThreadsView | null => this.snapshot;
-  private viewOf(surface: Surface | null, controller: Controller, v: Viewport): ThreadsView {
-    return {
-      threads: this.threads,
-      open: controller.openThread(),
-      held: controller.heldThreads(),
-      hovered: controller.hoveredThreads(),
-      draft: controller.commentDraft(),
-      author: controller.threadAuthor(),
-      place: (at) => toScreen(v, at.x, at.y),
-      size: { width: surface?.element.clientWidth ?? 0, height: surface?.element.clientHeight ?? 0 },
-    };
-  }
-}
-
-function sameView(a: ThreadsView, b: ThreadsView): boolean {
-  return (
-    a.open === b.open &&
-    a.draft === b.draft &&
-    a.author === b.author &&
-    a.size.width === b.size.width &&
-    a.size.height === b.size.height &&
-    sameIds(a.held, b.held) &&
-    sameIds(a.hovered, b.hovered)
-  );
-}
-
-function sameIds(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((id, i) => id === b[i]);
-}
-
-const IDENTITY: Viewport = [1, 0, 0, 1, 0, 0];
-
-/** The comment threads of the provider's drawing, and where they stand on `surface`; with no
- *  surface, a page point is placed as it is. */
-export function useThreads(surface: Surface | null): ThreadsView | null {
-  const model = useToolbar();
-  const follower = useMemo(() => new ThreadsFollower(surface, model), [surface, model]);
   return useSyncExternalStore(follower.subscribe, follower.read, follower.read);
 }
 
@@ -624,21 +510,6 @@ export function usePalette(): Palette {
   return useToolbar().controller.palette();
 }
 
-/** The words of comment threads, the app's where it gave them. */
-export function useThreadWords(): ThreadWords {
-  return useChrome().threadWords;
-}
-
-/** Where the files a comment carries are kept. */
-export function useThreadMedia(): ThreadMedia {
-  return useChrome().media;
-}
-
-/** What records a voice note, or `null` where there is nothing to record with. */
-export function useVoiceRecorder(): VoiceRecorder | null {
-  return useChrome().recorder;
-}
-
 /** The chrome's own words, the app's where it gave them. */
 export function useChromeWords(): ChromeWords {
   return useChrome().words;
@@ -654,9 +525,9 @@ export function useChromeClipboard(): ChromeClipboard {
   return useChrome().clipboard;
 }
 
-/** The attributes for a layer the chrome floats in a portal. */
+/** The attributes for a layer the chrome floats in a portal: the provider's `layer`. */
 export function useLayerProps(): Readonly<Record<string, string>> {
-  return useChrome().layer;
+  return useThreadsLayer();
 }
 
 /** The user's kept colours, newest first, followed live wherever they change. */
@@ -953,7 +824,7 @@ export function useCloseOnSurfacePress(open: boolean, setOpen: (open: boolean) =
 
 /** A toolbar beside the selection, there only while something is held. */
 function SelectionBarRoot({ surface, gap, inset, margin, style, ...props }: SelectionBarRootProps) {
-  const { layer } = useChrome();
+  const layer = useLayerProps();
   const state = useToolbarState();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const observer = useRef<ResizeObserver | null>(null);

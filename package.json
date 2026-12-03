@@ -55,6 +55,10 @@
       "types": "./react/index.tsx",
       "default": "./react/index.tsx"
     },
+    "./react/threads": {
+      "types": "./react/threads.tsx",
+      "default": "./react/threads.tsx"
+    },
     "./react/toolbar": {
       "types": "./react/toolbar.tsx",
       "default": "./react/toolbar.tsx"

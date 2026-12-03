@@ -97,7 +97,9 @@ describe('ToolbarModel', () => {
     src.controller.setTool('select');
     src.controller.selectAll();
     src.changed();
-    assert.equal(model.state.selection?.size.mixed, false);
+    // Read again: the assertion above narrowed `model.state.selection` to null.
+    const after = model.state;
+    assert.equal(after.selection?.size.mixed, false);
   });
 
   it('holds the size to its range', () => {

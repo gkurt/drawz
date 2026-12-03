@@ -10,8 +10,8 @@ import {
   type ThreadArea,
   type ThreadPlace,
 } from 'drawzee';
-import type { Surface } from 'drawzee/dom';
-import { type ThreadsView, useLayerProps, useThreadMedia, useThreads, useThreadWords, useToolbar } from 'drawzee/react/toolbar';
+import { type ThreadsSurface, type ThreadsView, useThreadMedia, useThreads, useThreadsSource, useThreadWords } from 'drawzee/react/threads';
+import { useLayerProps } from 'drawzee/react/toolbar';
 import { Check, CornerUpLeft, FileText, MapPin, MessageSquareText, Pencil, RotateCcw, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { type ReactNode, type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { ThreadComposer, type ThreadComposerHandle } from '@/components/drawzee/drawzee-thread-composer';
@@ -48,9 +48,12 @@ type Box = { left: number; top: number; width: number; height: number };
 type Inset = { top?: number; bottom?: number; left?: number; right?: number };
 
 export interface DrawzeeThreadsProps {
-  surface: Surface | null;
+  surface: ThreadsSurface | null;
   /** Room the page's own bars take from the canvas's edges, which a card keeps clear of. */
   inset?: Inset;
+  /** Make this window the one typed into before a new thread's box takes the keys: for
+   *  threads shown over a drawing in another window, which the press asking for the box went to. */
+  takeFocus?: () => Promise<void>;
   className?: string;
 }
 
@@ -60,22 +63,23 @@ export interface DrawzeeThreadsProps {
  * the drawing, held, moved and deleted by its selection; what this layer adds is how it looks,
  * which is chrome, never ink, and none of it but a card takes a press.
  *
- * It writes as `controller.setThreadAuthor`'s author. A new thread's box is spent by the first
- * press anywhere else: what it says is posted, an empty one is let go, and a press on the
- * drawing goes no further. An open card posts what is written in it when a press lands
- * elsewhere, and the press goes on to the drawing, which lets the note go or takes another.
+ * It writes as the source's author (a controller's `setThreadAuthor`). A new thread's box is
+ * spent by the first press anywhere else: what it says is posted, an empty one is let go, and
+ * a press on the drawing goes no further. An open card posts what is written in it when a
+ * press lands elsewhere, and the press goes on to the drawing, which lets the note go or takes
+ * another.
  */
-export function DrawzeeThreads({ surface, inset, className }: DrawzeeThreadsProps) {
+export function DrawzeeThreads({ surface, inset, takeFocus, className }: DrawzeeThreadsProps) {
   const view = useThreads(surface);
-  const { controller } = useToolbar();
+  const threads = useThreadsSource();
   const words = useThreadWords();
   const layerProps = useLayerProps();
+  /** The place the new thread's box is open for: the draft it opened on, kept while a later
+   *  one is turned away. */
+  const [composing, setComposing] = useState<ThreadPlace | null>(null);
   const [posting, setPosting] = useState<ThreadPlace | null>(null);
   const [failed, setFailed] = useState(false);
   const composer = useRef<ThreadComposerHandle>(null);
-  // The box is open for as long as the controller holds the tool's draft: posting it or
-  // letting it go drops the draft.
-  const composing = view?.draft ?? null;
   const openThread = view?.open ? view.threads.find((t) => t.id === view.open) : undefined;
   const carded = openThread !== undefined && !composing;
   const busy = composing !== null || carded;
@@ -83,8 +87,39 @@ export function DrawzeeThreads({ surface, inset, className }: DrawzeeThreadsProp
   /** Spend the new thread's box: post what it says, or let it go. */
   const dismiss = useCallback(() => {
     if (composer.current) composer.current.flush();
-    else controller.dropCommentDraft();
-  }, [controller]);
+    else threads.dropCommentDraft();
+  }, [threads]);
+
+  // A draft arriving opens its box, unless one is open already: then the press that made it is
+  // the one that spends that box, as where the drawing is in another window, and the new
+  // draft goes with it. Compared by place, as a report from elsewhere is a new object each time.
+  const draft = view?.draft ?? null;
+  const draftKey = draft ? placeKey(draft) : '';
+  const [seenKey, setSeenKey] = useState('');
+  if (draftKey !== seenKey) {
+    setSeenKey(draftKey);
+    if (!draft) setComposing(null);
+    else if (!composing) setComposing(draft);
+  }
+  const turnedAway = composing !== null && draft !== null && placeKey(composing) !== draftKey;
+  useEffect(
+    function spendTheBoxThePressTurnedAway() {
+      if (turnedAway) dismiss();
+    },
+    [turnedAway, dismiss],
+  );
+
+  // A new thread's box takes the keys, first making this window the one typed into where it
+  // may not be. A thread opened to be read does not: its box waits to be clicked into.
+  useEffect(
+    function takeTheKeysForANewBox() {
+      if (!composing || !takeFocus) return;
+      void takeFocus()
+        .catch(() => {})
+        .finally(() => composer.current?.focus());
+    },
+    [composing, takeFocus],
+  );
 
   // The first press outside the open box spends it: a new thread's goes no further on the
   // drawing, an open card's goes on to the drawing.
@@ -111,7 +146,7 @@ export function DrawzeeThreads({ surface, inset, className }: DrawzeeThreadsProp
         if (target?.closest(`[${CARD_ATTR}]`)) return;
         e.preventDefault();
         e.stopPropagation();
-        controller.dropCommentDraft();
+        threads.dropCommentDraft();
       };
       window.addEventListener('pointerdown', down, true);
       window.addEventListener('keydown', key, true);
@@ -120,7 +155,7 @@ export function DrawzeeThreads({ surface, inset, className }: DrawzeeThreadsProp
         window.removeEventListener('keydown', key, true);
       };
     },
-    [busy, composing, controller, dismiss, surface],
+    [busy, composing, threads, dismiss, surface],
   );
 
   if (!view) return null;
@@ -130,10 +165,10 @@ export function DrawzeeThreads({ surface, inset, className }: DrawzeeThreadsProp
     if (!author) return;
     setPosting(at);
     setFailed(false);
-    controller.dropCommentDraft();
+    threads.dropCommentDraft();
     parts
       .then((written) => {
-        if (written.length > 0) controller.addThread({ ...at, author, parts: written });
+        if (written.length > 0) threads.addThread({ ...at, author, parts: written });
       })
       .catch(() => setFailed(true))
       .finally(() => setPosting(null));
@@ -166,7 +201,7 @@ export function DrawzeeThreads({ surface, inset, className }: DrawzeeThreadsProp
             thread={openThread}
             author={author}
             handle={composer}
-            onClose={() => controller.selectThread(null)}
+            onClose={() => threads.selectThread(null)}
             scroll
           />
         </CardFrame>
@@ -183,7 +218,7 @@ export function DrawzeeThreads({ surface, inset, className }: DrawzeeThreadsProp
               submitLabel={words.post}
               submitIcon={<Send />}
               onSubmit={(parts) => startThread(composing, parts)}
-              onCancel={() => controller.dropCommentDraft()}
+              onCancel={() => threads.dropCommentDraft()}
             />
           </CardFrame>
         </>
@@ -347,7 +382,7 @@ export interface ThreadCardProps {
  * rewritten, at the end for the thread itself; only one is open at a time.
  */
 export function ThreadCard({ thread, author, handle, onClose, scroll = false }: ThreadCardProps) {
-  const { controller } = useToolbar();
+  const threads = useThreadsSource();
   const words = useThreadWords();
   /** What the box goes back to after a post: open on the thread under a pin, shut in a list. */
   const rest: Composing | null = onClose ? { mode: 'reply', to: null } : null;
@@ -405,9 +440,9 @@ export function ThreadCard({ thread, author, handle, onClose, scroll = false }: 
           const kept = now.message.parts.filter((p) => p.type !== 'text');
           const added = parts.filter((p) => p.type !== 'text');
           const next = [...text, ...kept, ...added];
-          if (next.length > 0) controller.editMessage(now.message.id, next);
+          if (next.length > 0) threads.editMessage(now.message.id, next);
         } else if (parts.length > 0) {
-          controller.reply(thread.id, { author, parts, replyTo: now.to?.id ?? null });
+          threads.reply(thread.id, { author, parts, replyTo: now.to?.id ?? null });
         }
       })
       .catch(() => setFailed(true))
@@ -417,7 +452,7 @@ export function ThreadCard({ thread, author, handle, onClose, scroll = false }: 
   const askDelete = (m: Message) => {
     if (confirming === m.id) {
       setConfirming(null);
-      controller.deleteMessage(m.id);
+      threads.deleteMessage(m.id);
       return;
     }
     setConfirming(m.id);
@@ -503,7 +538,7 @@ export function ThreadCard({ thread, author, handle, onClose, scroll = false }: 
       }}
     >
       <div className="flex min-w-0 shrink-0 items-center gap-0.5">
-        <TitleField value={thread.title ?? ''} onCommit={(title) => controller.retitleThread(thread.id, title)} />
+        <TitleField value={thread.title ?? ''} onCommit={(title) => threads.retitleThread(thread.id, title)} />
         {!onClose || !atEnd ? (
           <IconButton label={words.reply} onClick={() => setComposing({ mode: 'reply', to: null })}>
             <CornerUpLeft />
@@ -511,11 +546,11 @@ export function ThreadCard({ thread, author, handle, onClose, scroll = false }: 
         ) : null}
         <IconButton
           label={resolved ? words.reopen : words.resolve}
-          onClick={() => controller.resolveThread(thread.id, resolved ? null : author)}
+          onClick={() => threads.resolveThread(thread.id, resolved ? null : author)}
         >
           {resolved ? <RotateCcw /> : <Check />}
         </IconButton>
-        <IconButton label={words.deleteThread} onClick={() => controller.deleteThread(thread.id)}>
+        <IconButton label={words.deleteThread} onClick={() => threads.deleteThread(thread.id)}>
           <Trash2 />
         </IconButton>
         {onClose ? (
@@ -636,7 +671,7 @@ function Part({ part }: { part: MessagePart }) {
     case 'text':
       return <p className="break-words whitespace-pre-wrap">{part.text}</p>;
     case 'image': {
-      const src = media.url(part.blob) ?? part.preview ?? null;
+      const src = media?.url(part.blob) ?? part.preview ?? null;
       return src ? (
         <img src={src} alt={part.name ?? ''} className="max-h-40 w-full rounded-md border object-contain" />
       ) : (
@@ -644,7 +679,7 @@ function Part({ part }: { part: MessagePart }) {
       );
     }
     case 'video': {
-      const src = media.url(part.blob);
+      const src = media?.url(part.blob) ?? null;
       return src ? (
         <video src={src} controls className="max-h-40 w-full rounded-md" />
       ) : (
@@ -652,7 +687,7 @@ function Part({ part }: { part: MessagePart }) {
       );
     }
     case 'audio': {
-      const src = media.url(part.blob);
+      const src = media?.url(part.blob) ?? null;
       return (
         <div className="flex flex-col gap-1">
           {src ? (
@@ -665,7 +700,7 @@ function Part({ part }: { part: MessagePart }) {
       );
     }
     case 'file':
-      return <FileRow name={part.name} href={media.url(part.blob)} />;
+      return <FileRow name={part.name} href={media?.url(part.blob) ?? null} />;
   }
 }
 
@@ -785,7 +820,7 @@ export interface DrawzeeThreadListProps {
  */
 export function DrawzeeThreadList({ className }: DrawzeeThreadListProps) {
   const view = useThreads(null);
-  const { controller } = useToolbar();
+  const threads = useThreadsSource();
   const words = useThreadWords();
   /** Bumped on every post, so the box starts empty again. */
   const [round, setRound] = useState(0);
@@ -799,7 +834,7 @@ export function DrawzeeThreadList({ className }: DrawzeeThreadListProps) {
     setFailed(false);
     written
       .then((parts) => {
-        if (parts.length > 0) controller.addThread({ at: null, author, parts });
+        if (parts.length > 0) threads.addThread({ at: null, author, parts });
       })
       .catch(() => setFailed(true))
       .finally(() => setPosting(false));

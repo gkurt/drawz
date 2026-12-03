@@ -18,6 +18,8 @@ A collaborative drawing engine and its renderer.
 - `react/`: the same for React (`drawzee/react`).
 - `toolbar/`: a toolbar's state and commands over a drawing, with no DOM (`drawzee/toolbar`).
 - `react/toolbar.tsx`: that toolbar as unstyled React parts on Base UI (`drawzee/react/toolbar`).
+- `react/threads.tsx`: a drawing's comment threads as chrome reads and acts on them, wherever
+  they are held (`drawzee/react/threads`).
 - `backdrop/`: what a mosaic or magnifier reads under the ink, from a picture, a video, a
   canvas or the page itself (`drawzee/backdrop`).
 - `registry/`: the same parts styled with Tailwind, as shadcn registry items (`registry.json`).
@@ -308,15 +310,23 @@ as `controller.setThreadAuthor(author)`, and read `useThreads(surface)`. With no
 `ControllerHooks.placeComment` of the app's own, the controller keeps the tool's draft
 (`commentDraft()`) for the layer to open its box on.
 
-What only the app can do goes through `ToolbarProvider`, with web defaults:
+Under a `ToolbarProvider` the threads are its drawing's. Threads held elsewhere (a drawing in
+another window, a store with no drawing open) go through `ThreadsProvider` in
+`drawzee/react/threads`, with a `ThreadsSource` of the app's: what they are now (`read`,
+`subscribe`) and the same acts a controller has. `useThreads` places them over anything with a
+`viewport`, an `element` and `onPaint`, a `Surface` or the app's own.
+
+What only the app can do goes through either provider, with web defaults:
 
 - `media` (`ThreadMedia`): where a message's files are kept and loaded from. By default
   `memoryMedia()`, the page's memory, named by SHA-256 and shared by every drawing on the page.
+  `null` keeps none, and a message is words.
 - `recorder` (`VoiceRecorder`): what records a voice note. By default `browserRecorder()`:
   `MediaRecorder` and the microphone's level, with the Web Speech API transcribing on the
   device where the browser can (`transcribe: 'any'` allows a speech service; `false`, none).
-  `null` offers no microphone.
-- `labels.threadWords`: every word the threads show.
+  `null` offers no microphone. A recorder that keeps its clips itself answers a clip's `blob`
+  rather than its `file`.
+- `labels.threadWords` (`words` on `ThreadsProvider`): every word the threads show.
 
 ```bash
 bun test             # the engine

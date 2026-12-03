@@ -14,14 +14,14 @@ export interface VoiceLive {
   hint: string | null;
 }
 
-/** A finished recording. */
-export interface VoiceClip {
-  file: Blob;
+/** A finished recording: the file for the page to keep, or, from a recorder that keeps its
+ *  clips itself (a desktop app writing to its own store), the name it kept it under. */
+export type VoiceClip = {
   secs: number;
   /** What was said, once it is known: `null` where nothing transcribes. Never waited on to
    *  show the clip, only to post it. */
   transcript: Promise<Transcript | null>;
-}
+} & ({ file: Blob } | { blob: string; mediaType: string });
 
 export interface VoiceRecording {
   /** Whether anything is turning the speech into words: a hint while it records, a transcript after. */
