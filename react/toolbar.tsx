@@ -41,6 +41,7 @@ import {
   type AttachRung,
   type AttachState,
   type Controller,
+  DEFAULT_PALETTE,
   type Gradient,
   type Ground,
   type GroundFields,
@@ -49,7 +50,6 @@ import {
   normalizeGradient,
   opaqueOf,
   type Palette,
-  type ParamState,
   type ParamValue,
   type PicturePlace,
   sameGradient,
@@ -89,6 +89,7 @@ import {
   selectionActionOf,
   selectionBarAt,
   shortcutOf,
+  type ShownParam,
   showsColor,
   type ThreadWords,
   TOOL_LABELS,
@@ -116,7 +117,7 @@ export interface ToolbarLabels {
   size?: string;
   color?: string;
   /** A parameter's name; absent, its declared label or its key spelled out. */
-  param?: (param: ParamState) => string;
+  param?: (param: ShownParam) => string;
   /** A parameter group's name, for the control that opens it. */
   group?: (key: string) => string;
   /** One of a parameter's options. */
@@ -134,12 +135,13 @@ export interface ToolbarLabels {
 
 interface Chrome {
   model: ToolbarModel;
-  labels: ToolbarLabels;
 }
 
 /** What the chrome can do and say, whether or not a drawing is round it: a colour picker on a
  *  settings page needs the kept colours and the eyedropper as much as one on a toolbar. */
 interface Abilities {
+  /** The app's words for tools, actions, parameters and options, and how it spells a shortcut. */
+  labels: ToolbarLabels;
   words: ChromeWords;
   sampleColor: SampleColor | null;
   keptColors: KeptColors;
@@ -156,6 +158,7 @@ const AbilitiesContext = createContext<Abilities | null>(null);
 let pageAbilities: Abilities | null = null;
 function defaultAbilities(): Abilities {
   pageAbilities ??= {
+    labels: {},
     words: CHROME_WORDS,
     sampleColor: browserSampleColor(),
     keptColors: localKeptColors,
@@ -171,6 +174,10 @@ function useAbilities(): Abilities {
 }
 
 export interface ChromeProviderProps {
+  /** The app's names for tools, actions, parameters and options, and its shortcuts, over a
+   *  provider round this one: a selection bar fed by the app ({@link HeldSelection}) reads them
+   *  with no drawing round it. Its `words` join {@link words}. */
+  labels?: ToolbarLabels;
   /** The chrome's words, over the defaults (and over a provider round this one). */
   words?: Partial<ChromeWords>;
   /** Picks a colour off the screen. The browser's eyedropper by default, where it has one;
@@ -194,18 +201,19 @@ export interface ChromeProviderProps {
  * a colour picker, a map, a zoom menu. A {@link ToolbarProvider} inside takes what it does not
  * set itself from here, so an app sets its eyedropper and kept colours once at its root.
  */
-export function ChromeProvider({ words, sampleColor, keptColors, keptGradients, clipboard, layer, children }: ChromeProviderProps) {
+export function ChromeProvider({ labels, words, sampleColor, keptColors, keptGradients, clipboard, layer, children }: ChromeProviderProps) {
   const outer = useAbilities();
   const abilities = useMemo<Abilities>(
     () => ({
-      words: words ? { ...outer.words, ...words } : outer.words,
+      labels: labels ? { ...outer.labels, ...labels } : outer.labels,
+      words: labels?.words || words ? { ...outer.words, ...labels?.words, ...words } : outer.words,
       sampleColor: sampleColor === undefined ? outer.sampleColor : sampleColor,
       keptColors: keptColors ?? outer.keptColors,
       keptGradients: keptGradients ?? outer.keptGradients,
       clipboard: clipboard ?? outer.clipboard,
       layer: layer ?? outer.layer,
     }),
-    [outer, words, sampleColor, keptColors, keptGradients, clipboard, layer],
+    [outer, labels, words, sampleColor, keptColors, keptGradients, clipboard, layer],
   );
   return <AbilitiesContext value={abilities}>{children}</AbilitiesContext>;
 }
@@ -240,7 +248,7 @@ export function useToolbar(): ToolbarModel {
 
 /** The words for a tool or a history button: its name and its shortcut. */
 export function useItemLabel(item: ToolId | HistoryAction): { label: string; shortcut: string } {
-  const { labels } = useChrome();
+  const { labels } = useAbilities();
   const history = item === 'undo' || item === 'redo' || item === 'clear';
   const label = history ? (labels.history?.[item] ?? HISTORY_LABELS[item]) : (labels.tools?.[item] ?? TOOL_LABELS[item]);
   const shortcut = labels.shortcut ? labels.shortcut(item) : shortcutOf(actionOf(item));
@@ -248,12 +256,12 @@ export function useItemLabel(item: ToolId | HistoryAction): { label: string; sho
 }
 
 export function useActionLabel(action: SelectionAction): string {
-  return useChrome().labels.actions?.[action] ?? ACTION_LABELS[action];
+  return useAbilities().labels.actions?.[action] ?? ACTION_LABELS[action];
 }
 
 /** A selection action's name and the shortcut it already has, `''` for none. */
 export function useActionHint(action: SelectionAction): { label: string; shortcut: string } {
-  const { labels } = useChrome();
+  const { labels } = useAbilities();
   const label = useActionLabel(action);
   if (labels.shortcut) return { label, shortcut: labels.shortcut(action) };
   const key = selectionActionOf(action);
@@ -262,7 +270,7 @@ export function useActionHint(action: SelectionAction): { label: string; shortcu
 
 /** How the app names a parameter's options, and a value shapes disagree on. */
 export function useOptionLabels(): { option: (paramKey: string, option: string) => string; mixed: string } {
-  const { labels } = useChrome();
+  const { labels } = useAbilities();
   return { option: labels.option ?? optionLabel, mixed: labels.mixed ?? MIXED_LABEL };
 }
 
@@ -303,14 +311,14 @@ export function ToolbarProvider({
   children,
 }: ToolbarProviderProps) {
   const model = useMemo(() => (drawing instanceof ToolbarModel ? drawing : new ToolbarModel(drawing)), [drawing]);
-  const chrome = useMemo<Chrome>(() => ({ model, labels: labels ?? {} }), [model, labels]);
+  const chrome = useMemo<Chrome>(() => ({ model }), [model]);
   const threads = useMemo(() => drawingThreads({ controller: model.controller, subscribe: (l) => model.subscribeChanges(l) }), [model]);
   const outerLayer = useAbilities().layer;
   const shownLayer = layer ?? outerLayer ?? undefined;
   return (
     <ChromeContext value={chrome}>
       <ChromeProvider
-        {...(labels?.words ? { words: labels.words } : {})}
+        {...(labels ? { labels } : {})}
         {...(sampleColor === undefined ? {} : { sampleColor })}
         {...(keptColors ? { keptColors } : {})}
         {...(clipboard ? { clipboard } : {})}
@@ -592,7 +600,7 @@ export function useSurfaceMap(surface: Surface | null): ViewMap | null {
 
 /** The colours the drawing offers: every swatch row, key and bar reads this one. */
 export function usePalette(): Palette {
-  return useToolbar().controller.palette();
+  return use(ChromeContext)?.model.controller.palette() ?? DEFAULT_PALETTE;
 }
 
 /** The chrome's own words, the app's where it gave them. */
@@ -769,7 +777,7 @@ export interface SwatchesProps extends Omit<ComponentProps<typeof Toolbar.Group>
 
 /** The palette's colours for what the colour control edits now. */
 function Swatches({ children, ...props }: SwatchesProps) {
-  const { labels } = useChrome();
+  const { labels } = useAbilities();
   const state = useToolbarState();
   return (
     <Toolbar.Group aria-label={labels.color ?? 'Colour'} data-mixed={state.colorMixed || undefined} {...props}>
@@ -780,7 +788,8 @@ function Swatches({ children, ...props }: SwatchesProps) {
 
 /** The size, the selection's while something is held. Compose `Slider` parts inside. */
 function SizeRoot(props: Omit<ComponentProps<typeof Slider.Root>, 'value' | 'onValueChange' | 'min' | 'max'>) {
-  const { model, labels } = useChrome();
+  const { model } = useChrome();
+  const { labels } = useAbilities();
   const state = useToolbarState();
   return (
     <Slider.Root
@@ -819,13 +828,14 @@ export const DrawingToolbar = {
 };
 
 function useSelectionPlace(surface: Surface | null, measured: { width: number; height: number }, options: PlaceOptions): BarAt | null {
-  const { model } = useChrome();
+  const model = use(ChromeContext)?.model ?? null;
   // The same object until the answer changes, as `useSyncExternalStore` asks.
   const kept = useRef<{ key: string; at: BarAt | null }>({ key: '', at: null });
   return useSyncExternalStore(
     useCallback(
       (listener) => {
         // The bar stands in the viewport, which a scroll or a resize moves under the stage.
+        if (!model) return () => {};
         window.addEventListener('scroll', listener, true);
         window.addEventListener('resize', listener);
         const off = model.subscribeChanges(listener);
@@ -838,7 +848,7 @@ function useSelectionPlace(surface: Surface | null, measured: { width: number; h
       [model],
     ),
     () => {
-      const place = surface ? model.controller.selectionBarPlace(surface.viewport) : null;
+      const place = surface && model ? model.controller.selectionBarPlace(surface.viewport) : null;
       let at: BarAt | null = null;
       if (surface && place) {
         const stage = surface.element.getBoundingClientRect();
@@ -867,11 +877,67 @@ function useSelectionPlace(surface: Surface | null, measured: { width: number; h
   );
 }
 
+/** What a selection bar shows and does: the parameters it lays out, the actions it offers, and
+ *  how it changes them. A {@link ToolbarProvider}'s model by default. */
+export interface SelectionSource {
+  params: readonly ShownParam[];
+  actions: readonly SelectionAction[];
+  setParam(key: string, value: ParamValue): void;
+  act(action: SelectionAction): void;
+}
+
+/**
+ * A selection the app holds itself rather than one read off a drawing beside the bar: the bar
+ * drawn in a window other than the drawing's, from what that window was told, or over a
+ * drawing with no surface. Its place is given in viewport px.
+ */
+export interface HeldSelection extends SelectionSource {
+  /** The selection's box in the viewport and the side the bar prefers; `null` hides the bar. */
+  selection: (Box & { prefer: 'above' | 'below' }) | null;
+  /** The part of the viewport the bar keeps inside. */
+  area: Box;
+}
+
+const SelectionContext = createContext<SelectionSource | null>(null);
+
+/** The provider's model as a {@link SelectionSource}, or nothing with no provider round. */
+function useModelSelection(): SelectionSource | null {
+  const model = use(ChromeContext)?.model ?? null;
+  const state = useSyncExternalStore(
+    useCallback((listener: () => void) => (model ? model.subscribe(listener) : () => {}), [model]),
+    () => model?.state ?? null,
+  );
+  return useMemo(
+    () =>
+      model && state
+        ? {
+            params: state.params,
+            actions: state.actions,
+            setParam: (key: string, value: ParamValue) => model.setParam(key, value),
+            act: (action: SelectionAction) => model.act(action),
+          }
+        : null,
+    [model, state],
+  );
+}
+
+/** What the selection bar round this part shows and does: the app's {@link HeldSelection}, or
+ *  the provider's model. */
+export function useSelectionSource(): SelectionSource {
+  const held = use(SelectionContext);
+  const own = useModelSelection();
+  const source = held ?? own;
+  if (!source) throw new Error('drawzee/react/toolbar: render this inside a <ToolbarProvider> or a selection bar given `held`.');
+  return source;
+}
+
 export interface SelectionBarRootProps extends Omit<ComponentProps<typeof Toolbar.Root>, 'style'>, PlaceOptions {
   style?: CSSProperties;
   /** The surface the selection is on. The bar stands beside the selection, fixed in the
    *  viewport through a portal, so nothing that clips or transforms the surface cuts it. */
-  surface: Surface | null;
+  surface?: Surface | null;
+  /** A selection the app holds, in place of the provider's model and `surface`. */
+  held?: HeldSelection;
 }
 
 interface BarContext {
@@ -934,9 +1000,10 @@ export function useCloseOnSurfacePress(open: boolean, setOpen: (open: boolean) =
 }
 
 /** A toolbar beside the selection, there only while something is held. */
-function SelectionBarRoot({ surface, gap, inset, margin, style, ...props }: SelectionBarRootProps) {
+function SelectionBarRoot({ surface = null, held, gap, inset, margin, style, ...props }: SelectionBarRootProps) {
   const layer = useLayerProps();
-  const state = useToolbarState();
+  const own = useModelSelection();
+  const source = held ?? own;
   const [size, setSize] = useState({ width: 0, height: 0 });
   const observer = useRef<ResizeObserver | null>(null);
   // Its size decides which side has room, and changes with what is held.
@@ -946,28 +1013,42 @@ function SelectionBarRoot({ surface, gap, inset, margin, style, ...props }: Sele
     observer.current = new ResizeObserver(() => setSize({ width: el.offsetWidth, height: el.offsetHeight }));
     observer.current.observe(el);
   }, []);
-  const at = useSelectionPlace(surface, size, { gap, inset, margin });
-  const context = useMemo<BarContext | null>(() => at && { surface, side: at.side, bar: at.bar, selection: at.selection }, [at, surface]);
-  if (!at || !context || state.actions.length === 0 || typeof document === 'undefined') return null;
+  const fromSurface = useSelectionPlace(held ? null : surface, size, { gap, inset, margin });
+  const heldKey = held?.selection ? JSON.stringify([held.selection, held.area, size, gap, inset, margin]) : '';
+  const fromHeld = useMemo(
+    () => (held?.selection ? selectionBarAt(held.selection, held.area, size, { gap, inset, margin }) : null),
+    // The boxes by value: an app hands a fresh object every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [heldKey],
+  );
+  const at = held ? fromHeld : fromSurface;
+  const barSurface = held ? null : surface;
+  const context = useMemo<BarContext | null>(
+    () => at && { surface: barSurface, side: at.side, bar: at.bar, selection: at.selection },
+    [at, barSurface],
+  );
+  if (!at || !context || !source || source.actions.length === 0 || typeof document === 'undefined') return null;
   return createPortal(
-    <BarContext value={context}>
-      <Toolbar.Root
-        ref={measure}
-        data-side={at.side}
-        // Placed once measured, so it never flashes at the corner.
-        data-placed={size.width > 0 || undefined}
-        style={{ position: 'fixed', left: at.bar.left, top: at.bar.top, visibility: size.width > 0 ? undefined : 'hidden', ...style }}
-        // Still inside the surface for React's bubbling: neither a press nor a right-click
-        // on the bar is the drawing's.
-        onPointerDown={(e) => e.stopPropagation()}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-        }}
-        {...layer}
-        {...props}
-      />
-    </BarContext>,
+    <SelectionContext value={source}>
+      <BarContext value={context}>
+        <Toolbar.Root
+          ref={measure}
+          data-side={at.side}
+          // Placed once measured, so it never flashes at the corner.
+          data-placed={size.width > 0 || undefined}
+          style={{ position: 'fixed', left: at.bar.left, top: at.bar.top, visibility: size.width > 0 ? undefined : 'hidden', ...style }}
+          // Still inside the surface for React's bubbling: neither a press nor a right-click
+          // on the bar is the drawing's.
+          onPointerDown={(e) => e.stopPropagation()}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          {...layer}
+          {...props}
+        />
+      </BarContext>
+    </SelectionContext>,
     document.body,
   );
 }
@@ -977,10 +1058,10 @@ export interface ActionButtonProps extends ButtonProps {
 }
 
 function ActionButton({ action, children, ...props }: ActionButtonProps) {
-  const { model } = useChrome();
+  const source = useSelectionSource();
   const label = useActionLabel(action);
   return (
-    <Toolbar.Button aria-label={label} data-action={action} onClick={() => model.act(action)} {...props}>
+    <Toolbar.Button aria-label={label} data-action={action} onClick={() => source.act(action)} {...props}>
       {children ?? label}
     </Toolbar.Button>
   );
@@ -992,10 +1073,10 @@ export interface MenuActionProps extends Omit<ComponentProps<typeof Menu.Item>, 
 
 /** A selection action as an item of a Base UI menu. Its children are the item, its name absent. */
 function MenuAction({ action, children, ...props }: MenuActionProps) {
-  const { model } = useChrome();
+  const source = useSelectionSource();
   const label = useActionLabel(action);
   return (
-    <Menu.Item data-action={action} onClick={() => model.act(action)} {...props}>
+    <Menu.Item data-action={action} onClick={() => source.act(action)} {...props}>
       {children ?? label}
     </Menu.Item>
   );
@@ -1003,14 +1084,14 @@ function MenuAction({ action, children, ...props }: MenuActionProps) {
 
 /** What can be done to the selection now, each drawn by `children` or as a bare button. */
 function Actions({ children }: { children?: (action: SelectionAction) => ReactNode }) {
-  const state = useToolbarState();
-  return <>{state.actions.map((a) => (children ? children(a) : <ActionButton key={a} action={a} />))}</>;
+  const source = useSelectionSource();
+  return <>{source.actions.map((a) => (children ? children(a) : <ActionButton key={a} action={a} />))}</>;
 }
 
 /** What the selection lets the user change, each drawn by `children` or by {@link Param}. */
-function Params({ children }: { children?: (param: ParamState) => ReactNode }) {
-  const state = useToolbarState();
-  return <>{state.params.map((p) => (children ? children(p) : <Param key={p.decl.key} param={p} />))}</>;
+function Params({ children }: { children?: (param: ShownParam) => ReactNode }) {
+  const source = useSelectionSource();
+  return <>{source.params.map((p) => (children ? children(p) : <Param key={p.decl.key} param={p} />))}</>;
 }
 
 /** The selection's toolbar: placed beside it, with its verbs and its parameters. `Button`
@@ -1028,34 +1109,35 @@ export const SelectionBar = {
 
 /** The selection's parameters as they ask to be laid out: the primary ones on their own,
  *  the rest by group. */
-export function useParamLayout(): ParamLayout {
-  const { params } = useToolbarState();
+export function useParamLayout(): ParamLayout<ShownParam> {
+  const { params } = useSelectionSource();
   return useMemo(() => layoutParams(params), [params]);
 }
 
 /** The selection's actions split between the bar and its menu. */
 export function useActionLayout(): ActionLayout {
-  const { actions } = useToolbarState();
+  const { actions } = useSelectionSource();
   return useMemo(() => layoutActions(actions), [actions]);
 }
 
 export function useGroupLabel(key: string): string {
-  const { labels } = useChrome();
+  const { labels } = useAbilities();
   return labels.group ? labels.group(key) : groupLabel(key);
 }
 
 /** A parameter with its name and its setter, for a page drawing its own control. */
-export function useParam(param: ParamState): ParamState & { label: string; set: (value: ParamValue) => void } {
-  const { model, labels } = useChrome();
+export function useParam<P extends ShownParam>(param: P): P & { label: string; set: (value: ParamValue) => void } {
+  const { labels } = useAbilities();
+  const source = useSelectionSource();
   return {
     ...param,
     label: labels.param ? labels.param(param) : paramLabel(param.decl),
-    set: (value) => model.setParam(param.decl.key, value),
+    set: (value) => source.setParam(param.decl.key, value),
   };
 }
 
 export interface ParamProps {
-  param: ParamState;
+  param: ShownParam;
   className?: string;
 }
 

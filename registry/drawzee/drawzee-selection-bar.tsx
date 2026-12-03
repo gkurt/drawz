@@ -3,8 +3,7 @@
 import { Menu } from '@base-ui/react/menu';
 import { Popover } from '@base-ui/react/popover';
 import { Tooltip } from '@base-ui/react/tooltip';
-import { type ParamState, type SelectionAction, tonesOf } from 'drawzee';
-import type { Surface } from 'drawzee/dom';
+import { type SelectionAction, tonesOf } from 'drawzee';
 import {
   hitData,
   HoldPopover,
@@ -30,6 +29,7 @@ import {
   type ParamGroup,
   PRESSED_ACTIONS,
   shownColor,
+  type ShownParam,
   soleChoice,
   storedPick,
   wornChoice,
@@ -73,7 +73,7 @@ function ColorKey({
   presets,
   presetTones,
 }: {
-  param: ParamState;
+  param: ShownParam;
   presets: readonly string[];
   presetTones: (base: string) => readonly string[];
 }) {
@@ -96,6 +96,7 @@ function ColorKey({
       side={side}
       size={size}
       className={KEY[size]}
+      wheelWhileClosed
       onOutsidePress={swallow}
       renderTrigger={(trigger, open) => (
         <Hint label={mixed ? `${label} · ${labels.mixed}` : label} side={hintSide} suppressed={open}>
@@ -116,7 +117,7 @@ function ColorKey({
  * through them without opening anything. A slide only lights the option under it until
  * release: crossing three stamps on the way to a fourth is not three changes to undo.
  */
-function ChoiceKey({ param }: { param: ParamState }) {
+function ChoiceKey({ param }: { param: ShownParam }) {
   const layer = useLayerProps();
   const size = use(SizeContext);
   const { label, set, value: raw, mixed, decl } = useParam(param);
@@ -164,7 +165,7 @@ function ChoiceKey({ param }: { param: ParamState }) {
                     : 'text-muted-foreground',
                 )}
               >
-                <OptionGlyph paramKey={decl.key} option={option} />
+                <OptionGlyph paramKey={decl.key} option={option} label={labels.option(decl.key, option)} />
               </div>
             </Hint>
           ))}
@@ -172,14 +173,14 @@ function ChoiceKey({ param }: { param: ParamState }) {
       )}
     >
       <span className={cn('pointer-events-none flex items-center justify-center', mixed && 'opacity-60')}>
-        <OptionGlyph paramKey={decl.key} option={worn} />
+        <OptionGlyph paramKey={decl.key} option={worn} label={labels.option(decl.key, worn)} />
       </span>
     </HoldPopover>
   );
 }
 
 /** One of a group's parameters, as a row of its popover. */
-function ParamRow({ param }: { param: ParamState }) {
+function ParamRow({ param }: { param: ShownParam }) {
   const { label, set, decl, value, mixed, disabled } = useParam(param);
   const labels = useOptionLabels();
   const pickerSide = useSelectionPopoverSide(PICKER_SIZE);
@@ -229,6 +230,7 @@ function ParamRow({ param }: { param: ParamState }) {
       value={typeof value === 'string' ? value : null}
       alpha={control.alpha}
       side={pickerSide}
+      wheelWhileClosed
       onOutsidePress={swallow}
       renderTrigger={(trigger) => trigger}
       onPick={(c) => set(storedPick(control, c))}
@@ -237,7 +239,7 @@ function ParamRow({ param }: { param: ParamState }) {
 }
 
 /** A group's button, opening its parameters as rows. */
-function GroupKey({ group }: { group: ParamGroup }) {
+function GroupKey({ group }: { group: ParamGroup<ShownParam> }) {
   const size = use(SizeContext);
   const [open, setOpen] = useState(false);
   useCloseOnSurfacePress(open, setOpen);
@@ -255,7 +257,7 @@ function GroupKey({ group }: { group: ParamGroup }) {
         <Popover.Trigger render={<SelectionBar.Button aria-label={label} className={KEY[size]} />}>
           {worn ? (
             <span className={cn('pointer-events-none flex items-center justify-center', worn.param.mixed && 'opacity-60')}>
-              <OptionGlyph paramKey={worn.param.decl.key} option={worn.option} />
+              <OptionGlyph paramKey={worn.param.decl.key} option={worn.option} label={labels.option(worn.param.decl.key, worn.option)} />
             </span>
           ) : (
             <GroupIcon group={group.key} />
@@ -337,7 +339,7 @@ function MoreMenu({ align, menu }: { align: readonly SelectionAction[]; menu: re
           <Menu.Popup className={cn(popupClass, 'min-w-52 p-1')}>
             {align.length > 0 && (
               <Menu.SubmenuRoot>
-                <Menu.SubmenuTrigger className={menuItemClass}>
+                <Menu.SubmenuTrigger openOnHover={size !== 'md'} className={menuItemClass}>
                   <AlignStartVertical />
                   {words.align}
                 </Menu.SubmenuTrigger>
@@ -367,8 +369,7 @@ function MoreMenu({ align, menu }: { align: readonly SelectionAction[]; menu: re
   );
 }
 
-export interface DrawzeeSelectionBarProps extends Omit<SelectionBarRootProps, 'surface'> {
-  surface: Surface | null;
+export interface DrawzeeSelectionBarProps extends SelectionBarRootProps {
   /** The colours a colour button offers as presets; absent, the drawing's palette. */
   presets?: readonly string[];
   /** A preset's shades, darkest to lightest, which the wheel over it steps through. */
@@ -381,7 +382,8 @@ export interface DrawzeeSelectionBarProps extends Omit<SelectionBarRootProps, 's
  * What the selection lets the user change, then what can be done to it. A primary colour stands
  * on the bar as a colour wheel; a group that is one choice as a button wearing it; any other
  * group as a button opening its rows. Then the actions that stand on the bar, and a menu of the
- * rest. The bar stands beside the selection, fixed in the viewport.
+ * rest. The bar stands beside the selection, fixed in the viewport: the one on `surface`, read
+ * off the provider's drawing, or a `held` selection the app hands it with its place.
  */
 export function DrawzeeSelectionBar({
   className,
@@ -393,9 +395,6 @@ export function DrawzeeSelectionBar({
   ...props
 }: DrawzeeSelectionBarProps) {
   const words = useChromeWords();
-  const palette = usePalette();
-  const { primary, groups } = useParamLayout();
-  const { bar, align, menu } = useActionLayout();
   return (
     <SizeContext value={size}>
       <Tooltip.Provider>
@@ -410,27 +409,45 @@ export function DrawzeeSelectionBar({
           )}
           {...props}
         >
-          {primary.map((p) => (
-            <ColorKey
-              key={p.decl.key}
-              param={p}
-              presets={p.decl.key === 'background' ? palette.backgrounds : (presets ?? palette.colors)}
-              presetTones={presetTones}
-            />
-          ))}
-          {groups.map((g) => {
-            const only = soleChoice(g);
-            return only ? <ChoiceKey key={g.key} param={only} /> : <GroupKey key={g.key} group={g} />;
-          })}
-          {bar.length + align.length + menu.length > 0 && primary.length + groups.length > 0 && (
-            <SelectionBar.Separator className={separatorClass} />
-          )}
-          {bar.map((a) => (
-            <ActionItem key={a} action={a} />
-          ))}
-          <MoreMenu align={align} menu={menu} />
+          <BarContents presets={presets} presetTones={presetTones} />
         </SelectionBar.Root>
       </Tooltip.Provider>
     </SizeContext>
+  );
+}
+
+/** The bar's keys, read inside its root, where the selection it was handed is. */
+function BarContents({
+  presets,
+  presetTones,
+}: {
+  presets: readonly string[] | undefined;
+  presetTones: (base: string) => readonly string[];
+}) {
+  const palette = usePalette();
+  const { primary, groups } = useParamLayout();
+  const { bar, align, menu } = useActionLayout();
+  return (
+    <>
+      {primary.map((p) => (
+        <ColorKey
+          key={p.decl.key}
+          param={p}
+          presets={p.decl.key === 'background' ? palette.backgrounds : (presets ?? palette.colors)}
+          presetTones={presetTones}
+        />
+      ))}
+      {groups.map((g) => {
+        const only = soleChoice(g);
+        return only ? <ChoiceKey key={g.key} param={only} /> : <GroupKey key={g.key} group={g} />;
+      })}
+      {bar.length + align.length + menu.length > 0 && primary.length + groups.length > 0 && (
+        <SelectionBar.Separator className={separatorClass} />
+      )}
+      {bar.map((a) => (
+        <ActionItem key={a} action={a} />
+      ))}
+      <MoreMenu align={align} menu={menu} />
+    </>
   );
 }

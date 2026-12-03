@@ -126,7 +126,7 @@ const PARAM_LABELS: Readonly<Record<string, string>> = {
 
 /** A parameter's name: the built-in one for its key (or the key it stands in for), else its
  *  declared label, else its key spelled out. */
-export function paramLabel(decl: ParamDecl): string {
+export function paramLabel(decl: Pick<ParamDecl, 'key' | 'label' | 'alias'>): string {
   const key = decl.alias ?? decl.key;
   return PARAM_LABELS[key] ?? decl.label ?? spell(key);
 }
