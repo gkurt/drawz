@@ -1,6 +1,6 @@
 'use client';
 
-import { alphaOf, cmdOrCtrlHeld, hexDigits, withOpacity } from 'drawzee';
+import { alphaOf, brushDefaults, brushPresets, cmdOrCtrlHeld, colorChange, hexDigits, tonesOf, withOpacity } from 'drawzee';
 import {
   HoldPopover,
   PICK_INERT_ATTR,
@@ -15,7 +15,9 @@ import {
   useDragSelection,
   useKeptColors,
   useLayerProps,
+  usePalette,
   useSampleColor,
+  useToolSource,
   useWheel,
 } from 'drawzee/react/toolbar';
 import {
@@ -41,7 +43,7 @@ import {
 import { Check, Pipette, Plus, X } from 'lucide-react';
 import { type CSSProperties, type ReactElement, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { rowClass, rowLabelClass, SegmentedControl } from '@/components/drawzee/drawzee-controls';
-import { Hint } from '@/components/drawzee/drawzee-toolbar';
+import { Hint, useToolBarKeys } from '@/components/drawzee/drawzee-toolbar';
 import { cn } from '@/lib/utils';
 
 /** The transparency chequer, painted as the element's own background: a child would clip to
@@ -937,5 +939,34 @@ export function ColorWheelButton({
         </span>
       )}
     </HoldPopover>
+  );
+}
+
+/**
+ * The colour of the next mark, or of the selection while one is held, as a tool bar's key: its
+ * ink, a marker's, or a mosaic's ground with the scrim as its opacity, offered the palette's
+ * colours for what it edits (`brushPresets`) and named for it ({@link ChromeWords}'s
+ * `colorLabel`). A double press puts the default back. Placed in a `ToolBar`'s layout as an
+ * element, it reads the bar's tools.
+ */
+export function ColorKey() {
+  const { controls, style, brush } = useToolSource();
+  const { side, size } = useToolBarKeys();
+  const words = useChromeWords();
+  const palette = usePalette();
+  return (
+    <ColorWheelButton
+      label={words.colorLabel[controls.colorRole]}
+      value={controls.color}
+      presets={brushPresets(controls, palette)}
+      presetTones={tonesOf}
+      alpha
+      showOpacity
+      wheelWhileClosed
+      onPick={(color) => brush(colorChange(controls, style, color))}
+      onReset={() => brush(colorChange(controls, style, brushDefaults(controls).color))}
+      size={size}
+      side={side}
+    />
   );
 }

@@ -1,10 +1,12 @@
 import {
+  type ColorRole,
   DEFAULT_BINDINGS,
   detectPlatform,
   type DrawingAction,
   type ParamDecl,
   type Platform,
   type SelectionAction,
+  type SizeMeaning,
   type ToolId,
 } from '#src/index.ts';
 
@@ -220,6 +222,12 @@ export const MIXED_LABEL = 'Mixed';
 
 /** The chrome's own words, beyond the names of tools, actions and parameters. */
 export interface ChromeWords {
+  /** The size control's name for what it stands for. */
+  sizeLabel: Record<SizeMeaning, string>;
+  /** A line under the size control's name, for a meaning its name alone does not explain. */
+  sizeDetail: Partial<Record<SizeMeaning, string>>;
+  /** The colour control's name for what it edits. */
+  colorLabel: Record<ColorRole, string>;
   toolBar: string;
   styleBar: string;
   selectionBar: string;
@@ -318,6 +326,9 @@ const SOURCE_NAMES: Record<string, string> = { camera: 'Camera', screen: 'Screen
 
 /** The chrome's own words in English: the fallback an app's own replace. */
 export const CHROME_WORDS: ChromeWords = {
+  sizeLabel: { size: 'Size', font: 'Font size', eraser: 'Eraser size', strength: 'Strength' },
+  sizeDetail: { strength: 'How coarse the blocks are' },
+  colorLabel: { color: 'Colour', highlight: 'Marker', background: 'Background' },
   toolBar: 'Tools',
   styleBar: 'Style',
   selectionBar: 'Selected drawings',

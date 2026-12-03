@@ -3,7 +3,7 @@
 import { describe, it } from 'bun:test';
 import assert from 'node:assert/strict';
 import { renderToString } from 'react-dom/server';
-import type { ToolId } from '#src/index.ts';
+import { brushControls, DEFAULT_STYLE, type ToolId } from '#src/index.ts';
 import { DrawingToolbar, type ToolSource, useToolStack } from './toolbar.tsx';
 
 function held(over: Partial<ToolSource> = {}): ToolSource {
@@ -14,8 +14,11 @@ function held(over: Partial<ToolSource> = {}): ToolSource {
     canUndo: false,
     canRedo: true,
     empty: false,
+    controls: brushControls('pen', DEFAULT_STYLE, null),
+    style: DEFAULT_STYLE,
     setTool: () => {},
     history: () => {},
+    brush: () => {},
     ...over,
   };
 }

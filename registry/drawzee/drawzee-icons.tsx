@@ -1,4 +1,4 @@
-import { look, type SelectionAction, type ToolId } from 'drawzee';
+import { look, type SelectionAction, type SizeMeaning, type ToolId } from 'drawzee';
 import { type HistoryAction, optionLabel } from 'drawzee/toolbar';
 import {
   AlignCenterHorizontal,
@@ -30,6 +30,7 @@ import {
   Flashlight,
   FlipHorizontal2,
   FlipVertical2,
+  Grid2x2,
   Grid3x3,
   Hash,
   Hexagon,
@@ -51,6 +52,7 @@ import {
   Ruler,
   Scan,
   Search,
+  Signature,
   SlidersHorizontal,
   Sparkle,
   Square,
@@ -125,6 +127,15 @@ export const ACTION_ICONS: Record<SelectionAction, LucideIcon> = {
   unlock: Lock,
   resolve: CircleCheck,
   reopen: RotateCcw,
+};
+
+/** What the size control stands for: a stroke's width, a glyph's size, an eraser's reach, a
+ *  mosaic's coarseness. */
+export const SIZE_ICONS: Record<SizeMeaning, LucideIcon> = {
+  size: Signature,
+  font: CaseSensitive,
+  eraser: Eraser,
+  strength: Grid2x2,
 };
 
 export const HISTORY_ICONS: Record<HistoryAction, LucideIcon> = {

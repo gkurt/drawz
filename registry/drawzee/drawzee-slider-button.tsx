@@ -1,10 +1,12 @@
 'use client';
 
-import { HoldPopover, useLayerProps } from 'drawzee/react/toolbar';
+import { brushDefaults, sizeChange } from 'drawzee';
+import { HoldPopover, useChromeWords, useLayerProps, useToolSource } from 'drawzee/react/toolbar';
 import type { PopoverSide } from 'drawzee/toolbar';
 import { type ReactElement, type ReactNode, useCallback } from 'react';
 import { chequerUnder } from '@/components/drawzee/drawzee-color-picker';
-import { buttonClass, Hint } from '@/components/drawzee/drawzee-toolbar';
+import { SIZE_ICONS } from '@/components/drawzee/drawzee-icons';
+import { buttonClass, Hint, useToolBarKeys } from '@/components/drawzee/drawzee-toolbar';
 import { cn } from '@/lib/utils';
 
 /** Which way a slider runs: across a bar along the top or bottom, up a bar along a side. */
@@ -242,5 +244,40 @@ export function sizeSliderTrack(orientation: SliderOrientation): ReactNode {
         <polygon points={`${pt(a, cross - r0)} ${pt(b, cross - r1)} ${pt(b, cross + r1)} ${pt(a, cross + r0)}`} />
       </g>
     </svg>
+  );
+}
+
+/**
+ * The size of the next mark, or of the selection while one is held, as a tool bar's key: a
+ * width, a glyph's size, an eraser's reach or a mosaic's strength, each on its own scale and
+ * named for what it is ({@link ChromeWords}'s `sizeLabel`). A double press puts the default
+ * back. Placed in a `ToolBar`'s layout as an element, it reads the bar's tools.
+ */
+export function SizeKey() {
+  const { controls, style, brush } = useToolSource();
+  const { side, size } = useToolBarKeys();
+  const words = useChromeWords();
+  const meaning = controls.sizeMeaning;
+  const Icon = SIZE_ICONS[meaning];
+  const detail = words.sizeDetail[meaning];
+  return (
+    <SliderButton
+      label={words.sizeLabel[meaning]}
+      {...(detail ? { hintDetail: detail } : {})}
+      icon={<Icon className="size-3.5" />}
+      valueLabel={`${controls.sizeShown}`}
+      value={controls.size}
+      // Its own scale: a strength on a width's track would lie.
+      min={controls.sizeRange.min}
+      max={controls.sizeRange.max}
+      step={meaning === 'strength' ? 1 : 0.5}
+      indeterminate={controls.sizeMixed}
+      onChange={(v) => brush(sizeChange(controls, style, v))}
+      onReset={() => brush(sizeChange(controls, style, brushDefaults(controls).size))}
+      track={(o) => sizeSliderTrack(o)}
+      orientation={side === 'left' || side === 'right' ? 'vertical' : 'horizontal'}
+      size={size}
+      side={side}
+    />
   );
 }

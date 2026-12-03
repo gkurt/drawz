@@ -166,7 +166,9 @@ Three layers, each usable without the next:
   `ToolGroups` (a layout inside a composed bar), and `StackKey` for a stack of the app's own;
   `useToolBarKeys` gives a key of the app's own the bar's look and side, and `ToolBarKeys` sets
   them for keys in a strip of the app's own. A bar fed by the app
-  rather than a drawing takes `held` tools (`ToolSource`). `flat` lays out nothing of its own: its
+  rather than a drawing takes `held` tools (`ToolSource`, the brush included).
+  `SizeKey` and `ColorKey` are the size and colour as keys, named for what they stand for now
+  (`sizeLabel`, `colorLabel`) and offered the palette's colours for it (`brushPresets`). `flat` lays out nothing of its own: its
   keys and separators are laid out by the element it is in, for a container that folds them itself.
 
 ```tsx
@@ -185,6 +187,10 @@ import { StyleBar, ToolBar } from '@/components/drawzee/drawzee-toolbar';
 
 // A shorter bar: groups, and a stack of shapes behind one key.
 <ToolBar tools={[['select'], ['pen', ['rect', 'ellipse', 'arrow'], 'text'], ['undo', 'redo']]} />;
+
+// The whole palette: tools, then the size and colour of the next mark or the selection
+// (`SizeKey` from drawzee-slider-button, `ColorKey` from drawzee-color-picker), then history.
+<ToolBar tools={[...DEFAULT_TOOLS, [<SizeKey key="size" />, <ColorKey key="color" />], ['clear', 'undo', 'redo']]} />;
 
 // The same, composed, with a key of the app's own.
 <ToolBar>

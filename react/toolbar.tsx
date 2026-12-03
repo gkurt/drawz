@@ -40,6 +40,8 @@ import {
   alphaOf,
   type AttachRung,
   type AttachState,
+  type BrushChange,
+  type BrushControls,
   type Controller,
   DEFAULT_PALETTE,
   type Gradient,
@@ -54,6 +56,7 @@ import {
   type PicturePlace,
   sameGradient,
   type SelectionAction,
+  type Style,
   subscribeLook,
   type ToolId,
   toScreen,
@@ -729,8 +732,14 @@ export interface ToolSource {
   canUndo: boolean;
   canRedo: boolean;
   empty: boolean;
-  setTool(tool: ToolId): void;
-  history(action: HistoryAction): void;
+  /** What the colour and size controls show (`brushControls`), and the next mark's style
+   *  they change. */
+  controls: BrushControls;
+  style: Style;
+  setTool: (tool: ToolId) => void;
+  history: (action: HistoryAction) => void;
+  /** Make a colour or size pick (`colorChange`, `sizeChange`). */
+  brush: (change: BrushChange) => void;
 }
 
 const ToolsContext = createContext<ToolSource | null>(null);
@@ -753,8 +762,21 @@ function useModelTools(): ToolSource | null {
             canUndo: state.canUndo,
             canRedo: state.canRedo,
             empty: state.empty,
+            controls: {
+              held: state.held,
+              colorRole: state.colorRole,
+              color: state.color,
+              colorMixed: state.colorMixed,
+              sizeMeaning: state.sizeMeaning,
+              size: state.size,
+              sizeShown: state.sizeShown,
+              sizeMixed: state.sizeMixed,
+              sizeRange: state.sizeRange,
+            },
+            style: state.style,
             setTool: (tool: ToolId) => model.setTool(tool),
             history: (action: HistoryAction) => model[action](),
+            brush: (change: BrushChange) => model.applyBrush(change),
           }
         : null,
     [model, state],

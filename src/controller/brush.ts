@@ -1,8 +1,12 @@
 // What a palette's colour and size controls show and change, for the tool in hand and what
 // is selected: one answer for every palette, the keyboard's size step among them.
 import { alphaOf, opaqueOf, withOpacity } from '#src/model/color.ts';
+import { BONE, markerPresets, type Palette } from '#src/model/palette.ts';
 import {
   backgroundOf,
+  DEFAULT_MOSAIC,
+  DEFAULT_STYLE,
+  HIGHLIGHT_ALPHA,
   highlightOf,
   MOSAIC_STRENGTH_MAX,
   MOSAIC_STRENGTH_MIN,
@@ -112,6 +116,25 @@ export function brushControls(tool: ToolId, style: Style, selection: SelectionSt
     sizeMixed: sel?.size.mixed ?? false,
     sizeRange: { min: SIZE_MIN, max: SIZE_MAX },
   };
+}
+
+/** The colours the colour control offers for what it edits: the palette's grounds for a
+ *  mosaic's wash, since every ink is saturated and would fight it; its inks worn as thin as a
+ *  marker's for a marker, since an opaque swatch would arm a redaction without saying so; its
+ *  inks otherwise. */
+export function brushPresets(controls: BrushControls, palette: Palette): readonly string[] {
+  if (controls.colorRole === 'background') return palette.backgrounds;
+  if (controls.colorRole === 'highlight') return markerPresets(HIGHLIGHT_ALPHA, palette.colors);
+  return palette.colors;
+}
+
+/** What the colour and size controls revert to: the default style's, in what each stands for
+ *  now. */
+export function brushDefaults(controls: BrushControls): { color: string; size: number } {
+  let color = DEFAULT_STYLE.color;
+  if (controls.colorRole === 'background') color = withOpacity(BONE, DEFAULT_MOSAIC.scrim ?? 0);
+  else if (controls.colorRole === 'highlight') color = withOpacity(DEFAULT_STYLE.color, HIGHLIGHT_ALPHA);
+  return { color, size: controls.sizeMeaning === 'strength' ? DEFAULT_MOSAIC.strength : DEFAULT_STYLE.size };
 }
 
 /** What picking `color`, opacity included, in the colour control changes. A wash's

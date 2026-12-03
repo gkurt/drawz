@@ -216,6 +216,8 @@ export {
   type BrushChange,
   type BrushControls,
   brushControls,
+  brushDefaults,
+  brushPresets,
   colorChange,
   type ColorRole,
   type SelectionStylePatch,

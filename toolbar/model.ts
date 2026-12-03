@@ -1,6 +1,8 @@
 import {
   alphaOf,
+  type BrushChange,
   brushControls,
+  brushPresets,
   colorChange,
   type ColorRole,
   type Controller,
@@ -83,7 +85,7 @@ function read(c: Controller): ToolbarState {
     colorRole: brush.colorRole,
     color: brush.color,
     colorMixed: brush.colorMixed,
-    swatches: brush.colorRole === 'background' ? c.palette().backgrounds : c.palette().colors,
+    swatches: brushPresets(brush, c.palette()),
     sizeMeaning: brush.sizeMeaning,
     size: brush.size,
     sizeShown: brush.sizeShown,
@@ -190,6 +192,13 @@ export class ToolbarModel {
     const keepsOpacity = brush.colorRole !== 'color';
     const picked = keepsOpacity ? withOpacity(opaqueOf(color), alphaOf(brush.color)) : color;
     c.applyBrushChange(colorChange(brush, c.getStyle(), picked));
+    this.refresh();
+  }
+
+  /** Make a colour or size pick as it is ({@link colorChange}, {@link sizeChange}): a picker's
+   *  colour carries its own opacity. */
+  applyBrush(change: BrushChange): void {
+    this.controller.applyBrushChange(change);
     this.refresh();
   }
 
