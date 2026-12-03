@@ -6,7 +6,7 @@
 //   node scripts/build.mjs          # what ships: LTO, wasm-opt
 //   node scripts/build.mjs --dev    # what a dev server rebuilds on every edit: no LTO, no wasm-opt
 //
-// `src/vite.ts` runs it for every app that loads the renderer. Needs the
+// `web/vite.mjs` runs it for every app that loads the renderer. Needs the
 // `wasm32-unknown-unknown` target (rust-toolchain.toml lists it) and wasm-bindgen-cli at the
 // version `wasm/Cargo.toml` pins:
 //   cargo install wasm-bindgen-cli --version 0.2.121

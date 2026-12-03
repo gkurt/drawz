@@ -7,11 +7,14 @@
  * It also lets an app use this package from a folder of its own (`link:`, a checkout beside
  * the app's): the dev server may serve its files, and React resolves to the app's one copy
  * rather than this package's own.
+ *
+ * JavaScript, not TypeScript: a Vite config loads it in Node, which strips no types from a file
+ * under `node_modules`. Its types are `vite.d.mts`.
  */
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { type Plugin, searchForWorkspaceRoot, type ViteDevServer } from 'vite';
+import { searchForWorkspaceRoot } from 'vite';
 import { build, OWN_CRATE, OWN_DIST } from '#scripts/build.mjs';
 
 const PACKAGE_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -19,18 +22,11 @@ const PACKAGE_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
 const RENDERER = join(PACKAGE_DIR, 'web/index.ts');
 const RUST = /(\.rs|Cargo\.toml)$/;
 
-export interface DrawzeeOptions {
-  /**
-   * An app's own crate over `drawzee-web`, whose start function installs the pointers it paints
-   * natively (`paint_pointers_with`); built into its `dist/` and loaded in place of this
-   * package's module, which paints drawzee's own pointers and the plain dot.
-   */
-  crate?: string;
-  /** More Rust the app's crate is built from, watched in dev beside it. */
-  watch?: string[];
-}
-
-export function drawzee(options: DrawzeeOptions = {}): Plugin {
+/**
+ * @param {import('./vite.d.mts').DrawzeeOptions} [options]
+ * @returns {import('vite').Plugin}
+ */
+export function drawzee(options = {}) {
   const crate = options.crate ? resolve(options.crate) : OWN_CRATE;
   const dist = options.crate ? join(crate, 'dist') : OWN_DIST;
   /** Everything the module is compiled from: never a `target/`, which is all the watcher would see. */
@@ -43,13 +39,15 @@ export function drawzee(options: DrawzeeOptions = {}): Plugin {
     join(PACKAGE_DIR, 'crates/pointer'),
     ...(options.watch ?? []).map((dir) => resolve(dir)),
   ];
-  let server: ViteDevServer | null = null;
+  /** @type {import('vite').ViteDevServer | null} */
+  let server = null;
   let building = false;
   let again = false;
 
   /** A dev rebuild, then every page reloaded onto it if the module changed. Edits during one
-   *  queue one more. */
-  const rebuild = async (on: ViteDevServer) => {
+   *  queue one more.
+   *  @param {import('vite').ViteDevServer} on */
+  const rebuild = async (on) => {
     if (building) {
       again = true;
       return;
@@ -63,7 +61,7 @@ export function drawzee(options: DrawzeeOptions = {}): Plugin {
       } while (again);
       if (changed) on.ws.send({ type: 'full-reload' });
     } catch (err) {
-      on.config.logger.error(`drawzee: ${(err as Error).message}`);
+      on.config.logger.error(`drawzee: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       building = false;
     }

@@ -1,4 +1,4 @@
-// The types of `build.mjs`, which `web/vite.ts` imports. An app type-checks this package's
+// The types of `build.mjs`, which `web/vite.mjs` imports. An app type-checks this package's
 // sources from `node_modules`, where its `allowJs` does not reach a `.mjs`.
 
 /** This package's own module crate: every pointer the page does not paint is the plain dot. */

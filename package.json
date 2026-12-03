@@ -63,8 +63,8 @@
       "default": "./react/toolbar.tsx"
     },
     "./vite": {
-      "types": "./web/vite.ts",
-      "default": "./web/vite.ts"
+      "types": "./web/vite.d.mts",
+      "default": "./web/vite.mjs"
     },
     "./fonts.css": "./fonts/fonts.css"
   },
