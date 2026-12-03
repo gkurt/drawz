@@ -17,8 +17,8 @@ function drawRect(c: Controller, from: [number, number], to: [number, number]): 
   c.pointerUp({ x: to[0], y: to[1] });
 }
 
-/** Through JSON, as a command crosses to the drawing's window. */
-const run = (c: Controller, command: ToolbarCommand) => applyCommand(c, JSON.parse(JSON.stringify(command)) as ToolbarCommand);
+/** A copy, as a command crosses to the drawing's window. */
+const run = (c: Controller, command: ToolbarCommand) => applyCommand(c, structuredClone(command));
 
 describe('applyCommand', () => {
   it('runs what a toolbar elsewhere asks: tool, undo and redo, select and erase', () => {
