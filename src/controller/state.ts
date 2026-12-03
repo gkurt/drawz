@@ -165,7 +165,7 @@ export interface AttachChoice {
 /** One record's field change within an undoable action: `prev` restored on undo, `next`
  *  re-applied on redo. All kinds compose into one entry so a delete-with-renumber undoes
  *  atomically, and a group re-homed with its loose neighbours is one action. */
-export type FieldPatch = ShapePatch | FramePatch | ThreadPatch | GroundPatch;
+export type FieldPatch = ShapePatch | FramePatch | ThreadPatch | GroundPatch | AppPatch;
 
 /** A shape's part of an undoable action ({@link FieldPatch}). */
 export interface ShapePatch {
@@ -207,6 +207,19 @@ export interface GroundPatch {
   prev: GroundFields;
   next: GroundFields;
   wrote?: { [K in keyof GroundFields]?: Stamp };
+}
+
+/**
+ * An edit the app made beside the drawing, to state of its own, kept in the drawing's
+ * history so one Undo walks back through both in the order they were made. The app has made
+ * it; `undo` and `redo` take it back and make it again. Not a record, so nothing syncs.
+ */
+export interface AppPatch {
+  kind: 'app';
+  /** Names the edit, so a run of the same edit can fold into one action. */
+  id: string;
+  undo: () => void;
+  redo: () => void;
 }
 
 /** One undoable user action. */

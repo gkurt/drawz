@@ -60,7 +60,7 @@ import {
   updateReferenceFrame,
 } from './controller/frames.ts';
 import { groundNow, setGround } from './controller/ground.ts';
-import { clear, erase, redo, threadsOfNotes, undo } from './controller/history.ts';
+import { clear, erase, recordEdit, redo, threadsOfNotes, undo } from './controller/history.ts';
 import {
   advanceTransient,
   applyRemoteCursor,
@@ -874,6 +874,16 @@ export class Controller {
 
   hasShapes(): boolean {
     return this.ctl.scene.shapes().length > 0;
+  }
+
+  /**
+   * Keep an edit the app made beside the drawing in the drawing's history, so Undo and Redo
+   * walk through both in the order they were made: the app has made it, and `undo` and
+   * `redo` take it back and make it again. Edits under the same `fold` within a moment of
+   * each other are one action, as a colour wheel turned is one choice.
+   */
+  recordEdit(edit: { undo: () => void; redo: () => void }, fold?: string): void {
+    recordEdit(this.ctl, edit, fold);
   }
 
   /** Whether there's an action to undo. */

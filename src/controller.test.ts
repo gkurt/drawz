@@ -3021,6 +3021,64 @@ describe('the toolbar hears every change to Undo and Redo', () => {
   });
 });
 
+describe('Controller.recordEdit', () => {
+  /** A colour the app keeps, beside the drawing, and edits through the drawing's history. */
+  function fill(c: Controller, first: string) {
+    const kept = { colour: first };
+    const set = (colour: string, fold?: string) => {
+      const was = kept.colour;
+      kept.colour = colour;
+      c.recordEdit({ undo: () => (kept.colour = was), redo: () => (kept.colour = colour) }, fold);
+    };
+    return { kept, set };
+  }
+
+  it("walks back through the app's edits and the drawing's in the order they were made", () => {
+    const { c, bar } = withToolbar();
+    const { kept, set } = fill(c, 'white');
+    set('navy');
+    assert.equal(bar.undo, true, 'the edit is an action to undo');
+    drawStroke(c);
+    set('cream');
+    c.undo();
+    assert.equal(kept.colour, 'navy');
+    assert.equal(c.scene.shapes().length, 1, 'the stroke stays while the later edit is undone');
+    c.undo();
+    assert.equal(c.scene.shapes().length, 0);
+    assert.equal(kept.colour, 'navy');
+    c.undo();
+    assert.equal(kept.colour, 'white');
+    assert.equal(bar.undo, false);
+    c.redo();
+    c.redo();
+    c.redo();
+    assert.equal(kept.colour, 'cream');
+    assert.equal(c.scene.shapes().length, 1);
+  });
+
+  it('is one action for a run of edits under one fold', () => {
+    const { c } = withToolbar();
+    const { kept, set } = fill(c, 'white');
+    set('navy', 'fill');
+    set('slate', 'fill');
+    set('cream', 'fill');
+    c.undo();
+    assert.equal(kept.colour, 'white', 'back to before the first');
+    assert.equal(c.canUndo(), false);
+    c.redo();
+    assert.equal(kept.colour, 'cream', 'and on to the last');
+  });
+
+  it('withdraws Redo, as any action does', () => {
+    const { c, bar } = withToolbar();
+    const { set } = fill(c, 'white');
+    drawStroke(c);
+    c.undo();
+    set('navy');
+    assert.equal(bar.redo, false);
+  });
+});
+
 describe('Controller undo is per-drawer', () => {
   it("undo reverts my stroke, not the peer's", () => {
     const { a, b } = pair();

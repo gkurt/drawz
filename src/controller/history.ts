@@ -8,7 +8,7 @@ import { bandsOnText } from '#src/render/text-range.ts';
 import type { OpBatch, PutOp } from '#src/sync/ops.ts';
 import { commit, deletePut } from './commit.ts';
 import { setSelection } from './select.ts';
-import { controlGrowth, type ControllerState, type FieldPatch, noteHistory, type UndoEntry } from './state.ts';
+import { type AppPatch, controlGrowth, type ControllerState, type FieldPatch, noteHistory, type UndoEntry } from './state.ts';
 
 /** The Deleter's hit tolerance in logical units (also its indicator disc's radius). */
 export const ERASE_TOL = 6;
@@ -42,8 +42,13 @@ export function redo(ctl: ControllerState): void {
  */
 export function applyPatches(ctl: ControllerState, patches: UndoEntry, dir: 'prev' | 'next'): void {
   const batch: OpBatch = [];
-  const applied: FieldPatch[] = [];
+  const applied: RecordPatch[] = [];
+  const apps: AppPatch[] = [];
   for (const patch of patches) {
+    if (patch.kind === 'app') {
+      apps.push(patch);
+      continue;
+    }
     const fields = (dir === 'prev' ? patch.prev : patch.next) as Record<string, unknown>;
     const wrote: Record<string, Stamp | undefined> = patch.wrote ?? {};
     const keep: Record<string, unknown> = {};
@@ -60,13 +65,19 @@ export function applyPatches(ctl: ControllerState, patches: UndoEntry, dir: 'pre
     batch.push(patchPut(patch, ctl.clock.tick(), keep));
     applied.push(patch);
   }
-  if (batch.length === 0) return;
-  commit(ctl, batch);
-  for (const patch of applied) tag(ctl, patch, dir === 'prev' ? patch.prev : patch.next);
+  if (batch.length > 0) {
+    commit(ctl, batch);
+    for (const patch of applied) tag(ctl, patch, dir === 'prev' ? patch.prev : patch.next);
+  }
+  // The app's own state is the app's: it is put back as the app says, whoever wrote since.
+  for (const app of apps) (dir === 'prev' ? app.undo : app.redo)();
 }
 
+/** A patch on a record of the scene: every kind but the app's own. */
+type RecordPatch = Exclude<FieldPatch, AppPatch>;
+
 /** The put that writes `fields` onto the record `patch` is about. */
-function patchPut(patch: FieldPatch, stamp: Stamp, fields: Record<string, unknown>): PutOp {
+function patchPut(patch: RecordPatch, stamp: Stamp, fields: Record<string, unknown>): PutOp {
   switch (patch.kind) {
     case 'frame':
       return { kind: 'frame', id: patch.id, stamp, fields: fields };
@@ -86,7 +97,7 @@ function patchPut(patch: FieldPatch, stamp: Stamp, fields: Record<string, unknow
  *  out before Undo was possible. A new action is what takes Redo away: never a press, which
  *  may only select or look. */
 export function record(ctl: ControllerState, patches: UndoEntry): void {
-  for (const patch of patches) tag(ctl, patch, patch.next);
+  for (const patch of patches) if (patch.kind !== 'app') tag(ctl, patch, patch.next);
   ctl.undoStack.push(patches);
   ctl.redoStack = [];
   noteHistory(ctl);
@@ -114,8 +125,14 @@ export function recordOrFold(ctl: ControllerState, undo: UndoEntry, key: string)
   if (folds) {
     // Including the stamps, or the next undo would mistake its own later write for a peer's.
     for (let i = 0; i < top.length; i++) {
-      Object.assign(top[i]!, { next: undo[i]!.next });
-      tag(ctl, top[i]!, top[i]!.next);
+      const [kept, made] = [top[i]!, undo[i]!];
+      if (kept.kind === 'app' || made.kind === 'app') {
+        // Taken back to before the first, made again as the last.
+        if (kept.kind === 'app' && made.kind === 'app') kept.redo = made.redo;
+        continue;
+      }
+      Object.assign(kept, { next: made.next });
+      tag(ctl, kept, kept.next);
     }
   } else {
     record(ctl, undo);
@@ -125,8 +142,19 @@ export function recordOrFold(ctl: ControllerState, undo: UndoEntry, key: string)
   ctl.lastFoldKey = key;
 }
 
+/**
+ * Keep an edit the app made to state of its own in the drawing's history, as one action:
+ * `edit.undo` and `edit.redo` take it back and make it again. A run of edits under the same
+ * `fold` within a moment is one action, as a colour wheel turned is one choice.
+ */
+export function recordEdit(ctl: ControllerState, edit: { undo: () => void; redo: () => void }, fold?: string): void {
+  const patch: AppPatch = { kind: 'app', id: fold ?? '', undo: edit.undo, redo: edit.redo };
+  if (fold === undefined) record(ctl, [patch]);
+  else recordOrFold(ctl, [patch], `app ${fold}`);
+}
+
 /** Note the stamp the scene now holds for each field group `fields` names. */
-export function tag(ctl: ControllerState, patch: FieldPatch, fields: object): void {
+export function tag(ctl: ControllerState, patch: RecordPatch, fields: object): void {
   const wrote: Record<string, Stamp> = {};
   for (const key of Object.keys(fields)) {
     const stamp = stampNow(ctl, patch, key);
@@ -135,7 +163,7 @@ export function tag(ctl: ControllerState, patch: FieldPatch, fields: object): vo
   patch.wrote = wrote;
 }
 
-function stampNow(ctl: ControllerState, patch: FieldPatch, key: string): Stamp | undefined {
+function stampNow(ctl: ControllerState, patch: RecordPatch, key: string): Stamp | undefined {
   switch (patch.kind) {
     case 'frame':
       return ctl.scene.frameStampOf(patch.id, key as keyof ReferenceFrameFields);
