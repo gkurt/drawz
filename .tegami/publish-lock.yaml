@@ -1,24 +1,24 @@
 core:changelogs:
-  - content: "---\npackages:\n  drawzee:\n    type: patch\n---\n\n### `drawzee/vite` loads from an installed package\n\nThe Vite plugin ships as JavaScript (`web/vite.mjs`, typed by `web/vite.d.mts`): Node strips no types under `node_modules`, so a Vite config importing the TypeScript plugin failed to load.\n"
-    filename: 2026-12-03-vite-plugin-javascript.md
+  - content: "---\npackages:\n  drawzee:\n    type: minor\n---\n\n### The package ships built, with the ink module inlined: no plugin, no Rust\n\n`drawzee` now publishes compiled JavaScript and types, and `drawzee/web` loads its wasm from a copy inlined in the package, so it works in any bundler with no setup. `configureInk({ wasm })` loads it as a file instead (`drawzee/drawzee_web_bg.wasm`), and `configureInk({ bindings, wasm })` loads an app's own build over the `drawzee-web` crate, which must match the package's release. `drawzee/vite` is gone.\n"
+    filename: 2026-12-03-built-package.md
     v: 0.0.0
 core:packages:
   - changelogIds:
-      - 2026-12-03-vite-plugin-javascript.md
+      - 2026-12-03-built-package.md
     id: npm:drawzee
     updated: true
   - id: cargo:drawzee-web
     updated: true
-  - id: cargo:drawzee-canvas
-    updated: true
   - id: cargo:drawzee-pointer
     updated: true
   - changelogIds:
-      - 2026-12-03-vite-plugin-javascript.md
+      - 2026-12-03-built-package.md
     id: cargo:drawzee
+    updated: true
+  - id: cargo:drawzee-canvas
     updated: true
 npm:packages:
   - id: npm:drawzee
   - id: npm:drawzee-example-home
-  - id: npm:drawzee-example-basic
   - id: npm:drawzee-example-shadcn
+  - id: npm:drawzee-example-basic
