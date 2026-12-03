@@ -100,9 +100,16 @@ export function pickZoneAt(popover: HTMLElement, x: number, y: number): HTMLElem
   return best;
 }
 
-/** The `data-<key>` value of the element under a point, or null. */
-export function hitData(popover: HTMLElement, key: string, x: number, y: number): string | null {
+/** Marks an item a slide passes over: only a press on it picks it. For a row that leaves or
+ *  acts elsewhere, which a hold sliding past must not set off. */
+export const SLIDE_SKIP_ATTR = 'data-no-slide';
+
+/** The `data-<key>` value of the element under a point, or null in the gaps: the rule for a
+ *  menu, where the dead space by a delete must not pick it. `sliding` passes over items
+ *  marked {@link SLIDE_SKIP_ATTR}. */
+export function hitData(popover: HTMLElement, key: string, x: number, y: number, sliding = false): string | null {
   for (const el of popover.querySelectorAll<HTMLElement>(`[data-${key}]`)) {
+    if (sliding && el.hasAttribute(SLIDE_SKIP_ATTR)) continue;
     const r = el.getBoundingClientRect();
     if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return el.getAttribute(`data-${key}`);
   }
@@ -153,7 +160,7 @@ let selectionRestore: string | null = null;
 /** Text selection off for the length of a drag: a press that moves is also how text gets
  *  selected, and `select-none` on the control does not stop one that travels over a paragraph.
  *  Counted, so nested holders do not restore early. */
-function holdSelection(): () => void {
+export function holdSelection(): () => void {
   if (typeof document === 'undefined') return () => {};
   const style = document.documentElement.style;
   if (selectionHeld === 0) {

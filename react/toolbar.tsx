@@ -1046,6 +1046,7 @@ export {
   HoldPopover,
   type HoldPopoverProps,
   hitData,
+  holdSelection,
   isVerticalSide,
   nearestData,
   PICK_INERT_ATTR,
@@ -1053,6 +1054,7 @@ export {
   PICK_ZONE_ATTR,
   pickZoneAt,
   POPOVER_SPINE_ATTR,
+  SLIDE_SKIP_ATTR,
   useDragSelection,
   useWheel,
 } from './hold-popover.tsx';
