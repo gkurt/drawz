@@ -5,7 +5,7 @@
 use drawzee::render::renderer::{PointerFrame, PointerPicture};
 use drawzee_canvas::canvas2d::Canvas2d;
 
-use crate::alphabet::{clearance_of, reach_of, Footprint};
+use crate::alphabet::{clearance_of, reach_of, Footprint, Gesture};
 use crate::renderers::{draw_marks, Builtin, Frame, Over};
 
 /// Paint `frame`'s pointer if it is one of the built-in kinds, answering whether it did: an
@@ -29,10 +29,19 @@ pub fn paint_live(ctx: &mut Canvas2d, frame: &PointerFrame) -> bool {
         body.draw(ctx, &at);
     }
     if frame.marks {
+        // A kind drawzee paints knows its own room and gestures; an app's says them in its style.
         let footprint = body
             .and_then(Builtin::footprint)
+            .or_else(|| frame.clearance.map(|clearance| Footprint { clearance }))
             .or_else(|| frame.picture.map(picture_footprint));
-        let articulated = body.map(Builtin::articulated).unwrap_or_default();
+        let articulated = match body {
+            Some(body) => body.articulated(),
+            None => frame
+                .articulated
+                .iter()
+                .filter_map(|g| Gesture::parse(g))
+                .collect(),
+        };
         draw_marks(ctx, &at, footprint, &articulated);
     }
     body.is_some()

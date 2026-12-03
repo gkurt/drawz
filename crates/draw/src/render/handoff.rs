@@ -156,6 +156,11 @@ pub struct PointerPatch {
     /// Whether its gesture marks are drawn (`PointerStyle.marks`).
     #[serde(default)]
     pub marks: bool,
+    /// `PointerStyle.articulated` and `.clearance`, for an app's own kind's marks.
+    #[serde(default)]
+    pub articulated: Vec<String>,
+    #[serde(default)]
+    pub clearance: Option<f64>,
     /// How far back the history is held (`PointerStyle.keepSecs`), so this copy trims as the
     /// page's does.
     pub keep: f64,
@@ -240,6 +245,8 @@ struct KeptPointer {
     y: f64,
     color: String,
     marks: bool,
+    articulated: Vec<String>,
+    clearance: Option<f64>,
     size: f64,
     picture: Option<PointerPicture>,
     over: Option<PointerOver>,
@@ -271,6 +278,8 @@ impl HandedLive {
                 y: p.y,
                 color: &p.color,
                 marks: p.marks,
+                articulated: &p.articulated,
+                clearance: p.clearance,
                 size: p.size,
                 picture: p.picture.as_ref(),
                 over: p.over.map(|o| (o.x, o.y, o.w, o.h)),
@@ -298,6 +307,8 @@ impl HandedLive {
             p.y = patch.y;
             p.color = patch.color;
             p.marks = patch.marks;
+            p.articulated = patch.articulated;
+            p.clearance = patch.clearance;
             p.size = patch.size;
             p.picture = patch.picture;
             p.over = patch.over;

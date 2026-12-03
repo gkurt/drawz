@@ -28,7 +28,7 @@ fn event(at: f64, kind: &str, button: Option<&str>) -> Event {
 /// Paints `kind` at the middle with `history`, answering whether it claimed the pointer and
 /// how many pixels inked within `r` of the middle and beyond it.
 fn paint(kind: &str, history: &History, at_secs: f64, marks: bool) -> (bool, usize, usize) {
-    let (claimed, near, far, _) = paint_as(kind, history, at_secs, marks, 1.0, None);
+    let (claimed, near, far, _) = paint_as(kind, history, at_secs, marks, 1.0, None, &[], None);
     (claimed, near, far)
 }
 
@@ -39,6 +39,8 @@ fn paint_as(
     marks: bool,
     size: f64,
     picture: Option<&PointerPicture>,
+    articulated: &[String],
+    clearance: Option<f64>,
 ) -> (bool, usize, usize, f64) {
     let mut ctx = Canvas2d::new(W, H);
     let frame = PointerFrame {
@@ -51,6 +53,8 @@ fn paint_as(
         color: "#E01B32",
         over: (0.0, 0.0, f64::from(W), f64::from(H)),
         marks,
+        articulated,
+        clearance,
         size,
         picture,
     };
@@ -122,8 +126,8 @@ fn ripples_round_a_press_only_where_marks_are_asked_for() {
 #[test]
 fn a_bigger_pointer_is_drawn_bigger() {
     let h = moved();
-    let (_, near, far, _) = paint_as("aim", &h, 1.0, false, 1.0, None);
-    let (_, near2, far2, _) = paint_as("aim", &h, 1.0, false, 2.0, None);
+    let (_, near, far, _) = paint_as("aim", &h, 1.0, false, 1.0, None, &[], None);
+    let (_, near2, far2, _) = paint_as("aim", &h, 1.0, false, 2.0, None, &[], None);
     assert!(
         near2 + far2 > (near + far) * 3,
         "twice the size, about four times the ink: {} then {}",
@@ -143,11 +147,33 @@ fn ripples_clear_a_big_picture_of_the_machines_own_arrow() {
         hotspot: [0.0, 0.0],
     };
     // Only the ripple is drawn: `os` has no body, and the picture is the renderer's to lay.
-    let (_, _, far, arrow) = paint_as("os", &h, 0.6, true, 1.0, None);
-    let (_, _, far_big, picture) = paint_as("os", &h, 0.6, true, 1.0, Some(&big));
+    let (_, _, far, arrow) = paint_as("os", &h, 0.6, true, 1.0, None, &[], None);
+    let (_, _, far_big, picture) = paint_as("os", &h, 0.6, true, 1.0, Some(&big), &[], None);
     assert!(far > 0 && far_big > 0, "a ripple either way");
     assert!(
         picture > arrow * 1.5,
         "round a picture three arrows tall it starts further out: {arrow} then {picture}"
+    );
+}
+
+/// An app's kind says some gestures in its own body and takes up room of its own: its marks
+/// leave those gestures to it and keep clear of the room it said.
+#[test]
+fn an_apps_kind_keeps_its_own_gestures_and_its_room() {
+    let mut h = moved();
+    h.push(event(0.5, "down", Some("primary")));
+    let (_, _, far, plain) = paint_as("ring", &h, 0.6, true, 1.0, None, &[], None);
+    assert!(far > 20, "a ripple round a kind that said nothing: {far}");
+    let says = ["press.primary".to_string()];
+    let (claimed, near, far, _) = paint_as("ring", &h, 0.6, true, 1.0, None, &says, None);
+    assert!(
+        !claimed && near + far == 0,
+        "the press is the kind's own: no ripple"
+    );
+    let (_, _, far, roomy) = paint_as("ring", &h, 0.6, true, 1.0, None, &[], Some(40.0));
+    assert!(far > 0, "still a ripple");
+    assert!(
+        roomy > plain * 1.5,
+        "round a body forty points out it starts further out: {plain} then {roomy}"
     );
 }

@@ -15,6 +15,17 @@ export interface PointerStyle {
   /** Whether the gesture alphabet is drawn around it: a ripple for a press, a caret for the
    *  wheel, a halo for a held modifier. Off for a pen on a drawing; on for a presenter. */
   marks?: boolean;
+  /**
+   * For an app's own kind, which the app paints: the gestures its body says itself
+   * (`press.primary`, `press.secondary`, `press.middle`, `scroll`, `modifier`), so its marks
+   * leave those to it. drawzee's kinds know their own.
+   */
+  articulated?: readonly string[];
+  /**
+   * For an app's own kind: how far its body reaches from the hotspot, in points at a pointer
+   * size of 1, so its marks keep clear of it. Absent, they clear its picture, or the arrow.
+   */
+  clearance?: number;
 }
 
 /**

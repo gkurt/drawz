@@ -29,6 +29,10 @@ export interface LivePointer {
   color: string;
   /** Whether the gesture alphabet is drawn around it (`PointerStyle.marks`). */
   marks?: boolean;
+  /** For an app's own kind, the gestures its body says itself (`PointerStyle.articulated`). */
+  articulated?: readonly string[];
+  /** For an app's own kind, how far its body reaches, in points (`PointerStyle.clearance`). */
+  clearance?: number;
   /** How big it is drawn, a multiple of its natural size; 1 when absent. For an app that sizes
    *  a pointer by something of its own, such as how far it has zoomed into another screen. */
   size?: number;

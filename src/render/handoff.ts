@@ -98,6 +98,9 @@ export interface PointerPatch {
   color: string;
   /** Whether its gesture marks are drawn. */
   marks: boolean;
+  /** `LivePointer.articulated` and `.clearance`, for an app's own kind's marks. */
+  articulated: readonly string[];
+  clearance: number | null;
   /** How far back the history is held, so the other side trims its copy alike. */
   keep: number;
   /** `events` is the whole history rather than an addition: a new pointer, or a cleared one. */
@@ -212,6 +215,8 @@ export class LiveHandoff {
       y: p.y,
       color: p.color,
       marks: p.marks ?? false,
+      articulated: p.articulated ?? [],
+      clearance: p.clearance ?? null,
       keep: p.keepSecs,
       fresh,
       events: history.since(fresh ? 0 : was.pushed),

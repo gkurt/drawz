@@ -280,6 +280,8 @@ export function liveLayer(ctl: ControllerState): LiveLayer {
         y: at?.y ?? c.y,
         color: c.color,
         marks: style.marks === true,
+        articulated: style.articulated,
+        clearance: style.clearance,
       });
     }
   }
@@ -300,6 +302,8 @@ export function liveLayer(ctl: ControllerState): LiveLayer {
         y: head.y,
         color: ctl.localPointerColor,
         marks: style.marks === true,
+        articulated: style.articulated,
+        clearance: style.clearance,
       });
     }
   }

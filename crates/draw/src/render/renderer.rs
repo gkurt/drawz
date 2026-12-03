@@ -1707,6 +1707,10 @@ pub struct LivePointer<'a> {
     pub color: &'a str,
     /// Whether the gesture alphabet is drawn around it (`PointerStyle.marks`).
     pub marks: bool,
+    /// For an app's own kind, the gestures its body says itself (`PointerStyle.articulated`).
+    pub articulated: &'a [String],
+    /// For an app's own kind, how far its body reaches, in points (`PointerStyle.clearance`).
+    pub clearance: Option<f64>,
     /// How big it is drawn, a multiple of its natural size.
     pub size: f64,
     /// A picture that is the pointer, under whatever its painter draws.
@@ -1750,6 +1754,10 @@ pub struct PointerFrame<'a> {
     /// Whether the gesture alphabet is drawn around it: a ripple for a press, a caret for the
     /// wheel (`PointerStyle.marks`).
     pub marks: bool,
+    /// For an app's own kind, the gestures its body says itself, which its marks leave to it.
+    pub articulated: &'a [String],
+    /// For an app's own kind, how far its body reaches from the hotspot, in points at size 1.
+    pub clearance: Option<f64>,
     /// How big it is drawn, a multiple of its natural size: canvas pixels per point.
     pub size: f64,
     /// The picture that is the pointer, already drawn under the painter: what its marks keep
@@ -1853,6 +1861,8 @@ fn draw_live_pointer(
         color: pointer.color,
         over,
         marks: pointer.marks,
+        articulated: pointer.articulated,
+        clearance: pointer.clearance,
         size: pointer.size,
         picture: pointer.picture,
     };
