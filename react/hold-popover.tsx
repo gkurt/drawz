@@ -14,6 +14,9 @@
  * several controls divides into {@link PICK_ZONE_ATTR} zones; a press inside one belongs to it
  * for the whole drag. {@link PICK_INERT_ATTR} marks parts typed in rather than slid across.
  *
+ * It says `data-starting-style` for its first frame, as a Base UI popup does, so a style that
+ * animates those opens it the same way; and `--transform-origin`, the trigger's side of it.
+ *
  * The popover is portalled and fixed against the trigger, so nothing that clips or transforms
  * the trigger cuts it; or, with `portal` off, laid beside the trigger inside its wrapper. The
  * trigger and the wrapper say `data-open`, the popover `data-side`, by which a page lays it
@@ -41,6 +44,9 @@ import { inlineStyle, isVerticalSide, type PanelBox, placementStyle, resolveSide
 export { isVerticalSide } from './popover-place.ts';
 
 const viewport = () => ({ w: window.innerWidth, h: window.innerHeight });
+
+/** The edge of a popover on `side` that faces its trigger, for it to grow from. */
+const ORIGIN: Record<PopoverSide, string> = { top: 'center bottom', bottom: 'center top', left: 'right center', right: 'left center' };
 
 /** Marks a region of a popover a pick zone: one surface a drag belongs to. The zone is handed
  *  to `pickAt` so a drag that leaves it can clamp instead of falling off. */
@@ -317,6 +323,9 @@ export function HoldPopover<T>({
   const [side, setSide] = useState<PopoverSide>(preferredSide);
   const [anchor, setAnchor] = useState<Box | null>(null);
   const [panel, setPanel] = useState<PanelBox | null>(null);
+  /** Past the first frame of this opening: until then it says `data-starting-style`, from
+   *  the first render on, since measuring it resolves its style straight away. */
+  const [settled, setSettled] = useState(false);
   const modeRef = useRef<Mode>('closed');
   const holdTimer = useRef<number | undefined>(undefined);
   const peekTimer = useRef<number | undefined>(undefined);
@@ -376,6 +385,23 @@ export function HoldPopover<T>({
       return () => observer.disconnect();
     },
     [open, measure],
+  );
+  // Two frames: the first paints the starting style, the second lets go of it, which a
+  // transition animates. One would be undone before anything was painted.
+  useEffect(
+    function settleOpening() {
+      if (!open) return undefined;
+      let second = 0;
+      const first = requestAnimationFrame(() => {
+        second = requestAnimationFrame(() => setSettled(true));
+      });
+      return () => {
+        cancelAnimationFrame(first);
+        cancelAnimationFrame(second);
+        setSettled(false);
+      };
+    },
+    [open],
   );
   // And after every render: a panel appearing inside is placed in the commit that added it,
   // where an observer would deliver a frame later, one painted flinch. An unchanged box renders nothing.
@@ -720,6 +746,7 @@ export function HoldPopover<T>({
         {...layerProps}
         ref={setPopover}
         data-side={side}
+        data-starting-style={settled ? undefined : ''}
         onPointerDown={onPopoverPointerDown}
         onPointerMove={(e) => stickyPick(e, e.buttons > 0)}
         onPointerLeave={(e) => {
@@ -734,6 +761,7 @@ export function HoldPopover<T>({
           // Portalled, it is a sibling of the whole app and has to outrank everything.
           zIndex: portal ? 50 : 20,
           touchAction: 'none',
+          ['--transform-origin' as string]: ORIGIN[side],
         }}
       >
         {renderPopover({ side, active })}

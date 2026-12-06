@@ -16,16 +16,20 @@ test('a popover opening leftward is pinned by its far edge, not shifted across',
   assert.equal(at.left, undefined);
 });
 
-test('unmeasured, it centres on the trigger with a transform', () => {
+test('unmeasured, it centres on the trigger with a translate, never a transform', () => {
+  // A popup transitioning its transform would animate the handover to the measured place.
+  for (const side of ['top', 'bottom', 'left', 'right'] as const)
+    assert.equal(placementStyle(TRIGGER, side, null, VIEW).transform, undefined);
   const at = placementStyle(TRIGGER, 'left', null, VIEW);
   assert.equal(at.top, 316);
-  assert.equal(at.transform, 'translateY(-50%)');
+  assert.equal(at.translate, '0 -50%');
 });
 
 test('measured, it is numbers on both axes and no transform at all', () => {
   const at = placementStyle(TRIGGER, 'left', { w: 292, h: 180 }, VIEW);
   // An ancestor transform is what makes a WebKit `backdrop-filter` child ignore its own corners.
   assert.equal(at.transform, undefined);
+  assert.equal(at.translate, undefined);
   assert.equal(at.top, 316 - 90);
 });
 

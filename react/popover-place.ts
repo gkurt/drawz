@@ -38,7 +38,8 @@ export function isVerticalSide(side: PopoverSide): boolean {
  * Fixed coordinates for a popover on `side` of `rect`. It pins the far edge on the main axis
  * rather than translating by its own size: a transform moves what is painted, not what is laid
  * out, so a popover opening leftward and pinned by `left` would wrap in the room to its right.
- * Once measured it is kept on screen along the other axis.
+ * Once measured it is kept on screen along the other axis. Unmeasured it is centred by
+ * `translate`, not `transform`: a popup that transitions its transform would slide from there.
  */
 export function placementStyle(rect: Box, side: PopoverSide, panel: PanelBox | null, view: Viewport): CSSProperties {
   const vw = view.w;
@@ -56,16 +57,16 @@ export function placementStyle(rect: Box, side: PopoverSide, panel: PanelBox | n
         position: 'fixed',
         left: left ?? cx,
         bottom: vh - (rect.top - GAP),
-        transform: left === null ? 'translateX(-50%)' : undefined,
+        translate: left === null ? '-50% 0' : undefined,
       };
     case 'bottom':
-      return { position: 'fixed', left: left ?? cx, top: rect.bottom + GAP, transform: left === null ? 'translateX(-50%)' : undefined };
+      return { position: 'fixed', left: left ?? cx, top: rect.bottom + GAP, translate: left === null ? '-50% 0' : undefined };
     case 'left':
-      return { position: 'fixed', right: vw - (rect.left - GAP), top: top ?? cy, transform: top === null ? 'translateY(-50%)' : undefined };
+      return { position: 'fixed', right: vw - (rect.left - GAP), top: top ?? cy, translate: top === null ? '0 -50%' : undefined };
     case 'right':
       break;
   }
-  return { position: 'fixed', left: rect.right + GAP, top: top ?? cy, transform: top === null ? 'translateY(-50%)' : undefined };
+  return { position: 'fixed', left: rect.right + GAP, top: top ?? cy, translate: top === null ? '0 -50%' : undefined };
 }
 
 /** A popover's measured box, and how far down its spine ({@link POPOVER_SPINE_ATTR}) starts. */
