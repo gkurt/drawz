@@ -144,7 +144,9 @@ Three layers, each usable without the next:
   selection bar stands a primary colour as a colour wheel, a group of one choice as a button
   wearing it, and any other group as a popover of rows; then its main actions, and a menu of
   the rest. A press on the drawing while one of its popovers is open only closes it
-  (`useCloseOnSurfacePress`, `useSwallowSurfacePress`); presses elsewhere are untouched.
+  (`useCloseOnSurfacePress`, `useSwallowSurfacePress`), unless it takes hold of the
+  selection, a handle or the held ink (`Controller.takesSelectionAt`), which goes on to the
+  drawing; presses elsewhere are untouched.
   A bar drawn where the drawing is not (another window, a page with no surface) is handed a
   `held` selection instead (`HeldSelection`: its parameters, actions, setters and place), and
   reads the app's names from `labels` on `ChromeProvider`.

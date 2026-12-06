@@ -105,7 +105,10 @@ export function Screen() {
             // Where the windows are before any of them moves: the first pose a new frame
             // hears is taken as a correction to the ladder it was drawn against, not motion.
             follow(controller, desk);
-            if (desk.grab(at)) {
+            // A tool in hand draws over the windows, title bars and all; with none, the
+            // presses are the desk's, as they would be the apps' under a real overlay.
+            const idle = controller.getTool() === 'none' && controller.getPointer() === null;
+            if (idle && desk.grab(at)) {
               if (e.target instanceof Element) e.target.setPointerCapture(e.pointerId);
               return true;
             }

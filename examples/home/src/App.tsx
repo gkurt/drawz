@@ -40,7 +40,7 @@ export function App() {
         <Section
           id="screen"
           title="screen"
-          note="Backdrop that repaints as windows move · readTextRun · sourcePixels · ladderAt → ink follows its window · drag a title bar · ⌘ snaps onto the lines in the picture · Image from a file or a screen"
+          note="Backdrop that repaints as windows move · readTextRun · sourcePixels · ladderAt → ink follows its window · No tool → drag a title bar · ⌘ snaps onto the lines in the picture · Image from a file or a screen"
         >
           <Screen />
         </Section>
