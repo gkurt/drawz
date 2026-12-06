@@ -6,7 +6,7 @@ import { exportAnnotations } from './export.ts';
 import { ANCHOR_INHERITANCE, GROUP_INHERITANCE } from './model/frames.ts';
 import { decompose } from './model/matrix.ts';
 import { BONE } from './model/palette.ts';
-import { backgroundOf, DEFAULT_STYLE, markersOf, rulerUnit } from './model/shapes.ts';
+import { backgroundOf, DEFAULT_STYLE, LOGICAL_WIDTH, markersOf, rulerUnit } from './model/shapes.ts';
 import type {
   CounterGeometry,
   ImageGeometry,
@@ -21,6 +21,7 @@ import type {
 import { applyTransform, bounds, hitTest, obbCorners, pagePoints, pictureBox, pictureLayout } from './render/geometry.ts';
 import { fontSizeOf, textPageSize } from './render/measure.ts';
 import { RULER_PLACED_DEPTH, rulerFrame, rulerMetrics, rulerUnitTag } from './render/ruler.ts';
+import { viewportForRect } from './render/viewport.ts';
 import type { OpBatch, Provisional, StrokeProvisional, TransformPreview } from './sync/ops.ts';
 
 function solo(hooks: Partial<ControllerHooks> = {}): Controller {
@@ -6056,6 +6057,47 @@ describe('held ink answers a press with any tool', () => {
     c.pointerUp({ x: 400, y: 400 });
     assert.equal(c.scene.shapes().length, 2, 'a tool whose whole gesture is the tap acts on it');
     assert.equal(c.scene.shapes().at(-1)!.type, 'counter');
+  });
+
+  describe('with a selection bar', () => {
+    /** Where the bar stands, through a viewport one unit to a pixel; `null` while it is shut. */
+    const bar = (c: Controller) => c.selectionBarPlace(viewportForRect({ left: 0, top: 0, width: LOGICAL_WIDTH }));
+    const counters = (c: Controller) => c.scene.shapes().filter((s) => s.type === 'counter').length;
+    const tapAt = (c: Controller, x: number, y: number) => {
+      c.pointerDown({ x, y });
+      c.pointerUp({ x, y });
+    };
+
+    it('holds what a tap placed without opening its bar, so the next tap places the next', () => {
+      const c = solo({ selectionBar: true });
+      c.setTool('counter');
+      tapAt(c, 100, 100);
+      assert.equal(c.getSelectedIds().length, 1, 'the counter is held');
+      assert.equal(bar(c), null, 'but its bar is not open');
+      tapAt(c, 300, 100);
+      assert.equal(counters(c), 2, 'a run is a tap each');
+    });
+
+    it('opens the bar of what a tap placed when it is pressed again', () => {
+      const c = solo({ selectionBar: true });
+      c.setTool('counter');
+      tapAt(c, 100, 100);
+      tapAt(c, 100, 100);
+      assert.equal(counters(c), 1, 'the press took the counter rather than placing another');
+      assert.notEqual(bar(c), null);
+    });
+
+    it('only puts away a selection whose bar is open, placing nothing', () => {
+      const c = solo({ selectionBar: true });
+      placed(c);
+      assert.notEqual(bar(c), null);
+      c.setTool('counter');
+      tapAt(c, 400, 400);
+      assert.deepEqual(c.getSelectedIds(), [], 'the bar is closed');
+      assert.equal(counters(c), 0, 'and nothing was placed');
+      tapAt(c, 400, 400);
+      assert.equal(counters(c), 1, 'the next tap places');
+    });
   });
 
   it('lights the control under the pointer, and the one the hand is dragging', () => {

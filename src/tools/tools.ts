@@ -115,9 +115,9 @@ export function grabsSelection(tool: ToolId): boolean {
 
 /**
  * Whether a bare tap places something: a counter badge, a text box measured by what gets
- * written in it, a picture at its own size. They are the exception to a press putting the
- * selection away and doing nothing else — a tool that has something to place on a tap
- * would otherwise need a second press to do it.
+ * written in it, a picture at its own size. What one places is held without its bar, and a
+ * press past it places the next, so a run is a tap each; a press past a selection whose bar
+ * is open only puts it away.
  *
  * Text and Image also place on a drag, which marks out a box what goes in it is fitted to
  * instead ({@link isBoxPlace}). What fills either is the surface's to ask for — an editor

@@ -199,6 +199,8 @@ function downFrom(
   ctl.pinPress = pin ? { id: pin.id, at: pt } : null;
   if (ctl.tool === 'select' || opts?.selecting) {
     selectDown(ctl, pt, opts?.additive ?? false, opts?.taps ?? 1);
+    // Whatever the press took or put away, it was not a placement: the bar may open.
+    ctl.quietSelection = false;
     // Holding ink puts its attachment on the wheel ({@link openSelectionSession}). Only a
     // press that took hold of the selection counts.
     if (ctl.xform || ctl.spanDrag) openSelectionSession(ctl);
@@ -209,14 +211,21 @@ function downFrom(
   // adjust it, a grab moves it, a second press opens a text box for writing.
   let putAway = false;
   if (ctl.selectedIds.length > 0) {
+    const barOpen = !!ctl.hooks.selectionBar && !ctl.quietSelection;
     if (selectionDown(ctl, pt, opts?.taps ?? 1)) {
+      ctl.quietSelection = false;
       if (ctl.xform || ctl.spanDrag) openSelectionSession(ctl);
       return;
     }
     // Anywhere else the press is the selection ending. The gesture still runs from here — a
-    // drag draws — but only a tool whose whole gesture is the tap leaves anything behind on
-    // a press that put a selection away ({@link isTapPlace}).
+    // drag draws — but a tool whose whole gesture is the tap places only past a selection it
+    // just put down itself, whose bar never opened ({@link isTapPlace}); past one whose bar
+    // is open, the press only closes it.
     deselect(ctl);
+    if (barOpen && isTapPlace(ctl.tool)) {
+      ctl.hooks.onChange();
+      return;
+    }
     putAway = true;
   }
   // A tool that takes hold of what it makes: a press on a box with the Text tool grabs it

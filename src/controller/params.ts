@@ -148,7 +148,7 @@ export function selectionBarPlace(
   v: Viewport,
 ): { left: number; top: number; right: number; bottom: number; prefer: 'above' | 'below' } | null {
   if (ctl.xform || ctl.spanDrag || ctl.pivotDrag || ctl.marquee || ctl.cropDrag) return null;
-  if (!grabsSelection(ctl.tool)) return null;
+  if (!grabsSelection(ctl.tool) || ctl.quietSelection) return null;
   const frame = selectionForRender(ctl);
   // Pins held alone wear no frame, and the bar stands beside the pins themselves.
   const pins = frame ? null : heldPins(ctl)?.flat();

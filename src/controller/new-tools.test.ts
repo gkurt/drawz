@@ -27,8 +27,10 @@ function drag(c: Controller, tool: Parameters<Controller['setTool']>[0], from: [
   return c.scene.shapes().at(-1)!;
 }
 
+/** Place with `tool` at `at`, past whatever was held: a tap past an open bar only closes it. */
 function tap(c: Controller, tool: Parameters<Controller['setTool']>[0], at: [number, number]) {
   c.setTool(tool);
+  c.deselect();
   c.pointerDown({ x: at[0], y: at[1] });
   c.pointerUp({ x: at[0], y: at[1] });
   return c.scene.shapes().at(-1)!;

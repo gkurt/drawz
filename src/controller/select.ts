@@ -34,7 +34,7 @@ import {
 import type { DetailGrip, InnerFrame, SegmentEnds, Selection, SelectionControl, SpinRing } from '#src/render/live.ts';
 import { fontSizeOf } from '#src/render/measure.ts';
 import type { PutOp } from '#src/sync/ops.ts';
-import { grabsSelection, picksUp } from '#src/tools/tools.ts';
+import { grabsSelection, isTapPlace, picksUp } from '#src/tools/tools.ts';
 import { markLevels, markOf } from './cluster.ts';
 import { commit } from './commit.ts';
 import { fitsRound, isCurved, lensScale, ROUND_RUN, roundBox, roundHandle, roundKnobs, roundLine } from './corners.ts';
@@ -226,6 +226,7 @@ export function setSelection(ctl: ControllerState, ids: string[]): void {
   // Crop mode holds one image, and ends as soon as anything else is held.
   if (ctl.cropId !== null && !(ids.length === 1 && ids[0] === ctl.cropId)) endCrop(ctl);
   ctl.selectedIds = ids;
+  ctl.quietSelection = false;
   if (!(ids.length === 1 && ids[0] === ctl.openNote)) ctl.openNote = null;
   ctl.groupFrame = null;
   // The ring was put up around this selection's pivot, and it goes with it.
@@ -1179,6 +1180,7 @@ export function toggleSelected(ctl: ControllerState, ids: string[]): void {
  *  dropped beside ink offers the arrow's own ends, not a box around the neighbourhood. */
 export function selectPlaced(ctl: ControllerState, id: string): void {
   setSelection(ctl, [id]);
+  ctl.quietSelection = isTapPlace(ctl.tool);
   ctl.hooks.onChange();
 }
 

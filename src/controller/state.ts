@@ -516,6 +516,10 @@ export interface ControllerState {
   dragRatio: number | null;
   /** The Select tool's selected shape ids. */
   selectedIds: string[];
+  /** The selection is what a tool placing on a tap just put down ({@link isTapPlace}): held,
+   *  its frame shown, but its bar not opened, so the next tap places again rather than only
+   *  closing it. A press on it opens the bar. */
+  quietSelection: boolean;
   /** What a copy took, waiting to be put down; empty until something is copied. The
    *  drawing's own clipboard, not the machine's: a surface in a browser cannot read the
    *  system one without asking, and a copy here must work the same everywhere. */
@@ -751,6 +755,7 @@ export function createState(hooks: ControllerHooks): ControllerState {
     dragStart: null,
     dragRatio: null,
     selectedIds: [],
+    quietSelection: false,
     clipboard: [],
     pastes: 0,
     styleClipboard: null,
