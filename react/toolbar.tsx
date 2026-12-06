@@ -849,7 +849,7 @@ export interface HistoryButtonProps extends ButtonProps {
 }
 
 /** Undo, redo or clear, disabled while there is nothing for it to do. */
-function HistoryButton({ action, children, ...props }: HistoryButtonProps) {
+function HistoryButton({ action, children, onClick, ...props }: HistoryButtonProps) {
   const source = useToolSource();
   const { label, shortcut } = useItemLabel(action);
   const idle = action === 'undo' ? !source.canUndo : action === 'redo' ? !source.canRedo : source.empty;
@@ -859,8 +859,12 @@ function HistoryButton({ action, children, ...props }: HistoryButtonProps) {
       data-action={action}
       data-shortcut={shortcut || undefined}
       disabled={idle}
-      onClick={() => source.history(action)}
       {...props}
+      // A caller's own, a tooltip's trigger round it among them, runs beside it, never instead.
+      onClick={(e) => {
+        onClick?.(e);
+        source.history(action);
+      }}
     >
       {children ?? label}
     </Toolbar.Button>
@@ -1177,11 +1181,19 @@ export interface ActionButtonProps extends ButtonProps {
   action: SelectionAction;
 }
 
-function ActionButton({ action, children, ...props }: ActionButtonProps) {
+function ActionButton({ action, children, onClick, ...props }: ActionButtonProps) {
   const source = useSelectionSource();
   const label = useActionLabel(action);
   return (
-    <Toolbar.Button aria-label={label} data-action={action} onClick={() => source.act(action)} {...props}>
+    <Toolbar.Button
+      aria-label={label}
+      data-action={action}
+      {...props}
+      onClick={(e) => {
+        onClick?.(e);
+        source.act(action);
+      }}
+    >
       {children ?? label}
     </Toolbar.Button>
   );
