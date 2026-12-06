@@ -119,7 +119,7 @@ export function Hint({
             ) : (
               label
             )}
-            {shortcut ? <kbd className="font-sans opacity-60">{shortcut}</kbd> : null}
+            {shortcut ? <kbd className="font-sans text-inherit opacity-60">{shortcut}</kbd> : null}
           </Tooltip.Popup>
         </Tooltip.Positioner>
       </Tooltip.Portal>
