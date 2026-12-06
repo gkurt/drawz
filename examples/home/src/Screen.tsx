@@ -10,19 +10,9 @@ import { Braces, FileOutput, FolderOpen, ImageDown, Magnet, Save } from 'lucide-
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DrawzeeLadder } from '@/components/drawzee/drawzee-ladder';
 import { DrawzeePictureSources } from '@/components/drawzee/drawzee-picture-sources';
-import type { ToolLayout } from '@/components/drawzee/drawzee-toolbar';
 import { Board, IconButton } from './controls.tsx';
 import { DESK, Desk } from './desk.ts';
 import { download, setActive, touched, useValue } from './shared.ts';
-
-const TOOLS: ToolLayout = [
-  ['select', 'none'],
-  ['pen', 'brush', 'highlighter'],
-  ['line', 'arrow', 'rect', 'ellipse'],
-  ['text', 'callout', 'counter', 'stamp', 'image'],
-  ['mosaic', 'spotlight', 'magnifier', 'ruler'],
-  ['eraser', 'deleter'],
-];
 
 /** When a mark snaps, in the order the button steps through. */
 const SNAP_WHEN = ['held', 'always', 'never'] as const;
@@ -101,7 +91,6 @@ export function Screen() {
     <div className="frame" ref={frame}>
       <Board
         drawing={drawing}
-        tools={TOOLS}
         backdrop={desk}
         style={{ aspectRatio: `${DESK.w} / ${DESK.h}` }}
         onSurface={setSurface}

@@ -40,8 +40,8 @@ export const DEFAULT_TOOLS: ToolLayout = [
     ['arrow', 'line'],
     // The Callout and the Stamp each stand behind the tool they are a kind of.
     ['ellipse', 'rect'],
-    // The marks that act on the picture under them rather than draw on it.
-    ['mosaic', 'spotlight', 'magnifier'],
+    // What acts on the picture under it rather than drawing on it.
+    ['mosaic', 'spotlight', 'magnifier', 'ruler'],
     ['text', 'callout'],
     'image',
     ['counter', 'stamp'],

@@ -13,11 +13,8 @@ import { TOOL_ICONS } from '@/components/drawzee/drawzee-icons';
 import { DrawzeeMinimap, DrawzeeViewMenu } from '@/components/drawzee/drawzee-map';
 import { DrawzeePictureSources } from '@/components/drawzee/drawzee-picture-sources';
 import { DrawzeeThreadList, DrawzeeThreads } from '@/components/drawzee/drawzee-threads';
-import type { ToolLayout } from '@/components/drawzee/drawzee-toolbar';
 import { Board, IconButton } from './controls.tsx';
 import { download, Net, sameScene, sourceOf, touched, useValue } from './shared.ts';
-
-const TOOLS: ToolLayout = [['select'], ['pen', 'highlighter'], ['arrow', 'rect', 'ellipse'], ['text', 'comment', 'image'], ['eraser']];
 
 /** The tool bar above, and the two bars below: what the map and the cards keep clear of. */
 const MAP_INSET = { top: 56, bottom: 112 };
@@ -186,7 +183,6 @@ function PeerBoard({ peer }: { peer: Peer }) {
   return (
     <Board
       drawing={drawing}
-      tools={TOOLS}
       camera
       className="tall"
       onSurface={setSurface}

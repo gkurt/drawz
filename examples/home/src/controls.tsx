@@ -7,7 +7,7 @@ import { ToolbarProvider } from 'drawzee/react/toolbar';
 import type { LucideIcon } from 'lucide-react';
 import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
 import { DrawzeeSelectionBar } from '@/components/drawzee/drawzee-selection-bar';
-import { barClass, buttonClass, Hint, StyleBar, ToolBar, type ToolLayout } from '@/components/drawzee/drawzee-toolbar';
+import { barClass, buttonClass, Hint, StyleBar, ToolBar } from '@/components/drawzee/drawzee-toolbar';
 import { cn } from '@/lib/utils';
 import { claimKeys, keysOf, sourceOf, useValue } from './shared.ts';
 
@@ -28,7 +28,6 @@ const INSET = { top: 56, bottom: 56 };
 
 interface BoardProps extends Omit<MountOptions, 'keys'> {
   drawing: Drawing;
-  tools: ToolLayout;
   /** The colour, size and history bar. */
   styled?: boolean;
   /** A bar of the page's own buttons, beside the style bar. */
@@ -43,20 +42,8 @@ interface BoardProps extends Omit<MountOptions, 'keys'> {
   onSurface?: (surface: Surface | null) => void;
 }
 
-/** A drawing in a stage with the page's chrome floating over it. */
-export function Board({
-  drawing,
-  tools,
-  styled = true,
-  extra,
-  children,
-  overlay,
-  className,
-  style,
-  onSurface,
-  pointer,
-  ...options
-}: BoardProps) {
+/** A drawing in a stage with the standard tool bar and the page's chrome floating over it. */
+export function Board({ drawing, styled = true, extra, children, overlay, className, style, onSurface, pointer, ...options }: BoardProps) {
   const [surface, setSurface] = useState<Surface | null>(null);
   return (
     <ToolbarProvider drawing={sourceOf(drawing)}>
@@ -73,7 +60,7 @@ export function Board({
           {...options}
         />
         {overlay}
-        {tools.length > 0 && <ToolBar tools={tools} className="absolute inset-x-2.5 top-2.5 z-10 mx-auto w-fit flex-wrap justify-center" />}
+        <ToolBar className="absolute inset-x-2.5 top-2.5 z-10 mx-auto w-fit flex-wrap justify-center" />
         {(styled || extra !== undefined) && (
           <div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 z-10 flex flex-wrap items-end justify-center gap-2 *:pointer-events-auto">
             {styled && <StyleBar className="flex-wrap justify-center" />}
