@@ -1038,6 +1038,15 @@ export function selectionDown(ctl: ControllerState, pt: Point, taps: number): bo
   return true;
 }
 
+/** Whether a press at `pt` would take hold of what is held rather than put it away: a
+ *  control of its frame, or, with a tool that grabs it, the selection itself. */
+export function takesSelectionAt(ctl: ControllerState, pt: Point): boolean {
+  const sel = framedShapes(ctl);
+  if (sel.length === 0) return false;
+  if (controlAt(pt, frameFor(ctl, sel), handleTol(ctl), controlGrowth(ctl)) !== null) return true;
+  return grabsSelection(ctl.tool) && hitsSelection(ctl, pt, sel);
+}
+
 /** A second press on a picture crops it, unless it lands on a handle of its frame other than
  *  the pivot, a dot on the picture's middle. `held` takes only a picture already selected. */
 function cropAt(ctl: ControllerState, pt: Point, held: boolean): boolean {

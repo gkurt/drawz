@@ -89,6 +89,7 @@ import {
   selectPlaced,
   setTextEditing,
   styleSelection,
+  takesSelectionAt,
   textAt,
 } from './controller/select.ts';
 import type { SnapSettings } from './controller/snapping.ts';
@@ -241,6 +242,12 @@ export class Controller {
   /** Select what was just placed: the one shape, so its frame adjusts what was added. */
   selectPlaced(id: string): void {
     selectPlaced(this.ctl, id);
+  }
+
+  /** Whether a press at a logical point would take hold of the selection, its handles or the
+   *  held ink, rather than put it away: a press chrome over the drawing may let through. */
+  takesSelectionAt(pt: Point): boolean {
+    return takesSelectionAt(this.ctl, pt);
   }
 
   /** The topmost text node at a logical point, or null: what a surface opens its editor

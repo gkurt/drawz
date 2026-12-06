@@ -1091,16 +1091,20 @@ export function useSelectionPopoverSide(size: { w: number; h: number }): Popover
 }
 
 /** A handler for a press outside a popover of the selection bar: on the bar's drawing it only
- *  dismisses, so it does not also draw or drop the selection. Presses elsewhere go on. */
+ *  dismisses, so it does not also draw or drop the selection. Presses elsewhere go on, and so
+ *  does one that takes hold of the selection, a handle dragged or the held ink moved, which
+ *  is never a slip. */
 export function useSwallowSurfacePress(): (e: PointerEvent) => void {
-  const element = use(BarContext)?.surface?.element ?? null;
+  const surface = use(BarContext)?.surface ?? null;
+  const controller = use(ChromeContext)?.model.controller ?? null;
   return useCallback(
     (e: PointerEvent) => {
-      if (!element || e.target !== element) return;
+      if (!surface || e.target !== surface.element) return;
+      if (controller?.takesSelectionAt(surface.toPage(e.clientX, e.clientY))) return;
       e.stopPropagation();
       e.preventDefault();
     },
-    [element],
+    [surface, controller],
   );
 }
 
