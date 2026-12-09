@@ -257,20 +257,6 @@
     height: auto;
   }
 
-  .tall {
-    aspect-ratio: 4 / 3;
-  }
-
-  .tag {
-    position: absolute;
-    left: 12px;
-    top: 12px;
-    z-index: 3;
-    font: 11px var(--mono);
-    color: var(--dim);
-    pointer-events: none;
-  }
-
   .mini {
     padding: 3px 8px;
     border: 1px solid var(--line);
@@ -282,6 +268,53 @@
   .mini[aria-pressed='false'] {
     color: var(--dim);
     text-decoration: line-through;
+  }
+
+  /* The screen, and the machine beside it */
+
+  .screen {
+    display: grid;
+    grid-template-columns: 1fr 200px;
+    align-items: end;
+    gap: 20px;
+  }
+
+  .device {
+    margin: 0;
+    pointer-events: none;
+  }
+
+  .device-screen {
+    position: relative;
+    overflow: hidden;
+    border-radius: 2px;
+    /* A ring, not a border, so the picture keeps the desk's proportions. */
+    box-shadow: 0 0 0 6px #2a2d33;
+  }
+
+  .device-screen > canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .device-base {
+    height: 8px;
+    margin: 6px -16px 0;
+    border-radius: 0 0 8px 8px;
+    background: linear-gradient(#c9cbd0, #a9acb3);
+  }
+
+  .device figcaption {
+    margin-top: 8px;
+    text-align: center;
+    font: 11px var(--mono);
+    color: var(--dim);
+  }
+
+  .device [data-ok='true'] {
+    color: var(--ok);
   }
 
   /* Output */
@@ -311,48 +344,6 @@
     max-height: 320px;
     overflow: auto;
     font-size: 12px;
-  }
-
-  /* Sync */
-
-  .strip {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 20px;
-    padding: 8px 12px;
-    border-bottom: 1px solid var(--line);
-    font: 12px var(--mono);
-    color: var(--dim);
-  }
-
-  .strip input[type='range'] {
-    width: 84px;
-    accent-color: var(--ink);
-  }
-
-  .strip label {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .status[data-ok='true'] {
-    color: var(--ok);
-  }
-
-  .peers {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .peers > .stage + .stage {
-    border-left: 1px solid var(--line);
-  }
-
-  .threads {
-    border-top: 1px solid var(--line);
-    padding: 12px;
   }
 
   .keys {
@@ -414,13 +405,8 @@
       padding: 0 16px;
     }
 
-    .peers {
+    .screen {
       grid-template-columns: 1fr;
-    }
-
-    .peers > .stage + .stage {
-      border-left: 0;
-      border-top: 1px solid var(--line);
     }
 
     .usage {

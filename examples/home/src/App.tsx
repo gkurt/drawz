@@ -2,13 +2,11 @@
 import { DEFAULT_BINDINGS, type DrawingAction } from 'drawzee';
 import { inkLoaded, loadInk } from 'drawzee/web';
 import { type ReactNode, useEffect, useState } from 'react';
-import { Canvas } from './Canvas.tsx';
 import { Screen } from './Screen.tsx';
 import { chordOf } from './shared.ts';
 
 const SECTIONS: [string, string][] = [
   ['screen', 'screen'],
-  ['canvas', 'canvas'],
   ['keys', 'keys'],
   ['api', 'api'],
 ];
@@ -40,16 +38,9 @@ export function App() {
         <Section
           id="screen"
           title="screen"
-          note="Backdrop that repaints as windows move · readTextRun · sourcePixels · ladderAt → ink follows its window · No tool → drag a title bar · ⌘ snaps onto the lines in the picture · Image from a file or a screen"
+          note="Backdrop that repaints as windows move · readTextRun · sourcePixels · ladderAt → ink follows its window · No tool → drag a title bar · ⌘ snaps onto the lines in the picture · emitOps → applyRemoteOps on the machine beside it"
         >
           <Screen />
-        </Section>
-        <Section
-          id="canvas"
-          title="canvas"
-          note="ground + camera · emitOps → applyRemoteOps (reliable) · provisional, transform, cursor (best effort) · threads · pointers: laser, arrowhead, aim painted natively, ring by the page · pointerStyles({ marks })"
-        >
-          <Canvas />
         </Section>
         <Section id="keys" title="keys" note="DEFAULT_BINDINGS">
           <Shortcuts />

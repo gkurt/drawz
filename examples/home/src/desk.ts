@@ -1,5 +1,5 @@
-// A made-up desktop the screen demo draws over: windows painted into one picture, which the
-// user drags by their title bars, raises and closes. The picture is the drawing's backdrop, so
+// A made-up desktop the screen demo draws over: a blank canvas in front, a few quiet windows
+// round it, painted into one picture the user drags by their title bars, raises and closes. The picture is the drawing's backdrop, so
 // a mosaic follows a window as it moves; the page also knows where every window, button and
 // line of writing is, for the attachment ladder and the Highlighter.
 import type { AttachRung, Backdrop, FrameRect, PageBox, Point, SourcePixels, TextRun } from 'drawzee';
@@ -11,11 +11,11 @@ const DENSITY = 2;
 /** A window's title bar, which it is dragged by. */
 const TITLE = 30;
 
-const INK = '#1d2433';
-const MUTED = '#6b7385';
-const LINE = '#e6e8ee';
-const ACCENT = '#2E7DEE';
-const BODY = '15px system-ui, -apple-system, Segoe UI, sans-serif';
+const INK = '#3a3f4a';
+const MUTED = '#8a8f99';
+const LINE = '#e6e7ea';
+const ACCENT = '#8f9bb0';
+const BODY = '12px system-ui, -apple-system, Segoe UI, sans-serif';
 
 interface Word {
   text: string;
@@ -39,16 +39,15 @@ interface Win {
   name: string;
   rect: FrameRect;
   open: boolean;
+  /** Painted in colour, where the eye should go; the rest stay grey. */
+  lead?: boolean;
   /** A control in its body, relative to the body: a rung below the window's own. */
   button?: { name: string; rect: FrameRect };
   /** Paints the body at its origin, `w` by `h`, and says where its writing is. */
   body: (ctx: CanvasRenderingContext2D, w: number, h: number) => Paragraph[];
 }
 
-const COPY = [
-  'Revenue grew in every region this quarter, led by the northern stores, where the new loyalty programme brought back lapsed customers. Margins held steady despite higher freight costs.',
-  'Next quarter we expect slower growth as the holiday season ends. The team will focus on retention, on cutting delivery times and on the self-checkout pilot.',
-];
+const COPY = ['Revenue grew in every region this quarter, led by the northern stores. Margins held steady despite higher freight costs.'];
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, width: number, lineHeight: number): Line[] {
   const space = ctx.measureText(' ').width;
@@ -77,21 +76,18 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
 function report(ctx: CanvasRenderingContext2D, w: number): Paragraph[] {
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = INK;
-  ctx.font = '700 22px system-ui, sans-serif';
-  ctx.fillText('Quarterly report', 24, 40);
-  ctx.font = '13px system-ui, sans-serif';
-  ctx.fillStyle = MUTED;
-  ctx.fillText('Q3 · prepared for the board', 24, 62);
+  ctx.font = '600 15px system-ui, sans-serif';
+  ctx.fillText('Quarterly report', 18, 30);
   ctx.font = BODY;
   const paragraphs: Paragraph[] = [];
-  let top = 82;
+  let top = 44;
   for (const [i, text] of COPY.entries()) {
-    const lines = wrap(ctx, text, 24, top, w - 48, 24);
+    const lines = wrap(ctx, text, 18, top, w - 36, 19);
     ctx.fillStyle = INK;
     ctx.textBaseline = 'middle';
     for (const line of lines) for (const word of line.words) ctx.fillText(word.text, word.x0, line.rect.y + line.rect.h / 2);
     const bottom = lines.at(-1)?.rect ?? { y: top, h: 0 };
-    paragraphs.push({ id: `p${i}`, rect: { x: 24, y: top, w: w - 48, h: bottom.y + bottom.h - top }, lines });
+    paragraphs.push({ id: `p${i}`, rect: { x: 18, y: top, w: w - 36, h: bottom.y + bottom.h - top }, lines });
     top = bottom.y + bottom.h + 14;
   }
   return paragraphs;
@@ -100,26 +96,35 @@ function report(ctx: CanvasRenderingContext2D, w: number): Paragraph[] {
 /** The chart, with fine print worth a lens. */
 function revenue(ctx: CanvasRenderingContext2D): Paragraph[] {
   ctx.fillStyle = INK;
-  ctx.font = '600 16px system-ui, sans-serif';
+  ctx.font = '600 13px system-ui, sans-serif';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText('Revenue by month', 20, 34);
-  const bars = [42, 55, 48, 66, 72, 61, 84, 90, 78];
+  ctx.fillText('Revenue', 16, 26);
+  const bars = [42, 55, 66, 84, 78];
   for (const [i, v] of bars.entries()) {
-    const x = 24 + i * 36;
-    const bh = v * 2.2;
-    ctx.fillStyle = i === bars.length - 2 ? ACCENT : '#b9cdf3';
+    const x = 20 + i * 32;
+    const bh = v * 1.1;
+    ctx.fillStyle = i === bars.length - 2 ? ACCENT : '#d3d7df';
     ctx.beginPath();
-    ctx.roundRect(x, 260 - bh, 24, bh, 4);
+    ctx.roundRect(x, 132 - bh, 20, bh, 3);
     ctx.fill();
     ctx.fillStyle = MUTED;
-    ctx.font = '7px system-ui, sans-serif';
-    ctx.fillText(`${v}k`, x + 4, 254 - bh);
+    ctx.font = '6px system-ui, sans-serif';
+    ctx.fillText(`${v}k`, x + 3, 127 - bh);
   }
   ctx.fillStyle = LINE;
-  ctx.fillRect(20, 261, 324, 1);
+  ctx.fillRect(16, 133, 168, 1);
   ctx.fillStyle = MUTED;
-  ctx.font = '6px system-ui, sans-serif';
-  ctx.fillText('Figures unaudited. Excludes the two stores that opened in September.', 20, 278);
+  ctx.font = '5px system-ui, sans-serif';
+  ctx.fillText('Figures unaudited.', 16, 144);
+  return [];
+}
+
+const BILLING_BUTTON: FrameRect = { x: 146, y: 66, w: 80, h: 26 };
+
+/** An empty sheet with a faint grid: the place to draw. */
+function sheet(ctx: CanvasRenderingContext2D, w: number, h: number): Paragraph[] {
+  ctx.fillStyle = '#d9dbe0';
+  for (let y = 20; y < h; y += 20) for (let x = 20; x < w; x += 20) ctx.fillRect(x - 0.75, y - 0.75, 1.5, 1.5);
   return [];
 }
 
@@ -127,27 +132,28 @@ function revenue(ctx: CanvasRenderingContext2D): Paragraph[] {
 function billing(ctx: CanvasRenderingContext2D): Paragraph[] {
   ctx.textBaseline = 'alphabetic';
   const rows: [string, string][] = [
-    ['Name', 'Ada Thornbury'],
-    ['Email', 'ada.thornbury@example.com'],
-    ['Card', '4929 1204 5521 9012   exp 08/29'],
-    ['Phone', '+1 (555) 014 2283'],
+    ['Email', 'ada@example.com'],
+    ['Card', '4929 1204 5521 9012'],
   ];
   for (const [i, [label, value]] of rows.entries()) {
-    const y = 36 + i * 28;
-    ctx.font = '14px system-ui, sans-serif';
+    const y = 28 + i * 22;
+    ctx.font = '11px system-ui, sans-serif';
     ctx.fillStyle = MUTED;
-    ctx.fillText(label, 24, y);
+    ctx.fillText(label, 16, y);
     ctx.fillStyle = INK;
-    ctx.font = '15px ui-monospace, Menlo, monospace';
-    ctx.fillText(value, 110, y);
+    ctx.font = '11px ui-monospace, Menlo, monospace';
+    ctx.fillText(value, 60, y);
   }
+  const b = BILLING_BUTTON;
   ctx.fillStyle = ACCENT;
   ctx.beginPath();
-  ctx.roundRect(440, 96, 140, 40, 10);
+  ctx.roundRect(b.x, b.y, b.w, b.h, 7);
   ctx.fill();
   ctx.fillStyle = '#ffffff';
-  ctx.font = '600 14px system-ui, sans-serif';
-  ctx.fillText('Pay now', 482, 121);
+  ctx.font = '600 11px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Pay now', b.x + b.w / 2, b.y + 17);
+  ctx.textAlign = 'start';
   return [];
 }
 
@@ -155,16 +161,17 @@ function billing(ctx: CanvasRenderingContext2D): Paragraph[] {
 export class Desk implements Backdrop {
   readonly canvas: HTMLCanvasElement;
   private wins: Win[] = [
-    { id: 'report', name: 'Report', rect: { x: 24, y: 24, w: 540, h: 330 }, open: true, body: report },
-    { id: 'revenue', name: 'Revenue', rect: { x: 590, y: 56, w: 380, h: 330 }, open: true, body: revenue },
+    { id: 'report', name: 'Report', rect: { x: 30, y: 262, w: 220, h: 170 }, open: true, body: report },
+    { id: 'revenue', name: 'Revenue', rect: { x: 770, y: 110, w: 200, h: 180 }, open: true, body: revenue },
     {
       id: 'billing',
       name: 'Billing',
-      rect: { x: 60, y: 384, w: 620, h: 200 },
+      rect: { x: 30, y: 96, w: 236, h: 128 },
       open: true,
-      button: { name: 'Pay now', rect: { x: 440, y: 96, w: 140, h: 40 } },
+      button: { name: 'Pay now', rect: BILLING_BUTTON },
       body: billing,
     },
+    { id: 'canvas', name: 'Canvas', rect: { x: 290, y: 80, w: 450, h: 370 }, open: true, lead: true, body: sheet },
   ];
   /** Each window's writing, in its body, from when it was painted. */
   private writing = new Map<string, Paragraph[]>();
@@ -307,8 +314,8 @@ export class Desk implements Backdrop {
     if (!ctx) return;
     ctx.setTransform(DENSITY, 0, 0, DENSITY, 0, 0);
     const wallpaper = ctx.createLinearGradient(0, 0, DESK.w, DESK.h);
-    wallpaper.addColorStop(0, '#3c5a8a');
-    wallpaper.addColorStop(1, '#6a4c93');
+    wallpaper.addColorStop(0, '#9aa1ad');
+    wallpaper.addColorStop(1, '#a29daa');
     ctx.fillStyle = wallpaper;
     ctx.fillRect(0, 0, DESK.w, DESK.h);
     for (const win of this.wins) if (win.open) this.window(ctx, win);
@@ -317,9 +324,9 @@ export class Desk implements Backdrop {
   private window(ctx: CanvasRenderingContext2D, win: Win): void {
     const { x, y, w, h } = win.rect;
     ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
-    ctx.shadowBlur = 24;
-    ctx.shadowOffsetY = 8;
+    ctx.shadowColor = `rgba(0, 0, 0, ${win.lead ? 0.3 : 0.12})`;
+    ctx.shadowBlur = win.lead ? 24 : 10;
+    ctx.shadowOffsetY = win.lead ? 8 : 3;
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, 10);
@@ -333,14 +340,15 @@ export class Desk implements Backdrop {
     ctx.fillRect(x, y, w, TITLE);
     ctx.fillStyle = LINE;
     ctx.fillRect(x, y + TITLE, w, 1);
-    for (const [i, light] of ['#ff5f57', '#febc2e', '#28c840'].entries()) {
+    const lights = win.lead ? ['#ff5f57', '#febc2e', '#28c840'] : ['#d5d7dc', '#d5d7dc', '#d5d7dc'];
+    for (const [i, light] of lights.entries()) {
       ctx.fillStyle = light;
       ctx.beginPath();
       ctx.arc(x + 16 + i * 18, y + TITLE / 2, 5.5, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.fillStyle = INK;
-    ctx.font = '600 13px system-ui, sans-serif';
+    ctx.fillStyle = win.lead ? '#1d2433' : MUTED;
+    ctx.font = `600 ${win.lead ? 13 : 11}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(win.name, x + w / 2, y + TITLE / 2);

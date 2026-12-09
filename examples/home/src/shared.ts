@@ -1,4 +1,4 @@
-// What every demo on the page shares: whose turn the keyboard is, and a network between peers.
+// What the drawings on the page share: whose turn the keyboard is, and a network between them.
 import {
   type Controller,
   DEFAULT_BINDINGS,
@@ -94,16 +94,10 @@ type Message =
   | { kind: 'transform'; frame: TransformPreview }
   | { kind: 'cursor'; x: number; y: number; opts: { kind: string; down: boolean; color: string; pressure?: number } };
 
-/**
- * A pretend network between peers: committed ops are reliable and wait out a disconnect,
- * everything live is best effort and dropped while offline, as a real pair of transports
- * would be.
- */
+/** A pretend network between peers, with the delay of a real one. */
 export class Net {
-  private latency = 80;
-  private online = true;
+  private readonly latency = 80;
   private readonly peers = new Map<string, Controller>();
-  private readonly held: { from: string; batch: OpBatch }[] = [];
   private inFlight = 0;
   private readonly listeners = new Set<() => void>();
 
@@ -123,27 +117,9 @@ export class Net {
     };
   }
 
-  getLatency(): number {
-    return this.latency;
-  }
-
-  setLatency(ms: number): void {
-    this.latency = ms;
-  }
-
-  isOnline(): boolean {
-    return this.online;
-  }
-
-  /** Committed batches waiting for the connection to come back. */
+  /** Committed batches on their way. */
   pending(): number {
-    return this.held.length + this.inFlight;
-  }
-
-  setOnline(on: boolean): void {
-    this.online = on;
-    if (on) for (const { from, batch } of this.held.splice(0)) this.send(from, { kind: 'ops', batch });
-    this.notify();
+    return this.inFlight;
   }
 
   subscribe(listener: () => void): () => void {
@@ -151,24 +127,13 @@ export class Net {
     return () => this.listeners.delete(listener);
   }
 
-  private notify(): void {
-    for (const listener of this.listeners) listener();
-  }
-
   private send(from: string, message: Message): void {
-    if (!this.online) {
-      if (message.kind === 'ops') {
-        this.held.push({ from, batch: message.batch });
-        this.notify();
-      }
-      return;
-    }
     const reliable = message.kind === 'ops';
     if (reliable) this.inFlight += 1;
     setTimeout(() => {
       if (reliable) this.inFlight -= 1;
       for (const [author, peer] of this.peers) if (author !== from) deliver(peer, from, message);
-      if (reliable) this.notify();
+      if (reliable) for (const listener of this.listeners) listener();
     }, this.latency);
   }
 }
