@@ -8,15 +8,17 @@ import { ToolbarProvider, useToolbar, useToolbarState } from 'drawzee/react/tool
 import { exportPicture } from 'drawzee/web';
 import { Dot, Navigation2, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ColorKey } from '@/components/drawzee/drawzee-color-picker';
 import { DrawzeeLadder } from '@/components/drawzee/drawzee-ladder';
 import { DrawzeePictureSources } from '@/components/drawzee/drawzee-picture-sources';
 import { DrawzeeSelectionBar } from '@/components/drawzee/drawzee-selection-bar';
-import { DEFAULT_TOOLS, type StackItem, StackKey, StyleBar, ToolBar } from '@/components/drawzee/drawzee-toolbar';
+import { SizeKey } from '@/components/drawzee/drawzee-slider-button';
+import { DEFAULT_TOOLS, type StackItem, StackKey, ToolBar, type ToolLayout } from '@/components/drawzee/drawzee-toolbar';
 import { DESK, Desk } from './desk.ts';
 import { Link } from './link.ts';
 
-// The bars float over the stage; the selection's bar and the ladder keep clear of them.
-const INSET = { top: 56, bottom: 56 };
+// The bar floats over the top of the stage; the selection's bar and the ladder keep clear of it.
+const INSET = { top: 56 };
 
 type PointerKind = 'laser' | 'arrowhead' | 'aim';
 
@@ -24,6 +26,14 @@ const POINTERS: StackItem<PointerKind>[] = [
   { id: 'laser', icon: <Sparkles />, label: 'Laser' },
   { id: 'arrowhead', icon: <Navigation2 />, label: 'Arrowhead' },
   { id: 'aim', icon: <Dot />, label: 'Aim' },
+];
+
+/** Every tool, a presenter's pointers, the next mark's size and colour, and history: one bar. */
+const TOOLS: ToolLayout = [
+  ...DEFAULT_TOOLS,
+  [<PointerKey key="pointer" />],
+  [<SizeKey key="size" />, <ColorKey key="color" />],
+  ['undo', 'redo', 'clear'],
 ];
 
 function setUp() {
@@ -96,11 +106,7 @@ export function Screen() {
             <DrawingCanvas drawing={local} backdrop={desk.backdrop} pointer={pointer} onSurface={setSurface} />
             <DrawzeeLadder surface={surface} inset={INSET} />
             <DrawzeePictureSources surface={surface} />
-            <ToolBar
-              tools={[...DEFAULT_TOOLS, [<PointerKey key="pointer" />]]}
-              className="absolute inset-x-2.5 top-2.5 z-10 mx-auto w-fit flex-wrap justify-center"
-            />
-            <StyleBar className="absolute inset-x-2.5 bottom-2.5 z-10 mx-auto w-fit flex-wrap justify-center" />
+            <ToolBar tools={TOOLS} className="absolute inset-x-2.5 top-2.5 z-10 mx-auto w-fit flex-wrap justify-center" />
             <DrawzeeSelectionBar surface={surface} inset={INSET} />
           </div>
         </ToolbarProvider>
