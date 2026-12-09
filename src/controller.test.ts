@@ -5769,6 +5769,7 @@ describe('reading handwriting', () => {
     await settle();
     const word = c.scene.shapes().find((s) => !s.deleted)!;
     assert.equal(word.style.color, '#ff0000');
+    assert.equal(word.style.finish, 'outline', 'outlined, as typed text is');
     const box = bounds(word);
     assert.ok(word.style.fontSize! > 20, 'a word written this big is set this big');
     assert.ok(Math.abs(box.minX) < 1 && box.maxX - box.minX > 60, 'standing where it was');
