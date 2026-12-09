@@ -1,6 +1,6 @@
 import { describe, it } from 'bun:test';
 import assert from 'node:assert/strict';
-import { Controller, embedDocument } from '#src/index.ts';
+import { Controller, DEFAULT_STYLE, draftFromMark, embedDocument, isFault, type MarkDraft } from '#src/index.ts';
 import { type Arrival, land, type PlaceImage } from './arrive.ts';
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>';
@@ -65,5 +65,25 @@ describe('an SVG arriving on a drawing', () => {
     assert.equal(files.length, 1, 'a foreign SVG pasted as words is a picture too');
     await land(c, { images: [], text: 'an <svg> is a format' }, { x: 0, y: 0 }, place);
     assert.equal(c.scene.shapes().at(-1)?.type, 'text');
+  });
+
+  it('lands any other SVG as the marks a reader makes of it, held as one', async () => {
+    const c = drawing('a');
+    const { place, files } = placed();
+    const mark = draftFromMark({ kind: 'rect', box: [0, 0, 10, 10] }, { ...DEFAULT_STYLE });
+    assert.ok(!isFault(mark));
+    const read = async (): Promise<MarkDraft[]> => [mark, { ...mark, transform: [1, 0, 0, 1, 20, 0] }];
+    assert.equal(await land(c, { images: [svgFile(SVG)], text: '' }, { x: 0, y: 0 }, place, read), true);
+    assert.equal(files.length, 0);
+    assert.equal(c.getSelectedIds().length, 2);
+    c.undo();
+    assert.equal(c.scene.shapes().length, 0, 'one undo takes it all back');
+  });
+
+  it('lands an SVG as a picture where the reader makes nothing of it', async () => {
+    const c = drawing('a');
+    const { place, files } = placed();
+    await land(c, { images: [svgFile(SVG)], text: '' }, { x: 0, y: 0 }, place, async () => null);
+    assert.equal(files.length, 1);
   });
 });

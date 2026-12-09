@@ -8,7 +8,8 @@
  * its own still takes the press handling ({@link PointerInput}) and the text box
  * ({@link TextBox}).
  */
-export { type Arrival, arrivalOf, type ArrivalOptions, DROP_ATTR, land, type PlaceImage } from './arrive.ts';
+export { type Arrival, arrivalOf, type ArrivalOptions, DROP_ATTR, land, type PlaceImage, type ReadSvg } from './arrive.ts';
+export { svgMarks } from './svg-marks.ts';
 export { DRAWZEE_ATTR } from './attr.ts';
 export { type Camera, type CameraOptions, fitted, type View, viewportOf } from './camera.ts';
 export { browserCursor, type CursorGlyph, cursorKit, LUCIDE_CURSOR_GLYPHS, toolCursor } from './cursor.ts';

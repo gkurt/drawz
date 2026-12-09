@@ -35,6 +35,7 @@ import {
   copyStyle,
   duplicateSelection,
   insertDocument,
+  insertMarks,
   paste,
   pasteInPlace,
   pasteStyle,
@@ -109,7 +110,7 @@ import {
 } from './controller/threads.ts';
 import { nudgeSelection } from './controller/transform.ts';
 import type { AttachRung, AttachState, ControllerHooks, Instrument, PicturePlace, SelectionStyle } from './controller/types.ts';
-import type { MarkFault, MarkInput } from './mark.ts';
+import type { MarkDraft, MarkFault, MarkInput } from './mark.ts';
 import type { Stamp } from './model/clock.ts';
 import { type ActorEntry, type AssetEntry, type SceneDocument, toDocument } from './model/document.ts';
 import type { FramePose, FrameRect, FrameSize, FrameTarget, NormalizedPivot, TransformInheritance } from './model/frames.ts';
@@ -321,6 +322,12 @@ export class Controller {
    *  one. Returns the new ids, empty when it has no marks. */
   insertDocument(doc: SceneDocument, at: Point): string[] {
     return insertDocument(this.ctl, doc, at);
+  }
+
+  /** Put marks drafted with {@link draftFromMark} down, in the order given, centred on `at`,
+   *  as one undo, and select what landed: a picture read into marks. Returns the new ids. */
+  insertMarks(drafts: MarkDraft[], at: Point): string[] {
+    return insertMarks(this.ctl, drafts, at);
   }
 
   /** Put the clipboard down, offset from where it was copied, and select what landed.

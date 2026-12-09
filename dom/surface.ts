@@ -27,6 +27,7 @@ import { backdropEdges, type EdgeSnapOptions } from './edges.ts';
 import { placePicture } from './pick.ts';
 import { PointerInput } from './pointer.ts';
 import { fileSource, offeredSources, type PictureSource } from './sources.ts';
+import { svgMarks } from './svg-marks.ts';
 import { TextBox, type TextBoxOptions } from './text-box.ts';
 
 /** A page's own say over a pointer event before the drawing hears it: `true` takes it (a
@@ -476,7 +477,7 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
   // Where a paste lands: the middle of what the container shows.
   const middle = () => toLogical(viewport(), size.width / 2, size.height / 2);
   const arrive = (found: Parameters<typeof land>[1], at: Point) => {
-    void land(controller, found, at, placeImage).catch(() => {});
+    void land(controller, found, at, placeImage, arrivals?.svg === 'picture' ? undefined : svgMarks).catch(() => {});
   };
   const readClipboard = arrivals?.readClipboard;
   const pasteOutside = readClipboard

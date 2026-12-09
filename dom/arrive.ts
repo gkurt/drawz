@@ -1,4 +1,4 @@
-import { type Controller, parseDocument, type Point, type SceneDocument } from '#src/index.ts';
+import { type Controller, type MarkDraft, parseDocument, type Point, type SceneDocument } from '#src/index.ts';
 
 const SVG_TYPE = 'image/svg+xml';
 
@@ -22,7 +22,13 @@ export interface ArrivalOptions {
   readClipboard?: () => Promise<Arrival | null>;
   /** Whether what is dropped on the drawing lands on it; true by default. */
   drop?: boolean;
+  /** What an SVG that keeps no drawing lands as: `marks` (the default), each part the mark
+   *  that draws it and a picture where none does, or one `picture`. */
+  svg?: 'marks' | 'picture';
 }
+
+/** Reads an SVG into marks, `null` where it is better a picture: {@link svgMarks}. */
+export type ReadSvg = (svg: string) => Promise<MarkDraft[] | null>;
 
 /** The attribute the container wears while something droppable is held over the drawing,
  *  for the page's stylesheet to show where it would land. */
@@ -50,17 +56,17 @@ export function editable(target: EventTarget | null): boolean {
  * Put what arrived down at `at`, selected with the selection tool in hand: a paste's first
  * question is "not there, here". Pictures win over words when both came, one over the other.
  * An SVG, as a file or as the words of one, is a drawing where it keeps one, whose marks are
- * added to this one, and a picture otherwise. False when nothing landed.
+ * added to this one; else marks `readSvg` reads from it, and a picture without one or where
+ * it reads none. False when nothing landed.
  */
-export async function land(controller: Controller, arrival: Arrival, at: Point, place: PlaceImage): Promise<boolean> {
+export async function land(controller: Controller, arrival: Arrival, at: Point, place: PlaceImage, readSvg?: ReadSvg): Promise<boolean> {
   const files = arrival.images.length > 0 ? arrival.images : svgWords(arrival.text);
   if (files.length > 0) {
     // What landed last is what is held: a picture's id, or a drawing's marks, which
     // `insertDocument` holds itself.
     let held: string | true | null = null;
     for (const file of files) {
-      const kept = file.type === SVG_TYPE ? keptDrawing(await file.text()) : null;
-      if (kept && controller.insertDocument(kept, at).length > 0) held = true;
+      if (file.type === SVG_TYPE && (await landSvg(controller, await file.text(), at, readSvg))) held = true;
       else held = (await place(file, at, null)) ?? held;
     }
     if (held === null) return false;
@@ -82,6 +88,15 @@ function svgWords(text: string): Blob[] {
   const t = text.trim();
   if (!/^(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE[^>]*>\s*)?<svg[\s>]/i.test(t)) return [];
   return [new Blob([t], { type: SVG_TYPE })];
+}
+
+/** An SVG put down as the drawing it keeps, or as marks read from it; false where it is
+ *  neither, and so a picture. */
+async function landSvg(controller: Controller, svg: string, at: Point, readSvg: ReadSvg | undefined): Promise<boolean> {
+  const kept = keptDrawing(svg);
+  if (kept) return controller.insertDocument(kept, at).length > 0;
+  const marks = await readSvg?.(svg).catch(() => null);
+  return !!marks && controller.insertMarks(marks, at).length > 0;
 }
 
 /** The drawing an SVG keeps, or `null` for one that keeps none. */

@@ -94,8 +94,8 @@ What only the app knows, each with a web default:
   words alike only when they resolve the same faces, so an app ships the faces it names.
 - `arrivals`: pictures and words pasted or dropped from outside land on the drawing, a paste
   in the middle and a drop under the pointer; a paste the drawing has its own copy for stays
-  its own. An SVG, as a file or pasted as its words, adds the drawing it keeps as marks and
-  is a picture otherwise. `readClipboard` reads the app's clipboard where the page gets no `paste` event (a
+  its own. An SVG, as a file or pasted as its words, adds the drawing it keeps as marks, and
+  any other is read into marks (`svg: 'picture'` keeps it one picture). `readClipboard` reads the app's clipboard where the page gets no `paste` event (a
   webview), and the container wears `data-drawzee-drop` while something is held over it.
 - `placeImage(file, at, box)`: where a pasted, dropped or picked picture goes; absent, it is
   embedded in the op (`embedPicture` in `drawzee/dom`: at most `EMBEDDED_PX` on its longest
@@ -288,9 +288,19 @@ picture in another app is not read back: the kept document is the drawing. `embe
 keeps a document in any SVG.
 
 Dropped or pasted on a surface, an SVG that keeps a drawing adds its marks to this one,
-centred where it lands and held, as `controller.insertDocument(doc, at)` does; any other SVG
-is a picture, drawn as a page draws an `<img>`: its scripts never run and nothing it links to
-is fetched.
+centred where it lands and held, as `controller.insertDocument(doc, at)` does.
+
+Any other SVG is read into marks by `svgMarks(svg)` (`drawzee/dom`) and put down as one undo
+with `controller.insertMarks(drafts, at)`. The page's own SVG engine lays the file out off
+screen, so its CSS, transforms and units resolve as a browser draws them, and each part
+becomes the mark that draws it: `rect` and `circle`/`ellipse` boxes, filled and outlined, a
+`line` an arrow with its markers, a path or polyline of a few straight pieces that many lines
+(dashes kept), a curved one even ink, `text` text in the nearest face, an embedded picture a
+picture. What no mark draws (a filled path, a gradient, a filter, a mask, a clip, a `use`) is
+a picture of just that part, so the whole still looks as the file does; a file with nothing a
+mark draws, an icon of filled paths, is one picture. Groups are not kept: what lands is held
+together. Before it is laid out, a file loses its scripts, embedded pages, handlers, animation
+and every address pointing out of it, so it runs nothing and fetches nothing.
 
 A mosaic is a redaction in the picture: a mark it covers part of is laid in as a picture with
 that part cut out, as is the backdrop, so nothing it hides is in the file's paths, text or

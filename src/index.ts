@@ -253,4 +253,4 @@ export { isCarvePreview } from './controller/carve.ts';
 export type { CursorIntent } from './controller/cursor.ts';
 export { type ParamControl, type ParamDecl, type ParamState, type ParamValue, paramsOf } from './model/params.ts';
 export { exportAnnotations, mosaicRegionOf, type CaptureAnnotation, type CaptureMosaic } from './export.ts';
-export { isFault, marksOf, nextCounterN, type Mark, type MarkFault, type MarkInput } from './mark.ts';
+export { draftFromMark, isFault, type Mark, type MarkDraft, type MarkFault, type MarkInput, marksOf, nextCounterN } from './mark.ts';

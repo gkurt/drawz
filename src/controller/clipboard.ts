@@ -1,3 +1,4 @@
+import type { MarkDraft } from '#src/mark.ts';
 // Taking a copy of the selection, and putting copies down again.
 import type { SceneDocument } from '#src/model/document.ts';
 import { GROUP_INHERITANCE } from '#src/model/frames.ts';
@@ -93,7 +94,35 @@ export function insertDocument(ctl: ControllerState, doc: SceneDocument, at: Poi
   const scene = new Scene();
   let c = 0;
   scene.applyBatch(documentPuts(doc, () => ({ c: ++c, a: '' })).batch);
-  const shapes = scene.resolvedShapes().filter((s) => s.type !== 'note');
+  return land(
+    ctl,
+    scene.resolvedShapes().filter((s) => s.type !== 'note'),
+    at,
+  );
+}
+
+/** Put drafted marks down, in the order given, centred on `at` and held as a paste is, as one
+ *  undo: what a picture read into marks lands as. */
+export function insertMarks(ctl: ControllerState, drafts: MarkDraft[], at: Point): string[] {
+  return land(
+    ctl,
+    drafts.map((d, i) => ({
+      id: `draft:${i}`,
+      type: d.type,
+      transform: d.transform,
+      geometry: d.geometry,
+      style: d.style,
+      z: '',
+      parentId: null,
+      transformInheritance: GROUP_INHERITANCE,
+      deleted: false,
+    })),
+    at,
+  );
+}
+
+/** Page-space `shapes` put down as new ones, centred on `at`. */
+function land(ctl: ControllerState, shapes: Shape[], at: Point): string[] {
   if (shapes.length === 0) return [];
   const box = union(shapes.map(bounds));
   const copies = shapes.map((page) => ({ stored: { ...page, parentId: null }, page }));
