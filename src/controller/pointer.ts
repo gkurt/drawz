@@ -196,7 +196,7 @@ function downFrom(
   // A press on a pin may be a click on it, which opens its thread once it is let go of
   // where it landed ({@link ControllerState.pinPress}).
   const pin = opts?.additive ? null : pinAt(ctl, pt);
-  ctl.pinPress = pin ? { id: pin.id, at: pt } : null;
+  ctl.pinPress = pin ? { id: pin.id, at: pt, open: ctl.openNote === pin.id } : null;
   if (ctl.tool === 'select' || opts?.selecting) {
     selectDown(ctl, pt, opts?.additive ?? false, opts?.taps ?? 1);
     // Whatever the press took or put away, it was not a placement: the bar may open.
@@ -465,9 +465,10 @@ export function pointerUp(ctl: ControllerState, pt: Point, opts?: DragMods): voi
   const clicked = ctl.pinPress;
   ctl.pinPress = null;
   pointerUpFrom(ctl, pt, opts);
-  // A click on a pin opens its thread, once the press has held it and nothing else.
+  // A click on a pin opens its thread, once the press has held it and nothing else, and a
+  // click on the pin of the open one closes it, keeping the note held.
   if (clicked && ctl.selectedIds.length === 1 && ctl.selectedIds[0] === clicked.id) {
-    ctl.openNote = clicked.id;
+    ctl.openNote = clicked.open ? null : clicked.id;
     ctl.hooks.onChange();
   }
 }

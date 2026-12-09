@@ -567,8 +567,9 @@ export interface ControllerState {
    *  out an area. */
   commentDrag: { start: Point; cur: Point; putAway?: boolean } | null;
   /** The note whose pin the press in hand landed on, until the pointer travels: let go of
-   *  there, the press was a click on the pin, which opens its thread ({@link openNote}). */
-  pinPress: { id: string; at: Point } | null;
+   *  there, the press was a click on the pin, which opens its thread ({@link openNote}), or
+   *  closes it where it was `open` when pressed. */
+  pinPress: { id: string; at: Point; open: boolean } | null;
   /** The note whose thread is open: the one a click on its pin opened, for as long as it is
    *  the one thing held. Holding a note any other way opens nothing. */
   openNote: string | null;

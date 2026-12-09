@@ -282,7 +282,7 @@ describe('notes on the drawing', () => {
     assert.equal(c.openThread(), thread);
   });
 
-  it('open their thread on a click on the pin, and on nothing else', () => {
+  it('open their thread on a click on the pin, close it on the next, and open on nothing else', () => {
     const c = solo();
     const { thread } = c.addThread({
       at: { x: 250, y: 150 },
@@ -298,6 +298,14 @@ describe('notes on the drawing', () => {
     assert.equal(c.getSelectedIds().length, 1);
     assert.equal(c.openThread(), null);
     // A click on the pin opens it.
+    c.pointerDown({ x: 260, y: 140 });
+    c.pointerUp({ x: 260, y: 140 });
+    assert.equal(c.openThread(), thread);
+    // Another closes it and keeps the note held, and a third opens it again.
+    c.pointerDown({ x: 260, y: 140 });
+    c.pointerUp({ x: 260, y: 140 });
+    assert.equal(c.openThread(), null);
+    assert.deepEqual(c.getSelectedIds(), [c.thread(thread)!.note]);
     c.pointerDown({ x: 260, y: 140 });
     c.pointerUp({ x: 260, y: 140 });
     assert.equal(c.openThread(), thread);
