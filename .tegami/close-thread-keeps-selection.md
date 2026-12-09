@@ -1,6 +1,6 @@
 ---
 packages:
-  drawzee: minor
+  drawz: minor
 ---
 
 ### Closing a thread's card keeps its pin selected

@@ -1,10 +1,10 @@
-//! The live painter: drawzee's own kinds painted, an app's own left to it, and the gesture
+//! The live painter: drawz's own kinds painted, an app's own left to it, and the gesture
 //! marks only where asked for.
 
-use drawzee::pointer::history::{Event, History};
-use drawzee::render::renderer::{PointerFrame, PointerPicture};
-use drawzee_canvas::canvas2d::Canvas2d;
-use drawzee_pointer::live::paint_live;
+use drawz::pointer::history::{Event, History};
+use drawz::render::renderer::{PointerFrame, PointerPicture};
+use drawz_canvas::canvas2d::Canvas2d;
+use drawz_pointer::live::paint_live;
 
 const W: i32 = 200;
 const H: i32 = 200;
@@ -89,7 +89,7 @@ fn draws_its_own_kinds_and_leaves_the_rest() {
     let h = moved();
     for kind in ["aim", "laser", "arrowhead"] {
         let (claimed, near, _) = paint(kind, &h, 1.0, false);
-        assert!(claimed, "{kind} is drawzee's");
+        assert!(claimed, "{kind} is drawz's");
         assert!(near > 20, "{kind} drew a body at the hotspot: {near}");
     }
     let (claimed, near, far) = paint("os", &h, 1.0, false);

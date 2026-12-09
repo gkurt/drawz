@@ -18,7 +18,7 @@ export interface PointerStyle {
   /**
    * For an app's own kind, which the app paints: the gestures its body says itself
    * (`press.primary`, `press.secondary`, `press.middle`, `scroll`, `modifier`), so its marks
-   * leave those to it. drawzee's kinds know their own.
+   * leave those to it. drawz's kinds know their own.
    */
   articulated?: readonly string[];
   /**

@@ -1,6 +1,6 @@
 /**
  * The pictures an `image` shape paints, decoded once per page and held within a budget. The
- * ink renderer asks for them by hook during a paint (`drawzee/web`); the eraser bakes
+ * ink renderer asks for them by hook during a paint (`drawz/web`); the eraser bakes
  * from {@link ImageCache.full}.
  */
 import type { ImageBlob, ImageGeometry } from '#src/model/shapes.ts';

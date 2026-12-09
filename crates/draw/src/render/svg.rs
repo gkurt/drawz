@@ -10,9 +10,9 @@
 //! overlaps is laid in as a picture rather than paths, and every picture laid in, the one
 //! the drawing was made over included, has every later mosaic's region cut out of it.
 
-use drawzee_canvas::canvas2d::{Canvas2d, Image};
-use drawzee_canvas::paint::Paint;
-use drawzee_canvas::svg::Svg;
+use drawz_canvas::canvas2d::{Canvas2d, Image};
+use drawz_canvas::paint::Paint;
+use drawz_canvas::svg::Svg;
 
 use crate::model::shapes::{text_face_of, Bounds, Shape, ShapeType, TextFont};
 use crate::render::fonts::text_font_face_css;

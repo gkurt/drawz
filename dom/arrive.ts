@@ -32,7 +32,7 @@ export type ReadSvg = (svg: string) => Promise<MarkItem[] | null>;
 
 /** The attribute the container wears while something droppable is held over the drawing,
  *  for the page's stylesheet to show where it would land. */
-export const DROP_ATTR = 'data-drawzee-drop';
+export const DROP_ATTR = 'data-drawz-drop';
 
 /** The pictures and words a paste or a drop carries. */
 export function arrivalOf(data: DataTransfer): Arrival {

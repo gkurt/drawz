@@ -1,6 +1,6 @@
 ---
 packages:
-  drawzee: minor
+  drawz: minor
 ---
 
 ### Text sits plain unless it wears the new Outline effect, which the Text tool starts with

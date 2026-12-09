@@ -1,6 +1,6 @@
-// The homepage: each part of drawzee running, one section each.
-import { DEFAULT_BINDINGS, detectPlatform, type DrawingAction } from 'drawzee';
-import { inkLoaded, loadInk } from 'drawzee/web';
+// The homepage: each part of drawz running, one section each.
+import { DEFAULT_BINDINGS, detectPlatform, type DrawingAction } from 'drawz';
+import { inkLoaded, loadInk } from 'drawz/web';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Screen } from './Screen.tsx';
 
@@ -15,7 +15,7 @@ export function App() {
     <>
       <header className="top">
         <a className="brand" href="#top">
-          drawzee
+          drawz
         </a>
         <nav>
           {SECTIONS.map(([id, name]) => (
@@ -124,14 +124,14 @@ function chordOf(action: DrawingAction): string {
     .replace('Escape', 'Esc');
 }
 
-const DOM = `import { createDrawing } from 'drawzee/dom';
-import 'drawzee/fonts.css';
+const DOM = `import { createDrawing } from 'drawz/dom';
+import 'drawz/fonts.css';
 
 const drawing = createDrawing({ author, emitOps: send });
 drawing.mount(el, { backdrop });
 drawing.controller.setTool('pen');`;
 
-const REACT = `import { DrawingCanvas, useDrawing, useDrawingState } from 'drawzee/react';
+const REACT = `import { DrawingCanvas, useDrawing, useDrawingState } from 'drawz/react';
 
 const drawing = useDrawing({ author, emitOps: send });
 const tool = useDrawingState(drawing, (c) => c.getTool());
@@ -146,8 +146,8 @@ serializeDocument(toDocument()) ↔ loadDocument(parseDocument(text))`;
 function Usage() {
   return (
     <div className="usage">
-      <Snippet title="drawzee/dom" code={DOM} />
-      <Snippet title="drawzee/react" code={REACT} />
+      <Snippet title="drawz/dom" code={DOM} />
+      <Snippet title="drawz/react" code={REACT} />
       <Snippet title="sync" code={SYNC} />
     </div>
   );

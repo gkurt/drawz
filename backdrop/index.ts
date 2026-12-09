@@ -1,5 +1,5 @@
 /**
- * `drawzee/backdrop`: ready backdrops, the pixels a mosaic hides and a lens enlarges, each
+ * `drawz/backdrop`: ready backdrops, the pixels a mosaic hides and a lens enlarges, each
  * telling the drawing when its picture changed. A page hands one to a surface's `backdrop`
  * option, or writes its own `Backdrop`.
  */

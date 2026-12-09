@@ -1,12 +1,12 @@
 'use client';
 
-import { brushDefaults, sizeChange } from 'drawzee';
-import { HoldPopover, useChromeWords, useLayerProps, useToolSource } from 'drawzee/react/toolbar';
-import type { PopoverSide } from 'drawzee/toolbar';
+import { brushDefaults, sizeChange } from 'drawz';
+import { HoldPopover, useChromeWords, useLayerProps, useToolSource } from 'drawz/react/toolbar';
+import type { PopoverSide } from 'drawz/toolbar';
 import { type ReactElement, type ReactNode, useCallback } from 'react';
-import { chequerUnder } from '@/components/drawzee/drawzee-color-picker';
-import { SIZE_ICONS } from '@/components/drawzee/drawzee-icons';
-import { buttonClass, Hint, useToolBarKeys } from '@/components/drawzee/drawzee-toolbar';
+import { chequerUnder } from '@/components/drawz/drawz-color-picker';
+import { SIZE_ICONS } from '@/components/drawz/drawz-icons';
+import { buttonClass, Hint, useToolBarKeys } from '@/components/drawz/drawz-toolbar';
 import { cn } from '@/lib/utils';
 
 /** Which way a slider runs: across a bar along the top or bottom, up a bar along a side. */

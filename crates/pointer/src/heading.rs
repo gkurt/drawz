@@ -2,7 +2,7 @@
 //! and the easing a pointer that turns with its travel shares, so two such pointers never turn
 //! at visibly different rates.
 
-use drawzee::pointer::history::History;
+use drawz::pointer::history::History;
 
 pub const HEADING_SECS: f64 = 0.16;
 pub const HEADING_EASE_SECS: f64 = 0.4;

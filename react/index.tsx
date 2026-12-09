@@ -1,5 +1,5 @@
 /**
- * `drawzee/react`: a drawing in a React tree, with no chrome. {@link useDrawing} keeps one
+ * `drawz/react`: a drawing in a React tree, with no chrome. {@link useDrawing} keeps one
  * drawing for the component's life; {@link DrawingCanvas} shows it, filling its parent's box.
  * The toolbar is the page's own, driving `drawing.controller`.
  */

@@ -533,7 +533,7 @@ fn a_pointer_with_a_picture_is_the_picture_at_its_hotspot_and_size_with_no_dot()
         picture: Some(&arrow),
         over: Some((100.0, 50.0, 200.0, 100.0)),
     };
-    let red = drawzee_canvas::canvas2d::image_from_rgba(2, 2, &[255, 0, 0, 255].repeat(4), false)
+    let red = drawz_canvas::canvas2d::image_from_rgba(2, 2, &[255, 0, 0, 255].repeat(4), false)
         .expect("a picture");
     let mut asked = Vec::new();
     let mut ctx = Canvas2d::new(600, 390);

@@ -1,6 +1,6 @@
 /**
- * `drawzee/toolbar`: a toolbar's state and commands over a drawing, for any UI to draw. No
- * DOM and no framework: `drawzee/react/toolbar` draws it with Base UI, and a page with its
+ * `drawz/toolbar`: a toolbar's state and commands over a drawing, for any UI to draw. No
+ * DOM and no framework: `drawz/react/toolbar` draws it with Base UI, and a page with its
  * own components reads {@link ToolbarModel.state} and calls its commands.
  */
 export { applyCommand, shownParams, type ToolbarCommand } from './commands.ts';

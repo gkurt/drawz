@@ -7,7 +7,7 @@ use serde::Deserialize;
 
 use crate::model::matrix::{apply, invert};
 use crate::render::viewport::{viewport_scale, Viewport};
-use drawzee_canvas::canvas2d::Canvas2d;
+use drawz_canvas::canvas2d::Canvas2d;
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Ground {

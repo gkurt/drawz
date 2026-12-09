@@ -2,7 +2,7 @@
  * Where the Image tool's picture comes from: a file, the camera, a screen, or whatever the
  * app has of its own (a desktop app's own area picker). A surface offers the ones that can
  * give a picture there and then; with one, the Image tool goes straight to it, and with
- * several the page's chooser asks which (`Controller.pictureAsk`, `DrawzeePictureSources`).
+ * several the page's chooser asks which (`Controller.pictureAsk`, `DrawzPictureSources`).
  */
 import { grabScreenPicture, offersScreenPicture, type ScreenPictureOptions } from './screen.ts';
 

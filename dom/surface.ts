@@ -20,7 +20,7 @@ import {
 } from '#src/index.ts';
 import { drawLive, forgetScene, keepScene, type PageClip } from '#web/index.ts';
 import { arrivalOf, type ArrivalOptions, DROP_ATTR, droppable, editable, land, type PlaceImage } from './arrive.ts';
-import { DRAWZEE_ATTR } from './attr.ts';
+import { DRAWZ_ATTR } from './attr.ts';
 import { type Camera, type CameraHost, type CameraOptions, createCamera, opening, viewportOf, wheelZoom } from './camera.ts';
 import { toolCursor } from './cursor.ts';
 import { backdropEdges, type EdgeSnapOptions } from './edges.ts';
@@ -58,7 +58,7 @@ export interface SurfaceOptions {
   /** Turns an image shape's `src` into something to paint; absent, the document fetches and
    *  decodes it. An app whose pictures live behind its own store or protocol answers here. */
   decode?: PictureDecoder;
-  /** What a mosaic or a lens shows: the page's backdrop (`drawzee/backdrop` has ready ones),
+  /** What a mosaic or a lens shows: the page's backdrop (`drawz/backdrop` has ready ones),
    *  `MOSAIC_PUNCH`, or a neutral block (absent). A backdrop that subscribes repaints the
    *  drawing when its picture changes; {@link Surface.setBackdrop} swaps it. */
   backdrop?: MosaicSource;
@@ -169,7 +169,7 @@ export function paintClipped(ctx: CanvasRenderingContext2D, clip: readonly PageC
 /** The two canvases fill the container; the live one sits on top and hears the pointer. */
 function makeCanvas(container: HTMLElement, live: boolean): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
-  canvas.setAttribute(DRAWZEE_ATTR, '');
+  canvas.setAttribute(DRAWZ_ATTR, '');
   canvas.style.cssText = `position:absolute;inset:0;width:100%;height:100%;${live ? 'touch-action:none;' : 'pointer-events:none;'}`;
   container.append(canvas);
   return canvas;

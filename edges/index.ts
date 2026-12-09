@@ -1,5 +1,5 @@
 /**
- * `drawzee/edges`: where the lines in a picture are, and what can be built on them.
+ * `drawz/edges`: where the lines in a picture are, and what can be built on them.
  *
  * Detection ({@link analyze}) is pure: a luma plane in, axis-aligned edges out, each with how
  * sure it is and where along its length it is drawn. {@link sampleLuma} is the browser step

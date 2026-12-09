@@ -1,6 +1,6 @@
 // Builds the wasm half into `wasm/pkg/`: cargo for `wasm32-unknown-unknown`, then wasm-bindgen
 // for a page's ES module, then (for a release) wasm-opt when it is installed, then the module
-// as base64 (`drawzee_web_inline.js`), which `drawzee/web` loads when the app hands it no wasm.
+// as base64 (`drawz_web_inline.js`), which `drawz/web` loads when the app hands it no wasm.
 // Quick when nothing changed: cargo is incremental, and the binding is redone only when cargo
 // wrote a module other than the one bound last. `scripts/build-package.ts` bundles the result.
 //
@@ -25,7 +25,7 @@ export const OWN_DIST = join(root, 'wasm', 'pkg');
 const PINNED = '0.2.121';
 /** The name every module is bound under, whichever crate it was built from, which is what
  *  `web/index.ts` imports. */
-const OUT_NAME = 'drawzee_web';
+const OUT_NAME = 'drawz_web';
 
 /** Windows refuses a command line past 32K characters, and `web-sys` with this crate's
  *  features is one. Cargo passes rustc an argument file when the line is too long; a
@@ -51,7 +51,7 @@ function bindgen() {
   });
   if (!found) {
     throw new Error(
-      `drawzee: wasm-bindgen ${PINNED} not found. Install it with\n` +
+      `drawz: wasm-bindgen ${PINNED} not found. Install it with\n` +
         `  cargo install wasm-bindgen-cli --version ${PINNED}\n` +
         'or name one with WASM_BINDGEN.',
     );
@@ -69,12 +69,12 @@ function targetOf(crate) {
 /** The file cargo names a crate's module after: its package name, as an identifier. */
 function artifactOf(crate) {
   const name = /^name\s*=\s*"([^"]+)"/m.exec(readFileSync(join(crate, 'Cargo.toml'), 'utf8'))?.[1];
-  if (!name) throw new Error(`drawzee: no package name in ${crate}/Cargo.toml`);
+  if (!name) throw new Error(`drawz: no package name in ${crate}/Cargo.toml`);
   return `${name.replaceAll('-', '_')}.wasm`;
 }
 
 /**
- * Build `crate` (this package's own, or an app's over `drawzee-web`) into `dist`. `dev` trades
+ * Build `crate` (this package's own, or an app's over `drawz-web`) into `dist`. `dev` trades
  * size and speed for a quick rebuild. Whether `dist` changed.
  */
 export async function build({ dev = false, crate = OWN_CRATE, dist = OWN_DIST } = {}) {
@@ -108,7 +108,7 @@ export async function build({ dev = false, crate = OWN_CRATE, dist = OWN_DIST } 
         bound,
       ],
       crate,
-    ).catch(() => console.warn('drawzee: no wasm-opt, so the module ships unoptimised (brew install binaryen)'));
+    ).catch(() => console.warn('drawz: no wasm-opt, so the module ships unoptimised (brew install binaryen)'));
   }
   unbindDefault(join(dist, `${OUT_NAME}.js`));
   const wasm = readFileSync(join(dist, `${OUT_NAME}_bg.wasm`));
@@ -123,8 +123,8 @@ export async function build({ dev = false, crate = OWN_CRATE, dist = OWN_DIST } 
 function unbindDefault(glue) {
   const fallback = `new URL('${OUT_NAME}_bg.wasm', import.meta.url)`;
   const source = readFileSync(glue, 'utf8');
-  if (!source.includes(fallback)) throw new Error(`drawzee: ${glue} no longer falls back to ${fallback}; check the wasm-bindgen output`);
-  writeFileSync(glue, source.replace(fallback, `(() => { throw new Error('drawzee: the module was handed no wasm'); })()`));
+  if (!source.includes(fallback)) throw new Error(`drawz: ${glue} no longer falls back to ${fallback}; check the wasm-bindgen output`);
+  writeFileSync(glue, source.replace(fallback, `(() => { throw new Error('drawz: the module was handed no wasm'); })()`));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

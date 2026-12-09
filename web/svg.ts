@@ -1,7 +1,7 @@
 /**
  * The drawing as an SVG to keep: the same marks a picture shows ({@link renderPicture}), as
  * paths and text that stay sharp at any size and open in any editor of vector art, with the
- * drawing itself kept inside, so drawzee opens the file again whole (`parseDocument`).
+ * drawing itself kept inside, so drawz opens the file again whole (`parseDocument`).
  * What only pixels show (a mosaic, a lens, a finish's cast) is laid in as pictures.
  */
 import { type ActorEntry, type AssetEntry, type Controller, embedDocument, loadTextFont, scaleTranslate } from '#src/index.ts';

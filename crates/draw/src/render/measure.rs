@@ -4,8 +4,8 @@
 //! Measurement needs a canvas here, where the TypeScript side keeps a context of its own, so
 //! the functions that measure take the one being drawn on.
 
-use drawzee_canvas::canvas2d::dom_baseline;
-use drawzee_canvas::paint::Paint;
+use drawz_canvas::canvas2d::dom_baseline;
+use drawz_canvas::paint::Paint;
 
 use crate::model::matrix::scale_of;
 use crate::model::shapes::{

@@ -2,7 +2,7 @@
 //! `src/render/golden/scenes.json` (authored by `golden.gen.ts`), painted here by
 //! [`draw_scene`] and compared with what this renderer painted of them when the pictures were
 //! last recorded ([`write_the_goldens`], which `golden.gen.ts` runs). This renderer is the
-//! reference now: every surface paints with it, a page's through `drawzee`.
+//! reference now: every surface paints with it, a page's through `drawz`.
 //!
 //! A failure means the renderer moved. Read the pictures this writes (the path is in the
 //! failure): if the change was meant, record the pictures again and say so in the commit;
@@ -11,7 +11,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use drawzee_canvas::canvas2d::Canvas2d;
+use drawz_canvas::canvas2d::Canvas2d;
 use serde::Deserialize;
 use skia_safe::{Data, EncodedImageFormat, Image};
 
@@ -273,7 +273,7 @@ fn every_scene_paints_its_recorded_picture() {
         .into_iter()
         .map(|f| (f.to_string(), decode(f)))
         .collect();
-    let out = std::env::temp_dir().join("drawzee-golden");
+    let out = std::env::temp_dir().join("drawz-golden");
     std::fs::create_dir_all(&out).unwrap();
     let mut failures = Vec::new();
     for scene in &fixture.scenes {

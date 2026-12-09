@@ -21,7 +21,7 @@ import {
   settleStop,
   splitEnd,
   turns,
-} from 'drawzee';
+} from 'drawz';
 import {
   HoldPopover,
   PICK_INERT_ATTR,
@@ -34,12 +34,12 @@ import {
   useKeptGradients,
   useLayerProps,
   useWheel,
-} from 'drawzee/react/toolbar';
-import { type ChromeWords, contrastOn, type PopoverSide } from 'drawzee/toolbar';
+} from 'drawz/react/toolbar';
+import { type ChromeWords, contrastOn, type PopoverSide } from 'drawz/toolbar';
 import { ArrowLeftRight, Minus, Plus, X } from 'lucide-react';
 import { Fragment, type PointerEvent, type ReactElement, type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { chequerUnder, ColorPicker, type ControlSize } from '@/components/drawzee/drawzee-color-picker';
-import { Hint } from '@/components/drawzee/drawzee-toolbar';
+import { chequerUnder, ColorPicker, type ControlSize } from '@/components/drawz/drawz-color-picker';
+import { Hint } from '@/components/drawz/drawz-toolbar';
 import { cn } from '@/lib/utils';
 
 /** A gradient swatch: wide, because a ramp needs room to be a ramp. */

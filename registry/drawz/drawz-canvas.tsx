@@ -1,12 +1,12 @@
 'use client';
 
 import { Popover } from '@base-ui/react/popover';
-import { GROUND_PATTERNS, GROUND_SPACINGS, type GroundPattern, hexDigits } from 'drawzee';
-import { useChromeWords, useCloseOnSurfacePress, useGround, useLayerProps, usePalette } from 'drawzee/react/toolbar';
+import { GROUND_PATTERNS, GROUND_SPACINGS, type GroundPattern, hexDigits } from 'drawz';
+import { useChromeWords, useCloseOnSurfacePress, useGround, useLayerProps, usePalette } from 'drawz/react/toolbar';
 import { type ReactNode, useState } from 'react';
-import { ColorWheelButton } from '@/components/drawzee/drawzee-color-picker';
-import { SegmentedControl } from '@/components/drawzee/drawzee-controls';
-import { buttonClass, Hint, popupClass, type Side } from '@/components/drawzee/drawzee-toolbar';
+import { ColorWheelButton } from '@/components/drawz/drawz-color-picker';
+import { SegmentedControl } from '@/components/drawz/drawz-controls';
+import { buttonClass, Hint, popupClass, type Side } from '@/components/drawz/drawz-toolbar';
 import { cn } from '@/lib/utils';
 
 type Spacing = keyof typeof GROUND_SPACINGS;

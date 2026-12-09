@@ -3,7 +3,7 @@
 
 use std::cell::Cell;
 
-use drawzee_canvas::canvas2d::Canvas2d;
+use drawz_canvas::canvas2d::Canvas2d;
 
 use crate::model::gradient::{Gradient, GradientOrigin, GradientShape, GRADIENT_CENTRE};
 

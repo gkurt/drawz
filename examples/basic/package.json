@@ -1,12 +1,12 @@
 {
-  "name": "drawzee-example-basic",
+  "name": "drawz-example-basic",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --port 36591 --strictPort"
   },
   "dependencies": {
-    "drawzee": "workspace:*",
+    "drawz": "workspace:*",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },

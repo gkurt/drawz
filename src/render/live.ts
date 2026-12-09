@@ -1,7 +1,7 @@
 /**
  * What a surface hands the ink renderer besides its scene: the transient layer drawn over it
  * each frame, and the Select tool's frame in it. Painted by `crates/draw` (natively, and in a
- * page through `drawzee/web`); described here because the controller makes them.
+ * page through `drawz/web`); described here because the controller makes them.
  */
 import type { Point, SegmentCurve, Shape } from '#src/model/shapes.ts';
 import type { PointerHistory } from '#src/pointer/history.ts';

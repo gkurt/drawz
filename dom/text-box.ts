@@ -12,7 +12,7 @@ import {
   type Viewport,
   viewportScale,
 } from '#src/index.ts';
-import { DRAWZEE_ATTR } from './attr.ts';
+import { DRAWZ_ATTR } from './attr.ts';
 
 export interface TextBoxOptions {
   /** The box's accessible name. */
@@ -75,7 +75,7 @@ export class TextBox {
     this.controller.setTextEditing(id);
     this.id = id;
     const area = document.createElement('textarea');
-    area.setAttribute(DRAWZEE_ATTR, '');
+    area.setAttribute(DRAWZ_ATTR, '');
     area.value = (shape.geometry as TextGeometry).text;
     area.wrap = 'off';
     area.spellcheck = false;

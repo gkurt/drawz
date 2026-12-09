@@ -1,8 +1,8 @@
 'use client';
 
-import type { Surface } from 'drawzee/dom';
-import { type AttachLadder, type AttachLadderOptions, useAttachLadder, useChromeWords, useLook } from 'drawzee/react/toolbar';
-import { contrastOn, type LadderBox, ladderWindow, peekStrength, type RungIcon, rungIcon, rungsSwiped } from 'drawzee/toolbar';
+import type { Surface } from 'drawz/dom';
+import { type AttachLadder, type AttachLadderOptions, useAttachLadder, useChromeWords, useLook } from 'drawz/react/toolbar';
+import { contrastOn, type LadderBox, ladderWindow, peekStrength, type RungIcon, rungIcon, rungsSwiped } from 'drawz/toolbar';
 import { AppWindow, type LucideIcon, Monitor, RectangleHorizontal, Spline, SquareDashed, Type } from 'lucide-react';
 import { useRef } from 'react';
 import { cn } from '@/lib/utils';
@@ -27,7 +27,7 @@ export interface LadderPanelProps {
   className?: string;
 }
 
-export interface DrawzeeLadderProps extends Omit<LadderPanelProps, 'ladder'> {
+export interface DrawzLadderProps extends Omit<LadderPanelProps, 'ladder'> {
   surface: Surface | null;
   /** How the ladder is followed: `rungs` re-measures each rung's box, for things that move. */
   options?: AttachLadderOptions;
@@ -35,7 +35,7 @@ export interface DrawzeeLadderProps extends Omit<LadderPanelProps, 'ladder'> {
 
 /** {@link LadderPanel} over the ladder `surface` is walking. Follow the ladder yourself and
  *  hand it to `LadderPanel` where something else reads it too, such as a grid scoped to it. */
-export function DrawzeeLadder({ surface, options, ...props }: DrawzeeLadderProps) {
+export function DrawzLadder({ surface, options, ...props }: DrawzLadderProps) {
   return <LadderPanel ladder={useAttachLadder(surface, options)} {...props} />;
 }
 

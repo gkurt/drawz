@@ -10,8 +10,8 @@
 
 use std::time::Instant;
 
-use drawzee_canvas::canvas2d::Canvas2d;
-use drawzee_canvas::gpu;
+use drawz_canvas::canvas2d::Canvas2d;
+use drawz_canvas::gpu;
 
 fn scene(c: &mut Canvas2d, k: f64) {
     c.set_fill_color("#202020");
@@ -44,7 +44,7 @@ fn scene(c: &mut Canvas2d, k: f64) {
     c.set_line_dash(&[]);
     c.set_font("600 18px system-ui");
     c.set_fill_color("#ffffff");
-    c.fill_text("drawzee ⌘⇧4", 40.0, 220.0);
+    c.fill_text("drawz ⌘⇧4", 40.0, 220.0);
 }
 
 fn timed(what: &str, f: impl FnOnce()) -> f64 {

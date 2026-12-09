@@ -3,11 +3,11 @@
 
 use std::f64::consts::{FRAC_PI_2, PI};
 
-use drawzee::pointer::history::{Event, History};
-use drawzee_pointer::arrowhead::{
+use drawz::pointer::history::{Event, History};
+use drawz_pointer::arrowhead::{
     arrowhead_animating, arrowhead_heading, ARROWHEAD_REST_RAD, ARROWHEAD_SECS,
 };
-use drawzee_pointer::renderers::{Frame, Over};
+use drawz_pointer::renderers::{Frame, Over};
 
 fn event(at: f64, kind: &str, x: f64, y: f64, button: Option<&str>) -> Event {
     Event {

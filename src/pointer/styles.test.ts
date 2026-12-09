@@ -1,5 +1,5 @@
 /**
- * drawzee's own pointers as the engine keeps them (`styles.ts`): enough history for what each
+ * drawz's own pointers as the engine keeps them (`styles.ts`): enough history for what each
  * draws, painting on while something still moves, and the gesture marks only where asked.
  */
 import { describe, it } from 'bun:test';
@@ -15,7 +15,7 @@ function moved(): PointerHistory {
   return h;
 }
 
-describe("drawzee's pointers", () => {
+describe("drawz's pointers", () => {
   it('keeps what each draws, and the plain dot for kinds it does not know', () => {
     assert.ok(builtinPointerStyle('laser').keepSecs >= 0.59, 'a tap pulse after a quarter-second press');
     assert.ok(builtinPointerStyle('arrowhead').keepSecs >= 0.65, 'a scroll burst and its gap');

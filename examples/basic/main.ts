@@ -1,7 +1,7 @@
 // A drawing with a toolbar of the page's own: plain buttons driving the controller.
-import type { ToolId } from 'drawzee';
-import { createDrawing } from 'drawzee/dom';
-import 'drawzee/fonts.css';
+import type { ToolId } from 'drawz';
+import { createDrawing } from 'drawz/dom';
+import 'drawz/fonts.css';
 
 const drawing = createDrawing({ author: 'example', emitOps: () => {} });
 const { controller } = drawing;

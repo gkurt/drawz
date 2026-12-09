@@ -1,5 +1,5 @@
 // The package as it is published: every entry bundled to ESM with its types into `dist/`,
-// the ink module's bindings and its inlined wasm as chunks of their own that `drawzee/web`
+// the ink module's bindings and its inlined wasm as chunks of their own that `drawz/web`
 // imports only when it loads the module. `scripts/build-package.ts` builds the wasm first.
 import { defineConfig } from 'tsdown';
 
@@ -20,5 +20,5 @@ export default defineConfig({
   dts: true,
   clean: true,
   sourcemap: true,
-  copy: [{ from: 'wasm/pkg/drawzee_web_bg.wasm', to: 'dist' }],
+  copy: [{ from: 'wasm/pkg/drawz_web_bg.wasm', to: 'dist' }],
 });

@@ -648,7 +648,7 @@ function main(): void {
   // The pictures, as the renderer paints the scenes just written.
   execFileSync(
     "cargo",
-    ["test", "--manifest-path", MANIFEST, "-p", "drawzee", "--lib", "write_the_goldens", "--", "--ignored"],
+    ["test", "--manifest-path", MANIFEST, "-p", "drawz", "--lib", "write_the_goldens", "--", "--ignored"],
     { stdio: "inherit" },
   );
   console.log(`wrote ${SCENES.length} scenes and their pictures to ${OUT}`);

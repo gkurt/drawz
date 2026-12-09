@@ -1,6 +1,6 @@
 ---
 packages:
-  drawzee: minor
+  drawz: minor
 ---
 
 ### A tap past an open selection bar only closes it

@@ -1,6 +1,6 @@
 ---
 packages:
-  drawzee: patch
+  drawz: patch
 ---
 
 ### Selection actions and undo, redo and clear act under a tooltip

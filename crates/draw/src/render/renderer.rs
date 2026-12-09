@@ -1,5 +1,5 @@
 //! The ink renderer, the only one: natively for a native app, and in every page through
-//! `drawzee`. [`draw_scene`] paints a scene's committed shapes, already resolved by
+//! `drawz`. [`draw_scene`] paints a scene's committed shapes, already resolved by
 //! the scene (page-space transforms, frames composed, anchored ends placed); [`draw_live`]
 //! the transient layer over them — drafts, selection, handles, rulers, pointers.
 //!
@@ -10,8 +10,8 @@ use std::f64::consts::PI;
 
 use crate::pointer::history::History;
 use base64::Engine as _;
-use drawzee_canvas::canvas2d::{decode_image, fallbacks, same_image, Canvas2d, Image};
-use drawzee_canvas::paint::Paint;
+use drawz_canvas::canvas2d::{decode_image, fallbacks, same_image, Canvas2d, Image};
+use drawz_canvas::paint::Paint;
 use serde::Deserialize;
 
 use crate::model::color::with_opacity;
@@ -1721,7 +1721,7 @@ pub struct SpinRing {
     pub reveal: f64,
 }
 
-/// The Select tool's frame, the controls on it named as `drawzee`'s `SelectionControl`
+/// The Select tool's frame, the controls on it named as `drawz`'s `SelectionControl`
 /// (`render/live.ts`) names them (`corner0`, `side2`, `rotate`, `pivot`, `delete`, `a`, `b`, `bend`, `tail`,
 /// `detail1`, `round-a`, …).
 #[derive(Clone, Debug, Deserialize)]

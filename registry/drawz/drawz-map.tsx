@@ -1,12 +1,12 @@
 'use client';
 
 import { ContextMenu } from '@base-ui/react/context-menu';
-import type { MapRegion } from 'drawzee/dom';
-import { useChromeWords, useDragSelection, useLayerProps, type ViewControls, type ViewMap } from 'drawzee/react/toolbar';
-import type { ChromeWords } from 'drawzee/toolbar';
+import type { MapRegion } from 'drawz/dom';
+import { useChromeWords, useDragSelection, useLayerProps, type ViewControls, type ViewMap } from 'drawz/react/toolbar';
+import type { ChromeWords } from 'drawz/toolbar';
 import { Crop, Expand, Move, Shrink, ZoomIn, ZoomOut } from 'lucide-react';
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
-import { Hint, popupClass, type Side } from '@/components/drawzee/drawzee-toolbar';
+import { Hint, popupClass, type Side } from '@/components/drawz/drawz-toolbar';
 import { cn } from '@/lib/utils';
 
 /** The map's longest side for a drawing of ordinary shape, in CSS px. */
@@ -37,13 +37,13 @@ const PLACE: Record<MapCorner, { edges: [Edge, Edge]; side: Side; grip: string }
 /** Room the map keeps from the canvas's edges, inside any inset. */
 const MARGIN = 12;
 
-const GRIP_ATTR = 'data-drawzee-map-grip';
+const GRIP_ATTR = 'data-drawz-map-grip';
 
 /** All of what is mapped. */
 const WHOLE: MapRegion = { x: 0, y: 0, width: 1, height: 1 };
 
-export interface DrawzeeMinimapProps {
-  /** The view mapped: `useSurfaceMap(surface)` for a drawzee canvas, or a page's own. */
+export interface DrawzMinimapProps {
+  /** The view mapped: `useSurfaceMap(surface)` for a drawz canvas, or a page's own. */
   map: ViewMap | null;
   /** The corner it starts in; the grip walks it round the others. */
   corner?: MapCorner;
@@ -70,7 +70,7 @@ export interface DrawzeeMinimapProps {
  * so its grip walks it round the four. Every press on it is the map's: it is taken before the
  * canvas under it can start a stroke.
  */
-export function DrawzeeMinimap({
+export function DrawzMinimap({
   map,
   corner: first = 'bottom-right',
   inset,
@@ -80,7 +80,7 @@ export function DrawzeeMinimap({
   label,
   words: own,
   className,
-}: DrawzeeMinimapProps) {
+}: DrawzMinimapProps) {
   const words = { ...useChromeWords(), ...own };
   const selection = useDragSelection();
   const [corner, setCorner] = useState<MapCorner>(first);
@@ -237,8 +237,8 @@ function MapInk({
   return <canvas ref={canvas} aria-hidden className="pointer-events-none absolute" style={style} />;
 }
 
-export interface DrawzeeViewMenuProps {
-  /** The view zoomed: `useSurfaceMap(surface)` for a drawzee canvas, or a page's own. */
+export interface DrawzViewMenuProps {
+  /** The view zoomed: `useSurfaceMap(surface)` for a drawz canvas, or a page's own. */
   map: ViewControls | null;
   /** The element whose right-click opens the menu: the canvas, or the page's viewport. */
   target: HTMLElement | null;
@@ -261,7 +261,7 @@ export const ZOOM_STEP = 1.6;
  * a number, one step in or out, actual size, the crop, and the whole drawing. The target is not
  * the page's to render, so the click is passed to a hidden anchor the menu opens at.
  */
-export function DrawzeeViewMenu({ map, target, opens, crop, fitLabel, words: own }: DrawzeeViewMenuProps) {
+export function DrawzViewMenu({ map, target, opens, crop, fitLabel, words: own }: DrawzViewMenuProps) {
   const words = { ...useChromeWords(), ...own };
   const layer = useLayerProps();
   const anchor = useRef<HTMLSpanElement | null>(null);

@@ -5,8 +5,8 @@
 
 use std::collections::HashSet;
 
-use drawzee::pointer::history::{Event, History};
-use drawzee_canvas::canvas2d::Canvas2d;
+use drawz::pointer::history::{Event, History};
+use drawz_canvas::canvas2d::Canvas2d;
 
 /// One letter, the unit a pointer declares coverage of.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]

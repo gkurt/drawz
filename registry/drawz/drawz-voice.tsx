@@ -1,7 +1,7 @@
 'use client';
 
-import { VOICE_BARS, voicePeaks } from 'drawzee/dom';
-import { useThreadWords } from 'drawzee/react/threads';
+import { VOICE_BARS, voicePeaks } from 'drawz/dom';
+import { useThreadWords } from 'drawz/react/threads';
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';

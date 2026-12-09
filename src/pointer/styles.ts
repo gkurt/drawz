@@ -1,5 +1,5 @@
 /**
- * The pointers drawzee ships, as the engine keeps them: how much of a hand's history each
+ * The pointers drawz ships, as the engine keeps them: how much of a hand's history each
  * reads, and whether it is still moving with no new input. What they look like is painted
  * natively (`crates/pointer`); these timings are that crate's, and must stay so, or a trail is
  * cut short or a surface stops painting before a ripple has faded.
@@ -16,7 +16,7 @@
 import type { PointerHistory } from './history.ts';
 import { plainPointer, type PointerStyle } from './style.ts';
 
-/** The kinds drawzee paints itself. */
+/** The kinds drawz paints itself. */
 export const BUILTIN_POINTERS = ['aim', 'laser', 'arrowhead', 'os'] as const;
 export type BuiltinPointer = (typeof BUILTIN_POINTERS)[number];
 
@@ -102,7 +102,7 @@ export interface PointerStylesOptions {
 }
 
 /**
- * The style of every kind: drawzee's own for {@link BUILTIN_POINTERS}, the plain dot's for the
+ * The style of every kind: drawz's own for {@link BUILTIN_POINTERS}, the plain dot's for the
  * rest. What a controller uses with no `ControllerHooks.pointerStyle`; an app with kinds of
  * its own answers those and hands the rest here.
  */

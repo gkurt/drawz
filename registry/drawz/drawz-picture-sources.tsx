@@ -1,8 +1,8 @@
 'use client';
 
 import { Menu } from '@base-ui/react/menu';
-import { fileSource, type PictureSource, type Surface, webPictureSources } from 'drawzee/dom';
-import { type PictureAsk, useChromeWords, useLayerProps, usePictureAsk } from 'drawzee/react/toolbar';
+import { fileSource, type PictureSource, type Surface, webPictureSources } from 'drawz/dom';
+import { type PictureAsk, useChromeWords, useLayerProps, usePictureAsk } from 'drawz/react/toolbar';
 import { Camera, Image as ImageIcon, ImagePlus, Images, ScreenShare } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
@@ -26,7 +26,7 @@ const itemClass =
  * with only one source on offer the Image tool goes straight to it, and without this the
  * surface offers the file dialog alone.
  */
-export function DrawzeePictureSources({
+export function DrawzPictureSources({
   surface,
   sources = WEB_SOURCES,
   className,

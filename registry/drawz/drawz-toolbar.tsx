@@ -1,7 +1,7 @@
 'use client';
 
 import { Tooltip } from '@base-ui/react/tooltip';
-import type { ToolId } from 'drawzee';
+import type { ToolId } from 'drawz';
 import {
   DrawingToolbar,
   HoldPopover,
@@ -14,10 +14,10 @@ import {
   useLayerProps,
   useToolSource,
   useToolStack,
-} from 'drawzee/react/toolbar';
-import { cellHintSide, type HistoryAction, type PopoverSide } from 'drawzee/toolbar';
+} from 'drawz/react/toolbar';
+import { cellHintSide, type HistoryAction, type PopoverSide } from 'drawz/toolbar';
 import { createContext, Fragment, isValidElement, type ReactElement, type ReactNode, use } from 'react';
-import { HISTORY_ICONS, ToolIcon } from '@/components/drawzee/drawzee-icons';
+import { HISTORY_ICONS, ToolIcon } from '@/components/drawz/drawz-icons';
 import { cn } from '@/lib/utils';
 
 /**

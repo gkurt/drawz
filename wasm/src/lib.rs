@@ -1,5 +1,5 @@
-//! `drawzee/web`'s wasm half: [`InkCanvas`] paints a scene or a live layer onto one of
-//! the page's canvas contexts, with `drawzee/crates/draw`, the renderer every native surface runs.
+//! `drawz/web`'s wasm half: [`InkCanvas`] paints a scene or a live layer onto one of
+//! the page's canvas contexts, with `drawz/crates/draw`, the renderer every native surface runs.
 //! The scene is handed over a change at a time (`render/handoff.rs`) and the live layer
 //! whole but for its pointers' histories and the strokes being drawn; what only the page can
 //! do (decode a picture, fetch the screen behind a mosaic, paint a pointer it alone knows) it
@@ -7,21 +7,21 @@
 //!
 //! Live pointers are painted by an app's own native painter first, if it built its own module
 //! over this crate and installed one from its start function ([`paint_pointers_with`]); then
-//! drawzee's own kinds (`drawzee-pointer`: `aim`, `laser`, `arrowhead`, `os`); then the page's
+//! drawz's own kinds (`drawz-pointer`: `aim`, `laser`, `arrowhead`, `os`); then the page's
 //! painter; and the plain dot for whatever is left.
 
 use std::cell::Cell;
 use std::collections::HashMap;
 
-use drawzee::model::shapes::{Geometry, Shape};
-use drawzee::render::ground::{Ground, GroundPaint, GroundPainter};
-use drawzee::render::handoff::{HandedLive, HandedScene, Handoff, LiveFrame};
-use drawzee::render::look::{set_look as use_look, Look};
-use drawzee::render::mosaic::{Backdrop, MosaicScratch, MosaicSource};
-use drawzee::render::renderer::{draw_live, draw_scene, PointerFrame, ShapeClip};
-use drawzee::render::svg::{scene_svg, SvgScene};
-use drawzee::render::viewport::Viewport;
-use drawzee_canvas::canvas2d::{Canvas2d, Image};
+use drawz::model::shapes::{Geometry, Shape};
+use drawz::render::ground::{Ground, GroundPaint, GroundPainter};
+use drawz::render::handoff::{HandedLive, HandedScene, Handoff, LiveFrame};
+use drawz::render::look::{set_look as use_look, Look};
+use drawz::render::mosaic::{Backdrop, MosaicScratch, MosaicSource};
+use drawz::render::renderer::{draw_live, draw_scene, PointerFrame, ShapeClip};
+use drawz::render::svg::{scene_svg, SvgScene};
+use drawz::render::viewport::Viewport;
+use drawz_canvas::canvas2d::{Canvas2d, Image};
 use wasm_bindgen::prelude::*;
 use web_sys::OffscreenCanvasRenderingContext2d as Context;
 
@@ -57,18 +57,18 @@ thread_local! {
     static NATIVE_POINTERS: Cell<Option<NativePointers>> = const { Cell::new(None) };
 }
 
-/// Paint live pointers with `paint` before drawzee's own kinds and the page are asked, and the
+/// Paint live pointers with `paint` before drawz's own kinds and the page are asked, and the
 /// plain dot after all three. For an app's own module over this crate, from its start
 /// function.
 pub fn paint_pointers_with(paint: NativePointers) {
     NATIVE_POINTERS.with(|native| native.set(Some(paint)));
 }
 
-/// The drawzee release this module was built from: `drawzee/web` refuses a module from another
+/// The drawz release this module was built from: `drawz/web` refuses a module from another
 /// one, an app's own build over this crate included, since the bindings and the page's half
 /// must match.
 #[wasm_bindgen]
-pub fn drawzee_version() -> String {
+pub fn drawz_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
 
@@ -246,7 +246,7 @@ impl InkCanvas {
         let native = NATIVE_POINTERS.with(Cell::get);
         let mut painter = |ctx: &mut Canvas2d, i: usize, frame: &PointerFrame| {
             native.is_some_and(|paint| paint(ctx, frame))
-                || drawzee_pointer::live::paint_live(ctx, frame)
+                || drawz_pointer::live::paint_live(ctx, frame)
                 || hooks.pointer(ctx.context(), i as u32)
         };
         let pointers = self.live.pointers();

@@ -3,7 +3,7 @@
 import { Menu } from '@base-ui/react/menu';
 import { Popover } from '@base-ui/react/popover';
 import { Tooltip } from '@base-ui/react/tooltip';
-import { type SelectionAction, tonesOf } from 'drawzee';
+import { type SelectionAction, tonesOf } from 'drawz';
 import {
   hitData,
   HoldPopover,
@@ -22,7 +22,7 @@ import {
   useSelectionBarSide,
   useSelectionPopoverSide,
   useSwallowSurfacePress,
-} from 'drawzee/react/toolbar';
+} from 'drawz/react/toolbar';
 import {
   cellHintSide,
   colorSwatches,
@@ -33,13 +33,13 @@ import {
   soleChoice,
   storedPick,
   wornChoice,
-} from 'drawzee/toolbar';
+} from 'drawz/toolbar';
 import { AlignStartVertical, Ellipsis } from 'lucide-react';
 import { createContext, use, useState } from 'react';
-import { colorPickerWidth, ColorWheelButton, type ControlSize } from '@/components/drawzee/drawzee-color-picker';
-import { ChoiceRow, SwitchRow, ValueSlider } from '@/components/drawzee/drawzee-controls';
-import { ACTION_ICONS, GroupIcon, OptionGlyph } from '@/components/drawzee/drawzee-icons';
-import { barClass, buttonClass, Hint, menuItemClass, popupClass, separatorClass } from '@/components/drawzee/drawzee-toolbar';
+import { colorPickerWidth, ColorWheelButton, type ControlSize } from '@/components/drawz/drawz-color-picker';
+import { ChoiceRow, SwitchRow, ValueSlider } from '@/components/drawz/drawz-controls';
+import { ACTION_ICONS, GroupIcon, OptionGlyph } from '@/components/drawz/drawz-icons';
+import { barClass, buttonClass, Hint, menuItemClass, popupClass, separatorClass } from '@/components/drawz/drawz-toolbar';
 import { cn } from '@/lib/utils';
 
 /** The colour picker's height with an opacity row, near enough to choose a side by: short of
@@ -369,7 +369,7 @@ function MoreMenu({ align, menu }: { align: readonly SelectionAction[]; menu: re
   );
 }
 
-export interface DrawzeeSelectionBarProps extends SelectionBarRootProps {
+export interface DrawzSelectionBarProps extends SelectionBarRootProps {
   /** The colours a colour button offers as presets; absent, the drawing's palette. */
   presets?: readonly string[];
   /** A preset's shades, darkest to lightest, which the wheel over it steps through. */
@@ -385,7 +385,7 @@ export interface DrawzeeSelectionBarProps extends SelectionBarRootProps {
  * rest. The bar stands beside the selection, fixed in the viewport: the one on `surface`, read
  * off the provider's drawing, or a `held` selection the app hands it with its place.
  */
-export function DrawzeeSelectionBar({
+export function DrawzSelectionBar({
   className,
   presets,
   presetTones = tonesOf,
@@ -393,7 +393,7 @@ export function DrawzeeSelectionBar({
   gap = 14,
   margin = 8,
   ...props
-}: DrawzeeSelectionBarProps) {
+}: DrawzSelectionBarProps) {
   const words = useChromeWords();
   return (
     <SizeContext value={size}>

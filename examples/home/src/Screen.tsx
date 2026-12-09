@@ -1,20 +1,20 @@
 // Drawing over a screen: a desk of windows the page paints into one picture, a blank canvas in
 // front. The registry's bars run the drawing; the page only says where its windows are, so ink
 // drawn on one follows it when dragged. Beside it, another machine holds the same drawing.
-import { instrumentFor, parseDocument, serializeDocument } from 'drawzee';
-import { createDrawing, type Drawing, type PointerHooks, type Surface } from 'drawzee/dom';
-import { DrawingCanvas } from 'drawzee/react';
-import { ToolbarProvider, useToolbar, useToolbarState } from 'drawzee/react/toolbar';
-import { exportPicture } from 'drawzee/web';
+import { instrumentFor, parseDocument, serializeDocument } from 'drawz';
+import { createDrawing, type Drawing, type PointerHooks, type Surface } from 'drawz/dom';
+import { DrawingCanvas } from 'drawz/react';
+import { ToolbarProvider, useToolbar, useToolbarState } from 'drawz/react/toolbar';
+import { exportPicture } from 'drawz/web';
 import { Dot, Navigation2, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ColorKey } from '@/components/drawzee/drawzee-color-picker';
-import { DrawzeeLadder } from '@/components/drawzee/drawzee-ladder';
-import { DrawzeePictureSources } from '@/components/drawzee/drawzee-picture-sources';
-import { DrawzeeSelectionBar } from '@/components/drawzee/drawzee-selection-bar';
-import { SizeKey } from '@/components/drawzee/drawzee-slider-button';
-import { DrawzeeThreads } from '@/components/drawzee/drawzee-threads';
-import { DEFAULT_TOOLS, type StackItem, StackKey, ToolBar, type ToolLayout } from '@/components/drawzee/drawzee-toolbar';
+import { ColorKey } from '@/components/drawz/drawz-color-picker';
+import { DrawzLadder } from '@/components/drawz/drawz-ladder';
+import { DrawzPictureSources } from '@/components/drawz/drawz-picture-sources';
+import { DrawzSelectionBar } from '@/components/drawz/drawz-selection-bar';
+import { SizeKey } from '@/components/drawz/drawz-slider-button';
+import { DrawzThreads } from '@/components/drawz/drawz-threads';
+import { DEFAULT_TOOLS, type StackItem, StackKey, ToolBar, type ToolLayout } from '@/components/drawz/drawz-toolbar';
 import { DESK, Desk } from './desk.ts';
 import { Link } from './link.ts';
 
@@ -107,11 +107,11 @@ export function Screen() {
           <div className="stage" style={{ aspectRatio: `${DESK.w} / ${DESK.h}` }}>
             <Picture canvas={desk.canvas} />
             <DrawingCanvas drawing={local} backdrop={desk.backdrop} pointer={pointer} onSurface={setSurface} />
-            <DrawzeeLadder surface={surface} inset={INSET} />
-            <DrawzeePictureSources surface={surface} />
-            <DrawzeeThreads surface={surface} inset={INSET} />
+            <DrawzLadder surface={surface} inset={INSET} />
+            <DrawzPictureSources surface={surface} />
+            <DrawzThreads surface={surface} inset={INSET} />
             <ToolBar tools={TOOLS} className="absolute inset-x-2.5 top-2.5 z-10 mx-auto w-fit flex-wrap justify-center" />
-            <DrawzeeSelectionBar surface={surface} inset={INSET} />
+            <DrawzSelectionBar surface={surface} inset={INSET} />
           </div>
         </ToolbarProvider>
         <Actions desk={desk} drawing={local} />
@@ -147,7 +147,7 @@ function Actions({ desk, drawing }: { desk: Desk; drawing: Drawing }) {
   const file = useRef<HTMLInputElement | null>(null);
   const save = () => {
     const text = serializeDocument(controller.toDocument({ savedAt: new Date().toISOString() }));
-    download(new Blob([text], { type: 'application/json' }), 'drawing.drawzee.json');
+    download(new Blob([text], { type: 'application/json' }), 'drawing.drawz.json');
   };
   const open = async (picked: File | undefined) => {
     if (picked) controller.loadDocument(parseDocument(await picked.text()));

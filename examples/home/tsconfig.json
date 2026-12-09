@@ -6,7 +6,7 @@
     "moduleResolution": "bundler",
     "types": ["vite/client"],
     "paths": {
-      "@/components/drawzee/*": ["../../registry/drawzee/*"],
+      "@/components/drawz/*": ["../../registry/drawz/*"],
       "@/components/ui/*": ["./src/components/ui/*"],
       "@/lib/*": ["./src/lib/*"],
       // The registry sits outside this app, so its imports resolve from here.

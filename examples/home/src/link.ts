@@ -1,6 +1,6 @@
 // A pretend network between drawings on one page: what each one emits reaches the others a
 // moment later, as it would over a real connection.
-import type { Controller, ControllerHooks } from 'drawzee';
+import type { Controller, ControllerHooks } from 'drawz';
 
 type Emit<K extends 'emitOps' | 'emitProvisional' | 'emitTransform' | 'emitCursor'> = Parameters<NonNullable<ControllerHooks[K]>>;
 

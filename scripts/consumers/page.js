@@ -1,6 +1,6 @@
-// What both apps run: drawzee/web's ink module, loaded with no setup, then one stroke painted
+// What both apps run: drawz/web's ink module, loaded with no setup, then one stroke painted
 // by it. The page's title is the verdict the check reads.
-import { inkLoaded, loadInk } from 'drawzee/web';
+import { inkLoaded, loadInk } from 'drawz/web';
 
 loadInk().then(
   () => {

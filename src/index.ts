@@ -1,5 +1,5 @@
 /**
- * `drawzee`: the collaborative annotation engine. Framework-agnostic pure TS, so every
+ * `drawz`: the collaborative annotation engine. Framework-agnostic pure TS, so every
  * surface that draws, in a page or natively, shares one implementation. The
  * {@link Controller} is the only API a UI needs.
  */

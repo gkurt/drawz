@@ -1,12 +1,12 @@
-import { snapshotBackdrop } from 'drawzee/backdrop';
-import type { Surface } from 'drawzee/dom';
-import { DrawingCanvas, useDrawing } from 'drawzee/react';
-import { ToolbarProvider } from 'drawzee/react/toolbar';
+import { snapshotBackdrop } from 'drawz/backdrop';
+import type { Surface } from 'drawz/dom';
+import { DrawingCanvas, useDrawing } from 'drawz/react';
+import { ToolbarProvider } from 'drawz/react/toolbar';
 import { Moon, Sun } from 'lucide-react';
 import { domToCanvas } from 'modern-screenshot';
 import { useEffect, useMemo, useState } from 'react';
-import { DrawzeeSelectionBar } from '@/components/drawzee/drawzee-selection-bar';
-import { StyleBar, ToolBar } from '@/components/drawzee/drawzee-toolbar';
+import { DrawzSelectionBar } from '@/components/drawz/drawz-selection-bar';
+import { StyleBar, ToolBar } from '@/components/drawz/drawz-toolbar';
 
 // The bars float over the stage; the selection's bar keeps clear of them.
 const INSET = { top: 64, bottom: 64 };
@@ -49,7 +49,7 @@ export function App() {
       <main className="bg-muted text-foreground flex h-dvh flex-col gap-3 p-4">
         <header className="flex items-center justify-between">
           <h1 className="text-sm font-medium">
-            drawzee <span className="text-muted-foreground">· shadcn registry</span>
+            drawz <span className="text-muted-foreground">· shadcn registry</span>
           </h1>
           <button
             type="button"
@@ -68,7 +68,7 @@ export function App() {
             <DrawingCanvas drawing={drawing} onSurface={setSurface} backdrop={backdrop} />
             <ToolBar className="absolute top-3 left-1/2 z-10 -translate-x-1/2" />
             <StyleBar className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2" />
-            <DrawzeeSelectionBar surface={surface} inset={INSET} />
+            <DrawzSelectionBar surface={surface} inset={INSET} />
           </div>
         </ToolbarProvider>
       </main>

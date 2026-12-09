@@ -1,4 +1,4 @@
-# drawzee
+# drawz
 
 A collaborative drawing engine and its renderer.
 
@@ -7,23 +7,23 @@ A collaborative drawing engine and its renderer.
   only the app around it can do (read handwriting, read the text under a pen, pick a file, open
   a text box) it asks through optional `ControllerHooks`, and does without where they are absent.
 - `web/`: the renderer for a page, `crates/draw` compiled to wasm, painting straight onto the
-  page's canvas (`drawzee/web`). The package ships it built and inlined, so it loads in any
+  page's canvas (`drawz/web`). The package ships it built and inlined, so it loads in any
   bundler with no setup ([The ink module](#the-ink-module)).
 - `crates/`: the renderer natively (`draw`), on a Canvas 2D over Skia (`canvas`), and the
   pointers it paints (`pointer`).
 - `wasm/`: the crate the page's module is built from (`scripts/build.mjs`), published as
-  `drawzee-web`.
-- `dom/`: a ready surface for a page (`drawzee/dom`): the two canvases, the pointer and keys,
+  `drawz-web`.
+- `dom/`: a ready surface for a page (`drawz/dom`): the two canvases, the pointer and keys,
   the text box, where the Image tool's picture comes from, and the lines in its backdrop a
   mark snaps onto. It has no toolbar.
-- `edges/`: the lines in a picture and the areas they close (`drawzee/edges`).
-- `react/`: the same for React (`drawzee/react`).
-- `toolbar/`: a toolbar's state and commands over a drawing, with no DOM (`drawzee/toolbar`).
-- `react/toolbar.tsx`: that toolbar as unstyled React parts on Base UI (`drawzee/react/toolbar`).
+- `edges/`: the lines in a picture and the areas they close (`drawz/edges`).
+- `react/`: the same for React (`drawz/react`).
+- `toolbar/`: a toolbar's state and commands over a drawing, with no DOM (`drawz/toolbar`).
+- `react/toolbar.tsx`: that toolbar as unstyled React parts on Base UI (`drawz/react/toolbar`).
 - `react/threads.tsx`: a drawing's comment threads as chrome reads and acts on them, wherever
-  they are held (`drawzee/react/threads`).
+  they are held (`drawz/react/threads`).
 - `backdrop/`: what a mosaic or magnifier reads under the ink, from a picture, a video, a
-  canvas or the page itself (`drawzee/backdrop`).
+  canvas or the page itself (`drawz/backdrop`).
 - `registry/`: the same parts styled with Tailwind, as shadcn registry items (`registry.json`).
 - `examples/basic`: a surface with a toolbar of plain buttons (`bun run dev`, port 36591).
 - `examples/home`: the homepage, every part running under the registry's bars: drawing over a
@@ -39,26 +39,26 @@ is inlined as base64 in a chunk of its own. To serve it as a file instead, which
 ~700 KB of base64 off the page, hand it over before the first paint:
 
 ```ts
-import wasm from 'drawzee/drawzee_web_bg.wasm?url'; // or your bundler's way to a file's URL
-import { configureInk } from 'drawzee/web';
+import wasm from 'drawz/drawz_web_bg.wasm?url'; // or your bundler's way to a file's URL
+import { configureInk } from 'drawz/web';
 
 configureInk({ wasm }); // a URL, a Response, the bytes or a WebAssembly.Module
 ```
 
-An app that paints its own pointers natively builds its own module over the `drawzee-web`
+An app that paints its own pointers natively builds its own module over the `drawz-web`
 crate (see [Pointers](#pointers)) and hands both halves of that build over:
 
 ```ts
 configureInk({ bindings: () => import('./ink/pkg/my_ink.js'), wasm: myInkWasmUrl });
 ```
 
-The module must be built from the same drawzee release as the package; `loadInk()` refuses
+The module must be built from the same drawz release as the package; `loadInk()` refuses
 another one, naming both.
 
 ## A surface
 
 ```ts
-import { createDrawing } from 'drawzee/dom';
+import { createDrawing } from 'drawz/dom';
 
 const drawing = createDrawing({}); // the ControllerHooks the page answers
 const surface = drawing.mount(container, {}); // viewport, keys, cursor, pickImage, ...
@@ -88,7 +88,7 @@ What only the app knows, each with a web default:
 - `createDrawing({ palette: { colors, backgrounds } })`: the colours the drawing offers. The
   toolbar's swatches, the number keys and the selection bar all read `controller.palette()`,
   and the first ink is the one the drawing starts with.
-- `setLook({ accent, handle, hover, dot, fonts })` (`drawzee`): the accent the selection, caret
+- `setLook({ accent, handle, hover, dot, fonts })` (`drawz`): the accent the selection, caret
   and grid wear, and the font stack for each face (`hand`, `sans`, `mono`), for both renderers.
   One per page; every surface repaints, so a theme switch sets it again. Peers wrap the same
   words alike only when they resolve the same faces, so an app ships the faces it names.
@@ -96,15 +96,15 @@ What only the app knows, each with a web default:
   in the middle and a drop under the pointer; a paste the drawing has its own copy for stays
   its own. An SVG, as a file or pasted as its words, adds the drawing it keeps as marks, and
   any other is read into marks (`svg: 'picture'` keeps it one picture). `readClipboard` reads the app's clipboard where the page gets no `paste` event (a
-  webview), and the container wears `data-drawzee-drop` while something is held over it.
+  webview), and the container wears `data-drawz-drop` while something is held over it.
 - `placeImage(file, at, box)`: where a pasted, dropped or picked picture goes; absent, it is
-  embedded in the op (`embedPicture` in `drawzee/dom`: at most `EMBEDDED_PX` on its longest
+  embedded in the op (`embedPicture` in `drawz/dom`: at most `EMBEDDED_PX` on its longest
   side, a JPEG kept a JPEG, named by its SHA-256; with `keep`, an app that stores the whole file
   itself puts only a preview in the op, named as it kept it). `decode(src)`: how an image shape's `src` becomes pixels; absent,
   the document fetches it.
 
 ```tsx
-import { DrawingCanvas, useDrawing, useDrawingState } from 'drawzee/react';
+import { DrawingCanvas, useDrawing, useDrawingState } from 'drawz/react';
 
 const drawing = useDrawing({});
 const tool = useDrawingState(drawing, (c) => c.getTool());
@@ -115,7 +115,7 @@ return <DrawingCanvas drawing={drawing} style={{ height: 400 }} />;
 
 Three layers, each usable without the next:
 
-- `drawzee/toolbar`: `ToolbarModel` reads what a toolbar shows (`state`: the tool, the
+- `drawz/toolbar`: `ToolbarModel` reads what a toolbar shows (`state`: the tool, the
   colour and size of the selection or of the next mark, the palette, history, the selection's
   actions and parameters) and changes it (`setTool`, `setColor`, `setSize`, `setParam`,
   `act`, `undo`, ...). A controller says nothing about changes the page makes on it directly,
@@ -125,7 +125,7 @@ Three layers, each usable without the next:
   cross, and `selectionBarAt` stands that window's bar beside the selection. How a selection bar lays out
   (`layoutParams`, `layoutActions`, `placeSelectionBar`, `popoverSide`), colour maths for a
   picker, and the English labels are here too.
-- `drawzee/react/toolbar`: the model as Base UI parts with no look of their own:
+- `drawz/react/toolbar`: the model as Base UI parts with no look of their own:
   `DrawingToolbar` (`Tool`, `History`, `Swatches`, `Swatch`), `Size`, `SelectionBar`
   (fixed beside the selection, in a portal), `Param` and `HoldPopover` (a button whose
   popover is picked from by a tap, a hold-and-slide or the wheel, portalled or laid beside
@@ -139,9 +139,9 @@ Three layers, each usable without the next:
   window telling its interface apart); hooks (`useToolbarState`, `useParam`, `useParamLayout`,
   `useSelectionPopoverSide`, `useCloseOnSurfacePress`, ...) serve parts the page draws itself.
 - `registry.json`: shadcn items over those parts, styled with the theme's tokens, which an app
-  copies in and edits: `drawzee-toolbar` (`ToolBar`, `StyleBar`), `drawzee-selection-bar`,
-  `drawzee-color-picker` (a hue ring and shade triangle with typed values, presets and kept
-  colours) and `drawzee-icons` (Lucide, and a picture of every built-in option). The
+  copies in and edits: `drawz-toolbar` (`ToolBar`, `StyleBar`), `drawz-selection-bar`,
+  `drawz-color-picker` (a hue ring and shade triangle with typed values, presets and kept
+  colours) and `drawz-icons` (Lucide, and a picture of every built-in option). The
   selection bar stands a primary colour as a colour wheel, a group of one choice as a button
   wearing it, and any other group as a popover of rows; then its main actions, and a menu of
   the rest. A press on the drawing while one of its popovers is open only closes it
@@ -151,15 +151,15 @@ Three layers, each usable without the next:
   A bar drawn where the drawing is not (another window, a page with no surface) is handed a
   `held` selection instead (`HeldSelection`: its parameters, actions, setters and place), and
   reads the app's names from `labels` on `ChromeProvider`.
-  `drawzee-slider-button` is a number behind one key (its icon and value on it, a slider in a
+  `drawz-slider-button` is a number behind one key (its icon and value on it, a slider in a
   hold popover, with `sizeSliderTrack` and `opacitySliderTrack`), the slider's counterpart of
-  `ColorWheelButton` for a palette with no room for a track. `drawzee-gradient-picker` is a
+  `ColorWheelButton` for a palette with no room for a track. `drawz-gradient-picker` is a
   gradient behind one key: a strip of stops to add, drag, clone and colour, its shape, angle
   (`AngleDial`) and centre (`PositionDial`), presets and kept gradients (`keptGradients` on
   `ChromeProvider`). The model (`Gradient`, `gradientCss`, `addStop`, `settleStop`, …) is in
-  `drawzee`. `drawzee-controls` holds a panel's named rows: `ValueSlider`, `SwitchRow`,
+  `drawz`. `drawz-controls` holds a panel's named rows: `ValueSlider`, `SwitchRow`,
   `TextRow`, `SelectRow` (a menu, optionally searched), `SegmentRow`, `ChoiceRow` and
-  `SegmentedControl`; `drawzee-toolbar` exports the `popupClass` and `menuItemClass` every
+  `SegmentedControl`; `drawz-toolbar` exports the `popupClass` and `menuItemClass` every
   popover and menu shares.
   `ToolBar` lays out `tools`, groups of entries with a separator between each two: a tool, an
   array of tools stacked behind one key (it wears the one last in hand; a hold, a right-click
@@ -175,16 +175,16 @@ Three layers, each usable without the next:
   keys and separators are laid out by the element it is in, for a container that folds them itself.
 
 ```tsx
-import { ToolbarProvider } from 'drawzee/react/toolbar';
-import { DrawzeeSelectionBar } from '@/components/drawzee/drawzee-selection-bar';
-import { StyleBar, ToolBar } from '@/components/drawzee/drawzee-toolbar';
+import { ToolbarProvider } from 'drawz/react/toolbar';
+import { DrawzSelectionBar } from '@/components/drawz/drawz-selection-bar';
+import { StyleBar, ToolBar } from '@/components/drawz/drawz-toolbar';
 
 <ToolbarProvider drawing={drawing}>
   <div className="relative">
     <DrawingCanvas drawing={drawing} onSurface={setSurface} />
     <ToolBar className="absolute top-3 left-1/2 -translate-x-1/2" />
     <StyleBar className="absolute bottom-3 left-1/2 -translate-x-1/2" />
-    <DrawzeeSelectionBar surface={surface} inset={{ top: 64, bottom: 64 }} />
+    <DrawzSelectionBar surface={surface} inset={{ top: 64, bottom: 64 }} />
   </div>
 </ToolbarProvider>;
 
@@ -192,7 +192,7 @@ import { StyleBar, ToolBar } from '@/components/drawzee/drawzee-toolbar';
 <ToolBar tools={[['select'], ['pen', ['rect', 'ellipse', 'arrow'], 'text'], ['undo', 'redo']]} />;
 
 // The whole palette: tools, then the size and colour of the next mark or the selection
-// (`SizeKey` from drawzee-slider-button, `ColorKey` from drawzee-color-picker), then history.
+// (`SizeKey` from drawz-slider-button, `ColorKey` from drawz-color-picker), then history.
 <ToolBar tools={[...DEFAULT_TOOLS, [<SizeKey key="size" />, <ColorKey key="color" />], ['clear', 'undo', 'redo']]} />;
 
 // The same, composed, with a key of the app's own.
@@ -228,27 +228,27 @@ surface.camera?.fit();
   (`drawScene(..., ground, false)`, `GroundPaint.guides`). The pattern is ruled in page units, so
   it pans and zooms with the ink, fades out where it is too fine to read, and is drawn dark on a
   light ground and light on a dark one. A pattern of the app's own is
-  `setGroundPainter(name, paint)` (`drawzee/web`).
+  `setGroundPainter(name, paint)` (`drawz/web`).
 - **The sheet** stands in the ground as an outline: the size the canvas suggests, what the
   camera opens on and fits, and what `controller.extent()` answers (else the marks' box).
 - **The camera** (`SurfaceOptions.camera`) pans with the wheel, a drag with Space held or the
   middle button, and two fingers; it zooms about the pointer with ⌘ or Ctrl and the wheel, and
   with a pinch. `surface.camera` has `fit()`, `actualSize()`, `zoomBy()`, `panBy()`, `set()` and
   `subscribe()`.
-- **`CanvasPicker`** (`drawzee-canvas` in the registry) offers the background from
+- **`CanvasPicker`** (`drawz-canvas` in the registry) offers the background from
   `palette.backgrounds`, the patterns drawn small, and three spacings, in the chrome's words.
-- **`DrawzeeMinimap`** (`drawzee-map` in the registry) shows the drawing small in a corner while
+- **`DrawzMinimap`** (`drawz-map` in the registry) shows the drawing small in a corner while
   some of it is out of view, with the part on screen outlined: a press or a drag aims the view,
   a double-click fits, and its grip walks it round the corners clear of the page's `inset`.
-  **`DrawzeeViewMenu`** is the zoom menu a right-click on its `target` opens. Both take a
-  `ViewMap` (`drawzee/react/toolbar`): `useSurfaceMap(surface)` for a drawzee canvas, or a
+  **`DrawzViewMenu`** is the zoom menu a right-click on its `target` opens. Both take a
+  `ViewMap` (`drawz/react/toolbar`): `useSurfaceMap(surface)` for a drawz canvas, or a
   page's own pan and zoom as `ViewControls` with the mapped `size`, `cut`, `painted` and
   `paint`. The map takes an `underlay` (the picture the ink is drawn over), a `region` it shows
   and a `crop` it outlines; the menu offers Zoom to crop for a `crop` and a view's `frameRegion`.
 
 ## A picture to keep
 
-`exportPicture(controller, options)` (`drawzee/web`) is the drawing as a PNG (or `type` and
+`exportPicture(controller, options)` (`drawz/web`) is the drawing as a PNG (or `type` and
 `quality` for JPEG and WebP); `renderPicture` is the same as a canvas. Every placed picture and
 the text face arrive before it paints, and the ground's colour is in it, its guides are not.
 
@@ -265,14 +265,14 @@ const shot = await exportPicture(controller, { size: { width: 2880, height: 1800
 
 ## A drawing to keep as SVG
 
-`exportSvg(controller, options)` (`drawzee/web`) is the drawing as an SVG file; `renderSvg` is
+`exportSvg(controller, options)` (`drawz/web`) is the drawing as an SVG file; `renderSvg` is
 the same as text. The same renderer writes it as it paints a canvas, so it shows what the
 screen shows, as paths and text that stay sharp at any size and open in any vector editor.
 What only pixels show is laid in as pictures: a mosaic's blocks and a lens's enlargement
 clipped to their outline, and the edge or shadow a finish casts under the mark. Text in the
 bundled face carries the face.
 
-The drawing itself is kept in the file's `<metadata>` as a `drawzee/scene@1` document, so
+The drawing itself is kept in the file's `<metadata>` as a `drawz/scene@1` document, so
 `parseDocument` reads the SVG back as it reads the JSON, and the file opens again whole:
 
 ```ts
@@ -300,7 +300,7 @@ of pressure and a whole millisecond. `fromStrokePoints` reads them back as point
 Dropped or pasted on a surface, an SVG that keeps a drawing adds its marks to this one,
 centred where it lands and held, as `controller.insertDocument(doc, at)` does.
 
-Any other SVG is read into marks by `svgMarks(svg)` (`drawzee/dom`) and put down as one undo
+Any other SVG is read into marks by `svgMarks(svg)` (`drawz/dom`) and put down as one undo
 with `controller.insertMarks(items, at)`, where `{ group: [...] }` lands as a group, nested as
 given. The page's own SVG engine lays the file out off screen, so its CSS, transforms and
 units resolve as a browser draws them, and each part becomes the mark that draws it: `rect`
@@ -326,7 +326,7 @@ with what a mosaic hides kept from its reader is written with `scene: false`.
 ## Pointers
 
 The engine keeps every pointer's history (`PointerHistory`), and `controller.setPointer(kind)`
-makes the hand one. drawzee paints its own kinds natively (`crates/pointer`, in the page's
+makes the hand one. drawz paints its own kinds natively (`crates/pointer`, in the page's
 module):
 
 - `aim`: a translucent dot.
@@ -349,17 +349,17 @@ createDrawing({ ...hooks, pointerStyle: (kind) => (kind === 'ring' ? RING : styl
 Any other kind is the app's: `ControllerHooks.pointerStyle(kind)` says how much history it
 reads and whether it is still moving, and it is painted
 
-- natively, by a crate over `drawzee-web` whose `#[wasm_bindgen(start)]` calls
+- natively, by a crate over `drawz-web` whose `#[wasm_bindgen(start)]` calls
   `paint_pointers_with(paint)`, built by the app (`wasm-bindgen --target web`) and handed to
   `configureInk({ bindings, wasm })`; asked
-  first, so it may restyle drawzee's kinds too, and hand them on to
-  `drawzee_pointer::live::paint_live`;
-- or in the page, by `setPointerPainter(paint)` (`drawzee/web`), for what the module leaves.
+  first, so it may restyle drawz's kinds too, and hand them on to
+  `drawz_pointer::live::paint_live`;
+- or in the page, by `setPointerPainter(paint)` (`drawz/web`), for what the module leaves.
 
 What nobody paints is the plain dot. A native surface passes `paint_live` to `draw_live`.
 
 A pointer the app draws itself, such as another machine's mouse over a picture of its screen,
-goes to `drawLive(ctx, viewport, { pointers }, images)` (`drawzee/web`) with three more fields:
+goes to `drawLive(ctx, viewport, { pointers }, images)` (`drawz/web`) with three more fields:
 `picture` (that machine's own arrow, `{ src, width, height, hotspot }`, drawn under the body
 with its hotspot on the pointer, and cleared by the gestures), `size` (a multiple of its
 natural size) and `over` (what it points at, in logical coordinates).
@@ -370,14 +370,14 @@ A mosaic or a magnifier reads the pixels under the ink from the surface's `backd
 `Backdrop` paints them into the box the canvas covers on the page, and says through `subscribe`
 when they change, so the surface repaints with no input. One with no `subscribe` is asked
 again on every paint. `createDrawing(el, { backdrop })`, `<DrawingCanvas backdrop={…}>` or
-`surface.setBackdrop(…)` swaps it. `drawzee/backdrop` has three:
+`surface.setBackdrop(…)` swaps it. `drawz/backdrop` has three:
 
 - `mediaBackdrop(source, { place })`: an image, a video (every frame), a canvas or a bitmap;
   `changed()` for a canvas the page drew into.
 - `snapshotBackdrop(element, capture)`: a part of the page as a library pictures it, e.g.
   modern-screenshot's `(el, filter) => domToCanvas(el, { filter, scale: devicePixelRatio })`;
   taken again after the element changes, throttled, and only while something reads it.
-  drawzee's own elements (`data-drawzee`) are left out.
+  drawz's own elements (`data-drawz`) are left out.
 - `drawableBackdrop(canvas)`: a canvas the browser renders elements into (HTML-in-Canvas),
   exact and synchronous; `null` where the browser has none.
 
@@ -386,7 +386,7 @@ again on every paint. `createDrawing(el, { backdrop })`, `<DrawingCanvas backdro
 ⌘ (Ctrl off a Mac) pulls the edge of a mark being moved, resized or drawn onto the lines near
 it: the other marks' boxes, the elements the attachment ladder offers, the app's own lines
 (`ControllerHooks.snapLines`), and the lines in the surface's backdrop. The surface finds those
-itself (`drawzee/edges`): the backdrop read small when a gesture first snaps, read again once it
+itself (`drawz/edges`): the backdrop read small when a gesture first snaps, read again once it
 changes, never when nobody snaps. `controller.setSnapping(change)` says the rest:
 
 ```ts
@@ -412,7 +412,7 @@ areas)` adds the areas' own edges, for a crop dragged over the picture.
 ## Where a picture comes from
 
 The Image tool marks a place and asks for a picture. A surface offers it from its
-`pictureSources` (`drawzee/dom`): with one that can give a picture now, the tool goes straight
+`pictureSources` (`drawz/dom`): with one that can give a picture now, the tool goes straight
 to it; with several, the page's chooser asks which. The sources:
 
 - `fileSource()`: the file dialog, the photo library on a phone. The only one by default.
@@ -424,7 +424,7 @@ to it; with several, the page's chooser asks which. The sources:
 - Any of the app's own: `{ kind, label?, offered?(), pick() }`, such as a desktop app's area
   picker. `pick` runs inside the press that chose it, which a dialog needs.
 
-**`DrawzeePictureSources`** (`drawzee-picture-sources` in the registry) is the chooser: a menu
+**`DrawzPictureSources`** (`drawz-picture-sources` in the registry) is the chooser: a menu
 where the picture will land. Rendering it offers its `sources` (`webPictureSources()` by
 default: file, camera, screen) and answers `usePictureAsk(surface)`. A page with its own chooser
 reads `controller.pictureAsk()`, which the tool keeps when the app takes no `pickImage`.
@@ -434,12 +434,12 @@ reads `controller.pictureAsk()`, which the tool keeps when the app takes no `pic
 Over a picture of windows and controls, `ControllerHooks.ladderAt(x, y)` answers the things
 under a point, outermost first, and `setAttachLadder` offers them as a ladder: a shape placed
 belongs to the rung in effect and follows it. A wheel walks it (`stepAttachRung`); a pen and a
-finger see it unasked. **`DrawzeeLadder`** (`drawzee-ladder` in the registry) is its chrome: an
+finger see it unasked. **`DrawzLadder`** (`drawz-ladder` in the registry) is its chrome: an
 outline on the rung, the writing a stroke joins underlined, and a panel naming the rung that a
 hand swipes to step, keeping out from under the pointer. It reads `useAttachLadder(surface,
 options)`, which follows the ladder at the rate the surface paints (`surface.onPaint`); an app
 that reads the ladder itself too follows it once and hands it to **`LadderPanel`**. The rules are in
-`drawzee/toolbar` (`ladderWindow`, `rungsSwiped`, `ladderCorner`, `rungIcon`, `ladderMarks`).
+`drawz/toolbar` (`ladderWindow`, `rungsSwiped`, `ladderCorner`, `rungIcon`, `ladderMarks`).
 
 ## Comment threads
 
@@ -448,17 +448,17 @@ messages, nested under what they answer, sync, undo and save like everything els
 (`controller.addThread`, `reply`, `editMessage`, `resolveThread`, ...). A message is made of
 parts: words, pictures, videos, files and voice notes with what was said in them.
 
-**`DrawzeeThreads`** (`drawzee-threads` in the registry, on shadcn/ui's Message, Bubble, Message
+**`DrawzThreads`** (`drawz-threads` in the registry, on shadcn/ui's Message, Bubble, Message
 Scroller, Attachment, Marker and Input Group) draws them over a surface: each one's pin, the
 card a pressed pin opens, and the box the Comment tool asks for, which takes words, pasted or
-dropped files and voice notes. **`DrawzeeThreadList`** is the same threads as a list. They write
+dropped files and voice notes. **`DrawzThreadList`** is the same threads as a list. They write
 as `controller.setThreadAuthor(author)`, and read `useThreads(surface)`. With no
 `ControllerHooks.placeComment` of the app's own, the controller keeps the tool's draft
 (`commentDraft()`) for the layer to open its box on.
 
 Under a `ToolbarProvider` the threads are its drawing's. Threads held elsewhere (a drawing in
 another window, a store with no drawing open) go through `ThreadsProvider` in
-`drawzee/react/threads`, with a `ThreadsSource` of the app's: what they are now (`read`,
+`drawz/react/threads`, with a `ThreadsSource` of the app's: what they are now (`read`,
 `subscribe`) and the same acts a controller has. `useThreads` places them over anything with a
 `viewport`, an `element` and `onPaint`, a `Surface` or the app's own.
 

@@ -1,6 +1,6 @@
 /**
  * The package as an app gets it: packed, installed from the tarball into a bare Vite app and a
- * bare webpack app (no Rust, no plugin, no config for drawzee), built, and each page loaded in
+ * bare webpack app (no Rust, no plugin, no config for drawz), built, and each page loaded in
  * Chromium, where the ink module must load. `bun run build` first.
  *
  *   bun scripts/consumers/check.ts
@@ -18,7 +18,7 @@ function run(cmd: string[], cwd: string): void {
   if (result.exitCode !== 0) throw new Error(`${cmd.join(' ')} exited with ${result.exitCode} in ${cwd}`);
 }
 
-const work = mkdtempSync(join(tmpdir(), 'drawzee-consumers-'));
+const work = mkdtempSync(join(tmpdir(), 'drawz-consumers-'));
 // `--ignore-scripts`: the package was just built; packing must not build it again.
 run(['npm', 'pack', '--ignore-scripts', '--pack-destination', work], ROOT);
 const tarball = join(

@@ -1,11 +1,11 @@
 /**
- * `drawzee/react/threads`: a drawing's comment threads as chrome reads and acts on them, wherever
+ * `drawz/react/threads`: a drawing's comment threads as chrome reads and acts on them, wherever
  * they are held. Under a `ToolbarProvider` they are its drawing's. An app whose threads are held
  * elsewhere (a drawing in another window, a store with no drawing open) hands its own
  * {@link ThreadsSource} to a {@link ThreadsProvider}.
  */
 import { createContext, type ReactNode, use, useMemo, useSyncExternalStore } from 'react';
-import { DRAWZEE_ATTR } from '#dom/attr.ts';
+import { DRAWZ_ATTR } from '#dom/attr.ts';
 import { browserRecorder, memoryMedia, type ThreadMedia, type VoiceRecorder } from '#dom/index.ts';
 import {
   type Author,
@@ -175,8 +175,8 @@ function defaultRecorder(): VoiceRecorder | null {
   return pageRecorder;
 }
 
-/** Every layer is drawzee's, so a backdrop taken from the page leaves the chrome out. */
-const DRAWZEE_LAYER: Readonly<Record<string, string>> = { [DRAWZEE_ATTR]: '' };
+/** Every layer is drawz's, so a backdrop taken from the page leaves the chrome out. */
+const DRAWZ_LAYER: Readonly<Record<string, string>> = { [DRAWZ_ATTR]: '' };
 
 interface ThreadsChrome {
   source: ThreadsSource;
@@ -190,7 +190,7 @@ const ThreadsContext = createContext<ThreadsChrome | null>(null);
 
 function useThreadsChrome(): ThreadsChrome {
   const chrome = use(ThreadsContext);
-  if (!chrome) throw new Error('drawzee/react/threads: render this inside a <ThreadsProvider> or a <ToolbarProvider>.');
+  if (!chrome) throw new Error('drawz/react/threads: render this inside a <ThreadsProvider> or a <ToolbarProvider>.');
   return chrome;
 }
 
@@ -206,7 +206,7 @@ export interface ThreadsProviderProps {
    *  can; `null` offers none. */
   recorder?: VoiceRecorder | null;
   /** Attributes put on every layer of the chrome, those floated over the page in a portal
-   *  included, beside `data-drawzee`: for a host that tells its interface apart from what is
+   *  included, beside `data-drawz`: for a host that tells its interface apart from what is
    *  under it, as a click-through window does. */
   layer?: Readonly<Record<string, string>>;
   children: ReactNode;
@@ -220,7 +220,7 @@ export function ThreadsProvider({ source, words, media, recorder, layer, childre
       words: { ...THREAD_WORDS, ...words },
       media: media ?? defaultMedia(),
       recorder: recorder === undefined ? defaultRecorder() : recorder,
-      layer: layer ? { ...DRAWZEE_LAYER, ...layer } : DRAWZEE_LAYER,
+      layer: layer ? { ...DRAWZ_LAYER, ...layer } : DRAWZ_LAYER,
     }),
     [source, words, media, recorder, layer],
   );
@@ -254,8 +254,8 @@ export function useVoiceRecorder(): VoiceRecorder | null {
   return useThreadsChrome().recorder;
 }
 
-/** The attributes a thread layer wears, `data-drawzee` and the app's: its provider's, for the
+/** The attributes a thread layer wears, `data-drawz` and the app's: its provider's, for the
  *  chrome's own `useLayerProps` to fall back on outside a `ToolbarProvider`. */
 export function useThreadsLayer(): Readonly<Record<string, string>> {
-  return use(ThreadsContext)?.layer ?? DRAWZEE_LAYER;
+  return use(ThreadsContext)?.layer ?? DRAWZ_LAYER;
 }

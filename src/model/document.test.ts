@@ -249,10 +249,10 @@ describe('scene@1 in an SVG', () => {
   it('reads it under whatever prefix and declaration another tool rewrote it with', () => {
     const doc = awkward();
     const kept = embedDocument(svg, doc)
-      .replace(` xmlns:drawzee="${SCENE_NAMESPACE}"`, '')
+      .replace(` xmlns:drawz="${SCENE_NAMESPACE}"`, '')
       .replace('<svg ', `<svg xmlns:ns1="${SCENE_NAMESPACE}" `)
-      .replaceAll('<drawzee:scene', '<ns1:scene')
-      .replaceAll('</drawzee:scene', '</ns1:scene');
+      .replaceAll('<drawz:scene', '<ns1:scene')
+      .replaceAll('</drawz:scene', '</ns1:scene');
     assert.deepEqual(parseDocument(kept), doc);
     const json = JSON.stringify(doc);
     const bare = svg.replace(

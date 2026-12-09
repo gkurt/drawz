@@ -1,4 +1,4 @@
-import { DRAWZEE_ATTR } from '#dom/attr.ts';
+import { DRAWZ_ATTR } from '#dom/attr.ts';
 import type { Backdrop } from '#src/index.ts';
 import { Changes } from './changes.ts';
 
@@ -6,7 +6,7 @@ import { Changes } from './changes.ts';
  * Takes a picture of an element, leaving out each node `filter` refuses: the page's choice of
  * library, e.g. modern-screenshot's
  * `(el, filter) => domToCanvas(el, { filter, scale: devicePixelRatio })`, or snapdom's or
- * html2canvas's equivalent. drawzee depends on none of them.
+ * html2canvas's equivalent. drawz depends on none of them.
  */
 export type Capture = (element: HTMLElement, filter: (node: Node) => boolean) => Promise<CanvasImageSource>;
 
@@ -14,7 +14,7 @@ export interface SnapshotBackdropOptions {
   /** Least time between two captures, in ms: a capture walks and serialises the whole element.
    *  250 by default. */
   throttle?: number;
-  /** What else to leave out of the picture. drawzee's own elements always are. */
+  /** What else to leave out of the picture. drawz's own elements always are. */
   filter?: (node: Node) => boolean;
 }
 
@@ -27,7 +27,7 @@ export interface SnapshotBackdrop extends Backdrop {
 
 function ours(node: Node): boolean {
   const el = node instanceof Element ? node : node.parentElement;
-  return !!el?.closest(`[${DRAWZEE_ATTR}]`);
+  return !!el?.closest(`[${DRAWZ_ATTR}]`);
 }
 
 /**

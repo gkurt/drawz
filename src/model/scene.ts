@@ -99,7 +99,7 @@ interface FrameRecord {
 }
 
 /** One shape record with the stamp each field group carries: the compact form
- *  {@link Scene.snapshot} emits and a `drawzee/scene@1` document stores. */
+ *  {@link Scene.snapshot} emits and a `drawz/scene@1` document stores. */
 export interface ShapeRecordSnapshot {
   id: string;
   fields: { [K in keyof ShapeFields]?: NonNullable<ShapeFields[K]> };
@@ -849,7 +849,7 @@ export class Scene {
   }
 
   /** Every shape record with its per-field stamps, tombstones included, ordered by id: the
-   *  form a `drawzee/scene@1` document stores. Aids are not among them. Tombstones hold their
+   *  form a `drawz/scene@1` document stores. Aids are not among them. Tombstones hold their
    *  slot in {@link creationOrder}. Copied, so a snapshot never aliases the live store. */
   snapshot(): SceneSnapshot {
     const shapes: ShapeRecordSnapshot[] = [];

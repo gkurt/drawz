@@ -7,7 +7,7 @@
  * The module loads on the first paint that asks for it, or earlier where a page calls
  * {@link loadInk} itself. By default it is the copy inlined in this package, so it loads with no
  * setup in any bundler; {@link configureInk} hands it the wasm as a file instead, or an app's
- * own build over the `drawzee-web` crate. A paint asked for before it is there paints nothing, and the last
+ * own build over the `drawz-web` crate. A paint asked for before it is there paints nothing, and the last
  * one each context was asked for is made once it is. Where it cannot load (no browser, as
  * under Bun) nothing is painted.
  *
@@ -74,15 +74,15 @@ export type InkWasm = RequestInfo | URL | Response | BufferSource | WebAssembly.
 
 /**
  * The module's bindings, as wasm-bindgen writes them (`--target web`), of what is used here:
- * this package's own, or an app's build over the `drawzee-web` crate, which exports all of
+ * this package's own, or an app's build over the `drawz-web` crate, which exports all of
  * this too.
  */
 export interface InkBindings {
   default(options: { module_or_path: InkWasm }): Promise<unknown>;
   InkCanvas: new () => InkCanvas;
   set_look(accent: string, handle: string, hover: string, dot: string, hand: string, sans: string, mono: string): void;
-  /** The drawzee release the module was built from (`wasm/src/lib.rs`). */
-  drawzee_version(): string;
+  /** The drawz release the module was built from (`wasm/src/lib.rs`). */
+  drawz_version(): string;
 }
 
 type Glue = InkBindings;
@@ -91,14 +91,14 @@ type Glue = InkBindings;
 export interface InkOptions {
   /**
    * The module's wasm. Leave it out for this package's own, inlined; pass a URL to load it as
-   * a file of its own (it ships as `drawzee/drawzee_web_bg.wasm`), which keeps the base64 out
+   * a file of its own (it ships as `drawz/drawz_web_bg.wasm`), which keeps the base64 out
    * of the page. With `bindings`, the wasm of that build, and then it is required.
    */
   wasm?: InkWasm | Promise<InkWasm>;
   /**
-   * An app's own module, built over the `drawzee-web` crate (to paint its pointers natively,
+   * An app's own module, built over the `drawz-web` crate (to paint its pointers natively,
    * `paint_pointers_with`): its wasm-bindgen bindings, loaded in place of this package's. Its
-   * `drawzee-web` must be this package's release.
+   * `drawz-web` must be this package's release.
    */
   bindings?: () => Promise<InkBindings>;
 }
@@ -110,9 +110,9 @@ let options: InkOptions = {};
  * first paint or {@link loadInk}. Throws once the module is loading.
  */
 export function configureInk(next: InkOptions): void {
-  if (loading) throw new Error('drawzee: configureInk() after the ink module started loading; call it before the first paint');
+  if (loading) throw new Error('drawz: configureInk() after the ink module started loading; call it before the first paint');
   if (next.bindings !== undefined && next.wasm === undefined)
-    throw new Error("drawzee: configureInk({ bindings }) needs the build's `wasm` too");
+    throw new Error("drawz: configureInk({ bindings }) needs the build's `wasm` too");
   options = next;
 }
 
@@ -124,10 +124,10 @@ async function resolveModule(): Promise<{ module: Glue; wasm: InkWasm | Promise<
   // hands its wasm over. `wasm/pkg/` is `scripts/build.mjs`'s output, typed by `InkBindings`
   // so an unbuilt checkout still typechecks.
   // @ts-ignore
-  const module = (await import('#wasm/pkg/drawzee_web.js')) as Glue;
+  const module = (await import('#wasm/pkg/drawz_web.js')) as Glue;
   if (options.wasm !== undefined) return { module, wasm: options.wasm };
   // @ts-ignore
-  const { default: base64 } = (await import('#wasm/pkg/drawzee_web_inline.js')) as { default: string };
+  const { default: base64 } = (await import('#wasm/pkg/drawz_web_inline.js')) as { default: string };
   return { module, wasm: Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)) };
 }
 
@@ -164,8 +164,8 @@ export function loadInk(): Promise<void> {
     const { module, wasm } = await resolveModule();
     // Settled here: wasm-bindgen fetches a URL it is handed, but not one a promise resolves to.
     await module.default({ module_or_path: await wasm });
-    const built = module.drawzee_version();
-    const mismatch = `drawzee: the ink module was built from drawzee ${built}, the page's drawzee is ${PACKAGE_VERSION}; build it over drawzee-web ${PACKAGE_VERSION}`;
+    const built = module.drawz_version();
+    const mismatch = `drawz: the ink module was built from drawz ${built}, the page's drawz is ${PACKAGE_VERSION}; build it over drawz-web ${PACKAGE_VERSION}`;
     if (built !== PACKAGE_VERSION) throw new Error(mismatch);
     handLook(module);
     subscribeLook(() => handLook(module));

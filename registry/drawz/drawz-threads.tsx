@@ -9,14 +9,14 @@ import {
   type Thread,
   type ThreadArea,
   type ThreadPlace,
-} from 'drawzee';
-import { type ThreadsSurface, type ThreadsView, useThreadMedia, useThreads, useThreadsSource, useThreadWords } from 'drawzee/react/threads';
-import { useLayerProps } from 'drawzee/react/toolbar';
+} from 'drawz';
+import { type ThreadsSurface, type ThreadsView, useThreadMedia, useThreads, useThreadsSource, useThreadWords } from 'drawz/react/threads';
+import { useLayerProps } from 'drawz/react/toolbar';
 import { Check, CornerUpLeft, FileText, MapPin, MessageSquareText, Pencil, RotateCcw, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { type ReactNode, type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { ThreadComposer, type ThreadComposerHandle } from '@/components/drawzee/drawzee-thread-composer';
-import { Hint } from '@/components/drawzee/drawzee-toolbar';
-import { VoicePlayer } from '@/components/drawzee/drawzee-voice';
+import { ThreadComposer, type ThreadComposerHandle } from '@/components/drawz/drawz-thread-composer';
+import { Hint } from '@/components/drawz/drawz-toolbar';
+import { VoicePlayer } from '@/components/drawz/drawz-voice';
 import { Attachment, AttachmentContent, AttachmentMedia, AttachmentTitle } from '@/components/ui/attachment';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Bubble, BubbleContent } from '@/components/ui/bubble';
@@ -39,7 +39,7 @@ const CARD_ROOM = 360;
 /** A pin's side (px): a marker on the screen, the same size at every zoom. */
 const PIN = NOTE_PIN_PX;
 /** Marks the thread layer's own cards, which a press outside spends. */
-const CARD_ATTR = 'data-drawzee-thread-card';
+const CARD_ATTR = 'data-drawz-thread-card';
 
 type Px = { x: number; y: number };
 type Box = { left: number; top: number; width: number; height: number };
@@ -47,7 +47,7 @@ type Box = { left: number; top: number; width: number; height: number };
 /** Room the page's own bars take from the canvas's edges, in px. */
 type Inset = { top?: number; bottom?: number; left?: number; right?: number };
 
-export interface DrawzeeThreadsProps {
+export interface DrawzThreadsProps {
   surface: ThreadsSurface | null;
   /** Room the page's own bars take from the canvas's edges, which a card keeps clear of. */
   inset?: Inset;
@@ -69,7 +69,7 @@ export interface DrawzeeThreadsProps {
  * press lands elsewhere, and the press goes on to the drawing, which lets the note go or takes
  * another.
  */
-export function DrawzeeThreads({ surface, inset, takeFocus, className }: DrawzeeThreadsProps) {
+export function DrawzThreads({ surface, inset, takeFocus, className }: DrawzThreadsProps) {
   const view = useThreads(surface);
   const threads = useThreadsSource();
   const words = useThreadWords();
@@ -816,7 +816,7 @@ function IconButton({
   );
 }
 
-export interface DrawzeeThreadListProps {
+export interface DrawzThreadListProps {
   className?: string;
 }
 
@@ -825,7 +825,7 @@ export interface DrawzeeThreadListProps {
  * a box at the end for a new one about the whole drawing. Beside a drawing, or where it is shown
  * without its pins.
  */
-export function DrawzeeThreadList({ className }: DrawzeeThreadListProps) {
+export function DrawzThreadList({ className }: DrawzThreadListProps) {
   const view = useThreads(null);
   const threads = useThreadsSource();
   const words = useThreadWords();

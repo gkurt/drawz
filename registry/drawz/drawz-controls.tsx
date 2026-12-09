@@ -1,7 +1,7 @@
 'use client';
 
 import { Menu } from '@base-ui/react/menu';
-import { useChromeWords, useDragSelection, useLayerProps, useWheel } from 'drawzee/react/toolbar';
+import { useChromeWords, useDragSelection, useLayerProps, useWheel } from 'drawz/react/toolbar';
 import { ChevronDown, Search, Trash2 } from 'lucide-react';
 import {
   type FocusEvent,
@@ -14,8 +14,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { OptionGlyph } from '@/components/drawzee/drawzee-icons';
-import { Hint, popupClass } from '@/components/drawzee/drawzee-toolbar';
+import { OptionGlyph } from '@/components/drawz/drawz-icons';
+import { Hint, popupClass } from '@/components/drawz/drawz-toolbar';
 import { cn } from '@/lib/utils';
 
 /**

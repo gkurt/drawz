@@ -2,7 +2,7 @@
 # every built-in renderer paint onto. The TypeScript side has no package for this because a
 # browser supplies the canvas; here it is the one piece written from scratch.
 [package]
-name = "drawzee-canvas"
+name = "drawz-canvas"
 description = "Canvas 2D semantics on a Skia raster surface."
 version = "0.5.0"
 edition.workspace = true

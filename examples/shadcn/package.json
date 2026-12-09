@@ -1,5 +1,5 @@
 {
-  "name": "drawzee-example-shadcn",
+  "name": "drawz-example-shadcn",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cn": "^0.5.2",
-    "drawzee": "workspace:*",
+    "drawz": "workspace:*",
     "lucide-react": "^1.0.0",
     "modern-screenshot": "^4.7.0",
     "react": "^19.3.0",

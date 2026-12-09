@@ -2,7 +2,7 @@
  * What the app chooses of how the drawing's own chrome looks and which faces its text is set
  * in. One per page, as fonts are: set it before the first paint; a surface repaints when it
  * changes, so a theme switch can set it again. `crates/draw`'s `render/look.rs` is the same,
- * handed over by `drawzee/web`.
+ * handed over by `drawz/web`.
  */
 import { hexDigits } from '#src/model/color.ts';
 import type { TextFont } from '#src/model/shapes.ts';

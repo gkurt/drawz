@@ -1,4 +1,4 @@
-// An app's webpack config with nothing for drawzee in it.
+// An app's webpack config with nothing for drawz in it.
 import { fileURLToPath } from 'node:url';
 
 export default {

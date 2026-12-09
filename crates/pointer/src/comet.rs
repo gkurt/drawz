@@ -1,7 +1,7 @@
 //! A comet: the fading streak a pointer can leave behind a drag, tapered and faded by age, not by index, so a pointer that
 //! paused mid-drag keeps its bright end at the head.
 
-use drawzee_canvas::canvas2d::Canvas2d;
+use drawz_canvas::canvas2d::Canvas2d;
 
 pub struct CometPoint {
     pub x: f64,

@@ -1,5 +1,5 @@
 /**
- * `drawzee/dom`: a drawing shown in a page with no UI of its own. {@link createDrawing} makes
+ * `drawz/dom`: a drawing shown in a page with no UI of its own. {@link createDrawing} makes
  * the controller a toolbar drives (and `subscribe`s to); `mount` shows it in a container,
  * taking the pointer, the keys, the text box and the picture picker. Everything a page would
  * rather do itself is an option.
@@ -10,7 +10,7 @@
  */
 export { type Arrival, arrivalOf, type ArrivalOptions, DROP_ATTR, land, type PlaceImage, type ReadSvg } from './arrive.ts';
 export { svgMarks } from './svg-marks.ts';
-export { DRAWZEE_ATTR } from './attr.ts';
+export { DRAWZ_ATTR } from './attr.ts';
 export { type Camera, type CameraOptions, fitted, type View, viewportOf } from './camera.ts';
 export { browserCursor, type CursorGlyph, cursorKit, LUCIDE_CURSOR_GLYPHS, toolCursor } from './cursor.ts';
 export { createDrawing, type Drawing, type DrawingHooks, type MountOptions } from './drawing.ts';

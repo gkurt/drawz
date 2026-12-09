@@ -1,5 +1,5 @@
 /**
- * drawzee's own pointers at rest, for what places one like a sprite (a picker's swatch, a
+ * drawz's own pointers at rest, for what places one like a sprite (a picker's swatch, a
  * frozen picture) and keeps room around it: the TypeScript twin of `crates/pointer`'s sizes,
  * which paint them. `rest.test.ts` holds the two together.
  */
@@ -78,7 +78,7 @@ const AT_REST: Record<BuiltinPointer, PointerAtRest | null> = {
   arrowhead: dart(),
 };
 
-/** One of drawzee's pointers at rest; `null` for `os`, whose sprite is the system's. A fresh
+/** One of drawz's pointers at rest; `null` for `os`, whose sprite is the system's. A fresh
  *  copy, so a caller can keep it. */
 export function builtinPointerAtRest(kind: BuiltinPointer): PointerAtRest | null {
   const rest = AT_REST[kind];

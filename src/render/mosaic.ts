@@ -2,7 +2,7 @@
  * The mosaic: a rectangle that pixelates what is under it in the paint order, the picture and
  * the ink before it. The picture comes from the surface it sits on, handed over as a
  * {@link Backdrop}. Painted by `crates/draw` (`mosaic.rs`), in a page through
- * `drawzee/web`, which asks the page for the backdrop by hook.
+ * `drawz/web`, which asks the page for the backdrop by hook.
  *
  * The one rule: a mosaic never shows what it hides. A backdrop that is missing, undecoded,
  * mid-seek or tainted is a flat {@link NEUTRAL} ground. A failure must never degrade to

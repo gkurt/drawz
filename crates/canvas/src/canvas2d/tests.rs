@@ -132,13 +132,13 @@ fn a_family_list_falls_through_to_the_first_face_there_is() {
     assert!(register_font(&face, "Patrick Hand"));
     let mut c = Canvas2d::new(4, 4);
     c.set_font("24px \"No Such Face\", \"Patrick Hand\", cursive");
-    let listed = c.measure_text("drawzee");
+    let listed = c.measure_text("drawz");
     c.set_font("24px \"Patrick Hand\"");
-    assert_eq!(listed, c.measure_text("drawzee"));
+    assert_eq!(listed, c.measure_text("drawz"));
     c.set_font("24px sans-serif");
     assert_ne!(
         listed,
-        c.measure_text("drawzee"),
+        c.measure_text("drawz"),
         "the default face is another face"
     );
 }
@@ -147,9 +147,9 @@ fn a_family_list_falls_through_to_the_first_face_there_is() {
 fn the_system_ui_names_are_the_platform_ui_face() {
     let mut c = Canvas2d::new(4, 4);
     c.set_font("24px Helvetica");
-    let next = c.measure_text("drawzee");
+    let next = c.measure_text("drawz");
     c.set_font("24px \".AppleSystemUIFont\"");
-    let ui = c.measure_text("drawzee");
+    let ui = c.measure_text("drawz");
     for name in [
         "system-ui",
         "-apple-system",
@@ -158,7 +158,7 @@ fn the_system_ui_names_are_the_platform_ui_face() {
     ] {
         c.set_font(&format!("24px {name}, Helvetica"));
         let want = if cfg!(target_os = "macos") { ui } else { next };
-        assert_eq!(c.measure_text("drawzee"), want, "{name}");
+        assert_eq!(c.measure_text("drawz"), want, "{name}");
     }
     if cfg!(target_os = "macos") {
         assert_ne!(ui, next, "SF is not Helvetica");

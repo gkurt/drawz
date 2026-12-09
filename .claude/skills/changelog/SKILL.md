@@ -12,7 +12,7 @@ Releases are managed by [Tegami](https://tegami.fuma-nama.dev) (config in
 ```md
 ---
 packages:
-  drawzee: patch
+  drawz: patch
 ---
 
 ### Menu rows light up under the pointer

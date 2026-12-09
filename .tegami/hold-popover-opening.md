@@ -1,6 +1,6 @@
 ---
 packages:
-  drawzee: patch
+  drawz: patch
 ---
 
 ### A hold popover opens in place, fading in

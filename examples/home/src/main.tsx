@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import 'drawzee/fonts.css';
+import 'drawz/fonts.css';
 import { App } from './App.tsx';
 import './styles.css';
 

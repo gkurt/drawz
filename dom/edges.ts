@@ -1,6 +1,6 @@
 /**
  * The lines in a surface's backdrop, for a mark to snap onto: the backdrop painted small, its
- * edges found (`drawzee/edges`), and the answer kept until the picture changes. Read only when
+ * edges found (`drawz/edges`), and the answer kept until the picture changes. Read only when
  * a gesture snaps, so a surface nobody snaps on never pays for it.
  */
 import { analyze, type EdgeField, type EdgeOptions, fieldLines, lumaOf } from '#edges/index.ts';
@@ -16,7 +16,7 @@ export interface EdgeSnapOptions {
    *  screen's windows, leaves a thin line's sides 2 or 3 units off, and reading as wide as
    *  the page (1000) puts them exactly. */
   width?: number;
-  /** How a line is told from the rest; see `EdgeOptions` in `drawzee/edges`. */
+  /** How a line is told from the rest; see `EdgeOptions` in `drawz/edges`. */
   detect?: EdgeOptions;
   /** Edges less sure than this (`Edge.confidence`, 0 to 1) are not snapped onto. 0 by default. */
   minConfidence?: number;

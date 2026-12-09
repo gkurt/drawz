@@ -1,4 +1,4 @@
-//! The pointers drawzee ships: `os` (nothing; the machine's own arrow is the pointer), `aim` (a
+//! The pointers drawz ships: `os` (nothing; the machine's own arrow is the pointer), `aim` (a
 //! translucent dot), `laser` (lit, with a streak per held button and a pulse for a tap) and
 //! `arrowhead` (the dart). Plus [`draw_marks`], which lays the alphabet's letters the pointer
 //! did not say in its own body.
@@ -10,9 +10,9 @@ use crate::alphabet::{
 };
 use crate::arrowhead;
 use crate::comet::{draw_comet, CometPoint, CometStyle};
-use drawzee::pointer::history::{History, Press};
-use drawzee::render::look::look;
-use drawzee_canvas::canvas2d::Canvas2d;
+use drawz::pointer::history::{History, Press};
+use drawz::render::look::look;
+use drawz_canvas::canvas2d::Canvas2d;
 
 /// A pointer red, for an app that wants one; a pointer sent no colour is drawn in the look's
 /// `dot` (`setLook`).

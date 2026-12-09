@@ -1,290 +1,290 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
-  "name": "drawzee",
+  "name": "drawz",
   "homepage": "https://github.com/gkurt/drawzee",
   "items": [
     {
-      "name": "drawzee-icons",
+      "name": "drawz-icons",
       "type": "registry:component",
-      "title": "drawzee icons",
-      "description": "A Lucide icon for every drawzee tool, selection action, history button and parameter group, and a picture of every built-in option.",
-      "dependencies": ["drawzee", "lucide-react"],
+      "title": "drawz icons",
+      "description": "A Lucide icon for every drawz tool, selection action, history button and parameter group, and a picture of every built-in option.",
+      "dependencies": ["drawz", "lucide-react"],
       "files": [
         {
-          "path": "registry/drawzee/drawzee-icons.tsx",
+          "path": "registry/drawz/drawz-icons.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-icons.tsx"
+          "target": "components/drawz/drawz-icons.tsx"
         }
       ]
     },
     {
-      "name": "drawzee-toolbar",
+      "name": "drawz-toolbar",
       "type": "registry:component",
-      "title": "drawzee toolbar",
-      "description": "The tool bar and the style bar (palette, size, undo, redo, clear) over drawzee/react/toolbar.",
-      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "title": "drawz toolbar",
+      "description": "The tool bar and the style bar (palette, size, undo, redo, clear) over drawz/react/toolbar.",
+      "dependencies": ["drawz", "@base-ui/react", "lucide-react"],
       "files": [
         {
-          "path": "registry/drawzee/drawzee-icons.tsx",
+          "path": "registry/drawz/drawz-icons.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-icons.tsx"
+          "target": "components/drawz/drawz-icons.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-toolbar.tsx",
+          "path": "registry/drawz/drawz-toolbar.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-toolbar.tsx"
+          "target": "components/drawz/drawz-toolbar.tsx"
         }
       ]
     },
     {
-      "name": "drawzee-color-picker",
+      "name": "drawz-color-picker",
       "type": "registry:component",
-      "title": "drawzee colour picker",
+      "title": "drawz colour picker",
       "description": "A colour wheel behind one button: hue ring, shade triangle, opacity, typed values, presets and kept colours, picked by tap, hold-and-slide or the wheel.",
-      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "dependencies": ["drawz", "@base-ui/react", "lucide-react"],
       "files": [
         {
-          "path": "registry/drawzee/drawzee-icons.tsx",
+          "path": "registry/drawz/drawz-icons.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-icons.tsx"
+          "target": "components/drawz/drawz-icons.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-toolbar.tsx",
+          "path": "registry/drawz/drawz-toolbar.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-toolbar.tsx"
+          "target": "components/drawz/drawz-toolbar.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-controls.tsx",
+          "path": "registry/drawz/drawz-controls.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-controls.tsx"
+          "target": "components/drawz/drawz-controls.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-color-picker.tsx",
+          "path": "registry/drawz/drawz-color-picker.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-color-picker.tsx"
+          "target": "components/drawz/drawz-color-picker.tsx"
         }
       ]
     },
     {
-      "name": "drawzee-slider-button",
+      "name": "drawz-slider-button",
       "type": "registry:component",
       "title": "Slider button",
       "description": "A number behind one button: its icon and value on the key, a slider in a hold popover, with size and opacity tracks.",
-      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "dependencies": ["drawz", "@base-ui/react", "lucide-react"],
       "files": [
         {
-          "path": "registry/drawzee/drawzee-icons.tsx",
+          "path": "registry/drawz/drawz-icons.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-icons.tsx"
+          "target": "components/drawz/drawz-icons.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-toolbar.tsx",
+          "path": "registry/drawz/drawz-toolbar.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-toolbar.tsx"
+          "target": "components/drawz/drawz-toolbar.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-controls.tsx",
+          "path": "registry/drawz/drawz-controls.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-controls.tsx"
+          "target": "components/drawz/drawz-controls.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-color-picker.tsx",
+          "path": "registry/drawz/drawz-color-picker.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-color-picker.tsx"
+          "target": "components/drawz/drawz-color-picker.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-slider-button.tsx",
+          "path": "registry/drawz/drawz-slider-button.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-slider-button.tsx"
+          "target": "components/drawz/drawz-slider-button.tsx"
         }
       ]
     },
     {
-      "name": "drawzee-gradient-picker",
+      "name": "drawz-gradient-picker",
       "type": "registry:component",
       "title": "Gradient picker",
       "description": "A gradient behind one button: a ramp strip whose stops are added, dragged, cloned and coloured, with its shape, angle and centre, presets and kept gradients, in a hold popover.",
-      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "dependencies": ["drawz", "@base-ui/react", "lucide-react"],
       "files": [
         {
-          "path": "registry/drawzee/drawzee-icons.tsx",
+          "path": "registry/drawz/drawz-icons.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-icons.tsx"
+          "target": "components/drawz/drawz-icons.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-toolbar.tsx",
+          "path": "registry/drawz/drawz-toolbar.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-toolbar.tsx"
+          "target": "components/drawz/drawz-toolbar.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-controls.tsx",
+          "path": "registry/drawz/drawz-controls.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-controls.tsx"
+          "target": "components/drawz/drawz-controls.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-color-picker.tsx",
+          "path": "registry/drawz/drawz-color-picker.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-color-picker.tsx"
+          "target": "components/drawz/drawz-color-picker.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-gradient-picker.tsx",
+          "path": "registry/drawz/drawz-gradient-picker.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-gradient-picker.tsx"
+          "target": "components/drawz/drawz-gradient-picker.tsx"
         }
       ]
     },
     {
-      "name": "drawzee-selection-bar",
+      "name": "drawz-selection-bar",
       "type": "registry:component",
-      "title": "drawzee selection bar",
+      "title": "drawz selection bar",
       "description": "A bar beside the selection: its colours, its parameter groups and its actions, with a menu for the rest.",
-      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "dependencies": ["drawz", "@base-ui/react", "lucide-react"],
       "files": [
         {
-          "path": "registry/drawzee/drawzee-icons.tsx",
+          "path": "registry/drawz/drawz-icons.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-icons.tsx"
+          "target": "components/drawz/drawz-icons.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-toolbar.tsx",
+          "path": "registry/drawz/drawz-toolbar.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-toolbar.tsx"
+          "target": "components/drawz/drawz-toolbar.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-controls.tsx",
+          "path": "registry/drawz/drawz-controls.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-controls.tsx"
+          "target": "components/drawz/drawz-controls.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-color-picker.tsx",
+          "path": "registry/drawz/drawz-color-picker.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-color-picker.tsx"
+          "target": "components/drawz/drawz-color-picker.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-selection-bar.tsx",
+          "path": "registry/drawz/drawz-selection-bar.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-selection-bar.tsx"
+          "target": "components/drawz/drawz-selection-bar.tsx"
         }
       ]
     },
     {
-      "name": "drawzee-canvas",
+      "name": "drawz-canvas",
       "type": "registry:component",
       "title": "Canvas picker",
       "description": "What the drawing is made on: its background, its pattern and the pattern's spacing.",
-      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "dependencies": ["drawz", "@base-ui/react", "lucide-react"],
       "files": [
         {
-          "path": "registry/drawzee/drawzee-icons.tsx",
+          "path": "registry/drawz/drawz-icons.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-icons.tsx"
+          "target": "components/drawz/drawz-icons.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-toolbar.tsx",
+          "path": "registry/drawz/drawz-toolbar.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-toolbar.tsx"
+          "target": "components/drawz/drawz-toolbar.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-controls.tsx",
+          "path": "registry/drawz/drawz-controls.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-controls.tsx"
+          "target": "components/drawz/drawz-controls.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-color-picker.tsx",
+          "path": "registry/drawz/drawz-color-picker.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-color-picker.tsx"
+          "target": "components/drawz/drawz-color-picker.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-canvas.tsx",
+          "path": "registry/drawz/drawz-canvas.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-canvas.tsx"
+          "target": "components/drawz/drawz-canvas.tsx"
         }
       ]
     },
     {
-      "name": "drawzee-map",
+      "name": "drawz-map",
       "type": "registry:component",
       "title": "Map and zoom menu",
       "description": "A canvas's map in a corner while some of it is out of view, and the zoom menu a right-click opens.",
-      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "dependencies": ["drawz", "@base-ui/react", "lucide-react"],
       "files": [
         {
-          "path": "registry/drawzee/drawzee-icons.tsx",
+          "path": "registry/drawz/drawz-icons.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-icons.tsx"
+          "target": "components/drawz/drawz-icons.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-toolbar.tsx",
+          "path": "registry/drawz/drawz-toolbar.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-toolbar.tsx"
+          "target": "components/drawz/drawz-toolbar.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-map.tsx",
+          "path": "registry/drawz/drawz-map.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-map.tsx"
+          "target": "components/drawz/drawz-map.tsx"
         }
       ]
     },
     {
-      "name": "drawzee-ladder",
+      "name": "drawz-ladder",
       "type": "registry:component",
       "title": "Attachment ladder",
       "description": "What the shape being placed will belong to: an outline on that rung, and a panel naming it that a hand swipes to step.",
-      "dependencies": ["drawzee", "lucide-react"],
+      "dependencies": ["drawz", "lucide-react"],
       "files": [
         {
-          "path": "registry/drawzee/drawzee-ladder.tsx",
+          "path": "registry/drawz/drawz-ladder.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-ladder.tsx"
+          "target": "components/drawz/drawz-ladder.tsx"
         }
       ]
     },
     {
-      "name": "drawzee-threads",
+      "name": "drawz-threads",
       "type": "registry:component",
       "title": "Comment threads",
       "description": "Comment threads over a drawing on shadcn/ui's chat components: pins, the card a pin opens, a list, and a box that takes words, files and voice notes.",
-      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "dependencies": ["drawz", "@base-ui/react", "lucide-react"],
       "registryDependencies": ["message", "bubble", "message-scroller", "attachment", "marker", "avatar", "input-group", "button"],
       "files": [
         {
-          "path": "registry/drawzee/drawzee-icons.tsx",
+          "path": "registry/drawz/drawz-icons.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-icons.tsx"
+          "target": "components/drawz/drawz-icons.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-toolbar.tsx",
+          "path": "registry/drawz/drawz-toolbar.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-toolbar.tsx"
+          "target": "components/drawz/drawz-toolbar.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-voice.tsx",
+          "path": "registry/drawz/drawz-voice.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-voice.tsx"
+          "target": "components/drawz/drawz-voice.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-thread-composer.tsx",
+          "path": "registry/drawz/drawz-thread-composer.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-thread-composer.tsx"
+          "target": "components/drawz/drawz-thread-composer.tsx"
         },
         {
-          "path": "registry/drawzee/drawzee-threads.tsx",
+          "path": "registry/drawz/drawz-threads.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-threads.tsx"
+          "target": "components/drawz/drawz-threads.tsx"
         }
       ]
     },
     {
-      "name": "drawzee-picture-sources",
+      "name": "drawz-picture-sources",
       "type": "registry:component",
       "title": "Picture sources",
       "description": "Where the Image tool's picture comes from, asked where it lands: a file, the camera on a touch device, a screen the browser shares, or the app's own sources.",
-      "dependencies": ["drawzee", "@base-ui/react", "lucide-react"],
+      "dependencies": ["drawz", "@base-ui/react", "lucide-react"],
       "files": [
         {
-          "path": "registry/drawzee/drawzee-picture-sources.tsx",
+          "path": "registry/drawz/drawz-picture-sources.tsx",
           "type": "registry:component",
-          "target": "components/drawzee/drawzee-picture-sources.tsx"
+          "target": "components/drawz/drawz-picture-sources.tsx"
         }
       ]
     }

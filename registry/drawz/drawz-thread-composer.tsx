@@ -1,12 +1,12 @@
 'use client';
 
-import type { MessagePart } from 'drawzee';
-import type { VoiceClip, VoiceRecording } from 'drawzee/dom';
-import { useThreadMedia, useThreadWords, useVoiceRecorder } from 'drawzee/react/threads';
+import type { MessagePart } from 'drawz';
+import type { VoiceClip, VoiceRecording } from 'drawz/dom';
+import { useThreadMedia, useThreadWords, useVoiceRecorder } from 'drawz/react/threads';
 import { FileText, Mic, Paperclip, Square, X } from 'lucide-react';
 import { type ReactNode, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { Hint } from '@/components/drawzee/drawzee-toolbar';
-import { clock } from '@/components/drawzee/drawzee-voice';
+import { Hint } from '@/components/drawz/drawz-toolbar';
+import { clock } from '@/components/drawz/drawz-voice';
 import {
   Attachment,
   AttachmentAction,

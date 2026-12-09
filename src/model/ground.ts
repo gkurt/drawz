@@ -15,7 +15,7 @@ import { hexDigits } from './color.ts';
 
 /** How the ground is ruled. Each is drawn in the drawing's own units, so it pans and zooms
  *  with the ink. A name the renderer does not know is the page's to paint
- *  (`setGroundPainter` in `drawzee/web`). */
+ *  (`setGroundPainter` in `drawz/web`). */
 export type GroundPattern = 'none' | 'dots' | 'grid' | 'graph' | 'lines' | 'isometric' | (string & {});
 
 /** The patterns every renderer draws, in the order a picker offers them. */

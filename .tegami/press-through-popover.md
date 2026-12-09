@@ -1,6 +1,6 @@
 ---
 packages:
-  drawzee: patch
+  drawz: patch
 ---
 
 ### A selection handle drags while a popover of the selection bar is open

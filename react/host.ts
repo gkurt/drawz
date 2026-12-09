@@ -42,8 +42,8 @@ export function keptForm(raw: unknown): string | null {
   return `#${digits.length === 8 && digits.endsWith('ff') ? digits.slice(0, 6) : digits}`;
 }
 
-const KEPT_KEY = 'drawzee.kept-colors';
-const KEPT_CHANGED = 'drawzee:kept-colors';
+const KEPT_KEY = 'drawz.kept-colors';
+const KEPT_CHANGED = 'drawz:kept-colors';
 /** How many kept colours a list holds; the oldest fall off. */
 export const KEPT_LIMIT = 16;
 
@@ -83,8 +83,8 @@ export const localKeptColors: KeptColors = {
   },
 };
 
-const KEPT_GRADIENTS_KEY = 'drawzee.kept-gradients';
-const KEPT_GRADIENTS_CHANGED = 'drawzee:kept-gradients';
+const KEPT_GRADIENTS_KEY = 'drawz.kept-gradients';
+const KEPT_GRADIENTS_CHANGED = 'drawz:kept-gradients';
 
 /** The browser's own list of kept gradients, beside {@link localKeptColors} and kept as it is. */
 export const localKeptGradients: KeptGradients = {

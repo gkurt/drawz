@@ -138,18 +138,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "drawzee"
+name = "drawz"
 version = "0.5.0"
 dependencies = [
  "base64",
- "drawzee-canvas",
+ "drawz-canvas",
  "serde",
  "serde_json",
  "skia-safe",
 ]
 
 [[package]]
-name = "drawzee-canvas"
+name = "drawz-canvas"
 version = "0.5.0"
 dependencies = [
  "base64",
@@ -167,20 +167,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "drawzee-pointer"
+name = "drawz-pointer"
 version = "0.5.0"
 dependencies = [
- "drawzee",
- "drawzee-canvas",
+ "drawz",
+ "drawz-canvas",
 ]
 
 [[package]]
-name = "drawzee-web"
+name = "drawz-web"
 version = "0.5.0"
 dependencies = [
- "drawzee",
- "drawzee-canvas",
- "drawzee-pointer",
+ "drawz",
+ "drawz-canvas",
+ "drawz-pointer",
  "js-sys",
  "serde_json",
  "wasm-bindgen",

@@ -3,8 +3,8 @@
 
 use std::collections::HashSet;
 
-use drawzee_canvas::canvas2d::Canvas2d;
-use drawzee_pointer::alphabet::{
+use drawz_canvas::canvas2d::Canvas2d;
+use drawz_pointer::alphabet::{
     draw_mouse_mark, gesture_of, radii_for, sector_of, Footprint, Gesture, Mark, MarkKind, Phase,
     ARROW_CLEARANCE_PT,
 };

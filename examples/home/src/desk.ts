@@ -2,8 +2,8 @@
 // round it, painted into one picture the user drags by their title bars, raises and closes. The picture is the drawing's backdrop, so
 // a mosaic follows a window as it moves; the page also knows where every window, button and
 // line of writing is, for the attachment ladder and the Highlighter.
-import { type AttachRung, type Controller, type FrameRect, type Point, type SourcePixels, targetFramePose, type TextRun } from 'drawzee';
-import { mediaBackdrop } from 'drawzee/backdrop';
+import { type AttachRung, type Controller, type FrameRect, type Point, type SourcePixels, targetFramePose, type TextRun } from 'drawz';
+import { mediaBackdrop } from 'drawz/backdrop';
 
 /** The desk's size in page units; the page is `LOGICAL_WIDTH` wide. */
 export const DESK = { w: 1000, h: 620 };

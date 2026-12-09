@@ -8,8 +8,8 @@ use crate::heading::{
     angle_lerp, HEADING_CATCH, HEADING_EASE_SECS, HEADING_SECS, HEADING_STEPS, RESTING_PT_S,
 };
 use crate::renderers::Frame;
-use drawzee::pointer::history::History;
-use drawzee_canvas::canvas2d::Canvas2d;
+use drawz::pointer::history::History;
+use drawz_canvas::canvas2d::Canvas2d;
 
 pub const ARROWHEAD_LENGTH_PT: f64 = 22.0;
 const ARROWHEAD_HALF_PT: f64 = 8.5;

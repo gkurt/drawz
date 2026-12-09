@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "drawzee",
+      "name": "drawz",
       "dependencies": {
         "fractional-indexing": "^4.0.0",
       },
@@ -36,9 +36,9 @@
       ],
     },
     "examples/basic": {
-      "name": "drawzee-example-basic",
+      "name": "drawz-example-basic",
       "dependencies": {
-        "drawzee": "workspace:*",
+        "drawz": "workspace:*",
         "react": "^19.3.0",
         "react-dom": "^19.3.0",
       },
@@ -48,14 +48,14 @@
       },
     },
     "examples/home": {
-      "name": "drawzee-example-home",
+      "name": "drawz-example-home",
       "dependencies": {
         "@base-ui/react": "^1.8.0",
         "@shadcn/react": "^0.3.1",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "cn": "^0.5.2",
-        "drawzee": "workspace:*",
+        "drawz": "workspace:*",
         "lucide-react": "^1.0.0",
         "react": "^19.3.0",
         "react-dom": "^19.3.0",
@@ -70,14 +70,14 @@
       },
     },
     "examples/shadcn": {
-      "name": "drawzee-example-shadcn",
+      "name": "drawz-example-shadcn",
       "dependencies": {
         "@base-ui/react": "^1.8.0",
         "@shadcn/react": "^0.3.1",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "cn": "^0.5.2",
-        "drawzee": "workspace:*",
+        "drawz": "workspace:*",
         "lucide-react": "^1.0.0",
         "modern-screenshot": "^4.7.0",
         "react": "^19.3.0",
@@ -348,13 +348,13 @@
 
     "detect-libc": ["detect-libc@2.1.2", "", {}, "sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ=="],
 
-    "drawzee": ["drawzee@root:", {}],
+    "drawz": ["drawz@root:", {}],
 
-    "drawzee-example-basic": ["drawzee-example-basic@workspace:examples/basic"],
+    "drawz-example-basic": ["drawz-example-basic@workspace:examples/basic"],
 
-    "drawzee-example-home": ["drawzee-example-home@workspace:examples/home"],
+    "drawz-example-home": ["drawz-example-home@workspace:examples/home"],
 
-    "drawzee-example-shadcn": ["drawzee-example-shadcn@workspace:examples/shadcn"],
+    "drawz-example-shadcn": ["drawz-example-shadcn@workspace:examples/shadcn"],
 
     "dts-resolver": ["dts-resolver@3.0.0", "", { "peerDependencies": { "oxc-resolver": ">=11.0.0" }, "optionalPeers": ["oxc-resolver"] }, "sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q=="],
 

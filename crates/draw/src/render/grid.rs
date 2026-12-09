@@ -10,7 +10,7 @@
 //! tile to it, and [`GridReveal::paint`] draws that box. A page paints its whole canvas
 //! and lets the compositor find the dirty part; a native surface uploads what it draws.
 
-use drawzee_canvas::canvas2d::Canvas2d;
+use drawz_canvas::canvas2d::Canvas2d;
 
 use crate::render::viewport::{to_screen, viewport_scale, Viewport};
 
@@ -208,7 +208,7 @@ impl GridPlan {
     /// Part of the same Rust-side split as [`GridReveal::step`] and [`GridReveal::paint`]:
     /// a page paints its whole canvas and lets the compositor find the dirty part, so its
     /// twin has nothing to size. The raster drawn into may be larger than this
-    /// (`drawzee_canvas::canvas2d::grow_for`); the tile is what is drawn and uploaded.
+    /// (`drawz_canvas::canvas2d::grow_for`); the tile is what is drawn and uploaded.
     pub fn tile(&self, canvas: (f64, f64)) -> Option<Tile> {
         let x0 = self.x0.floor().max(0.0);
         let y0 = self.y0.floor().max(0.0);

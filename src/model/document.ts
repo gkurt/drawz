@@ -1,6 +1,6 @@
 import type { OpBatch } from '#src/sync/ops.ts';
 /**
- * `drawzee/scene@1`: the portable document form of a {@link Scene}. The op stream is how
+ * `drawz/scene@1`: the portable document form of a {@link Scene}. The op stream is how
  * a drawing travels between peers; this is how one is saved, loaded and merged. Every
  * record carries its per-field stamps, so a load is lossless and a merge is still
  * last-write-wins, plus what an op stream leaves implicit: `actors` (on the wire an author
@@ -12,7 +12,7 @@ import type { OpBatch } from '#src/sync/ops.ts';
  * rename leaves them alone.
  *
  * A document also travels inside an SVG of the drawing ({@link embedDocument}): the picture
- * for every other reader, the document in its `<metadata>` for drawzee, which reads it back
+ * for every other reader, the document in its `<metadata>` for drawz, which reads it back
  * and ignores the picture. An edit made to the picture elsewhere is not read.
  *
  * Not the annotation export (`../export.ts`), the lossy semantic view handed to a reader
@@ -26,10 +26,10 @@ import { IDENTITY_TRANSFORM, LOGICAL_WIDTH, type ShapeFields } from './shapes.ts
 import type { MessageFields, MessageRecordSnapshot, ThreadFields, ThreadRecordSnapshot } from './threads.ts';
 
 /** The only format tag this module reads or writes. */
-export const SCENE_FORMAT = 'drawzee/scene@1';
+export const SCENE_FORMAT = 'drawz/scene@1';
 
 /** The XML namespace a document is kept under inside an SVG. */
-export const SCENE_NAMESPACE = 'urn:drawzee:scene';
+export const SCENE_NAMESPACE = 'urn:drawz:scene';
 
 /** The `src` prefix marking an image as a reference into {@link SceneDocument.assets}: `asset:<sha256>`. */
 export const ASSET_SCHEME = 'asset:';
@@ -66,7 +66,7 @@ export interface SceneDocument {
   assets: Record<string, AssetEntry>;
 }
 
-/** A file that isn't a readable `drawzee/scene@1` document, with a reason fit for the user. */
+/** A file that isn't a readable `drawz/scene@1` document, with a reason fit for the user. */
 export class SceneFormatError extends Error {
   constructor(reason: string) {
     super(reason);
@@ -309,7 +309,7 @@ export function importMapping(doc: SceneDocument, taken: Iterable<string>, suffi
 }
 
 /**
- * `svg` with `doc` kept in its `<metadata>`, so the file opens in drawzee whole. The namespace
+ * `svg` with `doc` kept in its `<metadata>`, so the file opens in drawz whole. The namespace
  * is declared on the element itself, so it needs nothing of the root, and a tool that moves
  * the declaration up or renames its prefix leaves it readable.
  */
@@ -317,7 +317,7 @@ export function embedDocument(svg: string, doc: SceneDocument): string {
   const open = /<svg\b[^>]*>/.exec(svg);
   if (!open) throw new SceneFormatError('not an SVG');
   const at = open.index + open[0].length;
-  const kept = `<metadata><drawzee:scene xmlns:drawzee="${SCENE_NAMESPACE}">${escapeXml(serializeDocument(doc))}</drawzee:scene></metadata>`;
+  const kept = `<metadata><drawz:scene xmlns:drawz="${SCENE_NAMESPACE}">${escapeXml(serializeDocument(doc))}</drawz:scene></metadata>`;
   return svg.slice(0, at) + kept + svg.slice(at);
 }
 

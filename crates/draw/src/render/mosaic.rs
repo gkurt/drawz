@@ -11,8 +11,8 @@
 //! order: the picture, and the ink painted before it, read back from the canvas being painted.
 //! A magnifier's lens enlarges the same, so a lens over a mosaic shows the mosaic.
 
-use drawzee_canvas::canvas2d::Canvas2d;
-use drawzee_canvas::paint::Paint;
+use drawz_canvas::canvas2d::Canvas2d;
+use drawz_canvas::paint::Paint;
 
 use crate::model::erased::ErasedTrail;
 use crate::model::matrix::multiply;
@@ -519,7 +519,7 @@ impl<'a> MosaicPass<'a> {
     /// block the ground: what was under the mosaic vanishes rather than blurs. Only a 2:1 draw
     /// averages every texel evenly, so the region is halved that way while the blocks are an
     /// even number of texels across, and what is left, an odd number, is averaged here.
-    fn reduced(&mut self, w: i32, h: i32) -> drawzee_canvas::canvas2d::Image {
+    fn reduced(&mut self, w: i32, h: i32) -> drawz_canvas::canvas2d::Image {
         let (w, h) = (w.max(1), h.max(1));
         let region = self.region.as_mut().expect("under built it");
         let (mut cw, mut ch) = region.size();
@@ -549,7 +549,7 @@ impl<'a> MosaicPass<'a> {
             let pixels = rest.expect("drawn above").pixels();
             let averaged = box_average(&pixels, (cw, ch), (w, h));
             if let Some(blocks) =
-                drawzee_canvas::canvas2d::image_from_rgba(w as u32, h as u32, &averaged, true)
+                drawz_canvas::canvas2d::image_from_rgba(w as u32, h as u32, &averaged, true)
             {
                 image = blocks;
                 (cw, ch) = (w, h);

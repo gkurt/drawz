@@ -1,9 +1,9 @@
-import type { ToolId } from 'drawzee';
-import { DrawingCanvas, useDrawing, useDrawingState } from 'drawzee/react';
+import type { ToolId } from 'drawz';
+import { DrawingCanvas, useDrawing, useDrawingState } from 'drawz/react';
 // The same drawing in React: the toolbar re-renders only when the tool it reads changes.
 import { useReducer } from 'react';
 import { createRoot } from 'react-dom/client';
-import 'drawzee/fonts.css';
+import 'drawz/fonts.css';
 
 const TOOLS: ToolId[] = ['select', 'pen', 'arrow', 'rect', 'text', 'eraser'];
 

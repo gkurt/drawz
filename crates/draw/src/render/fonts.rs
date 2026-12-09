@@ -23,7 +23,7 @@ const PATRICK_HAND: &[u8] = include_bytes!("../../fonts/PatrickHand-Regular.woff
 /// Idempotent; false when the platform cannot read the face.
 pub fn load_text_font() -> bool {
     static LOADED: OnceLock<bool> = OnceLock::new();
-    *LOADED.get_or_init(|| drawzee_canvas::canvas2d::register_font(PATRICK_HAND, "Patrick Hand"))
+    *LOADED.get_or_init(|| drawz_canvas::canvas2d::register_font(PATRICK_HAND, "Patrick Hand"))
 }
 
 /// The bundled face as a stylesheet rule, for a file read where the face is not installed:

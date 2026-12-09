@@ -1,5 +1,5 @@
 // What the published package is: every entry built into `dist/` (JavaScript and its types) by
-// tsdown, its source behind the `drawzee@dev` condition, and no Rust: an app needs no toolchain
+// tsdown, its source behind the `drawz@dev` condition, and no Rust: an app needs no toolchain
 // to load the ink module, which is built and inlined. `bun run build` and the consumer check in
 // CI (`scripts/consumers/`) prove the built files themselves.
 import { describe, expect, test } from 'bun:test';
@@ -19,7 +19,7 @@ describe('the published package', () => {
   test('builds every entry: its source in development, its JavaScript and types from dist/', () => {
     expect(entries.length).toBeGreaterThan(0);
     for (const [name, entry] of entries) {
-      const dev = entry['drawzee@dev'];
+      const dev = entry['drawz@dev'];
       const shape = {
         name,
         dev: dev !== undefined && existsSync(join(ROOT, dev)),
@@ -28,12 +28,12 @@ describe('the published package', () => {
         default: entry.default?.startsWith('./dist/') && entry.default.endsWith('.js'),
         order: Object.keys(entry).join(','),
       };
-      expect(shape).toEqual({ name, dev: true, built: true, types: true, default: true, order: 'drawzee@dev,types,default' });
+      expect(shape).toEqual({ name, dev: true, built: true, types: true, default: true, order: 'drawz@dev,types,default' });
     }
   });
 
   test('ships the wasm as a file for an app that serves it itself', () => {
-    expect(pkg.exports['./drawzee_web_bg.wasm']).toBe('./dist/drawzee_web_bg.wasm');
+    expect(pkg.exports['./drawz_web_bg.wasm']).toBe('./dist/drawz_web_bg.wasm');
   });
 
   test('ships no Rust and no TypeScript source', () => {

@@ -1,5 +1,5 @@
-import { look, type SelectionAction, type SizeMeaning, type ToolId } from 'drawzee';
-import { type HistoryAction, optionLabel } from 'drawzee/toolbar';
+import { look, type SelectionAction, type SizeMeaning, type ToolId } from 'drawz';
+import { type HistoryAction, optionLabel } from 'drawz/toolbar';
 import {
   AlignCenterHorizontal,
   AlignCenterVertical,
@@ -321,7 +321,7 @@ function EndGlyph({ paramKey, option }: { paramKey: string; option: string }) {
 
 /** An option's picture: its icon, a sketch of the line, path, plate or effect it makes, its
  *  face for a font, an arrow's end, and failing all of those its name: `label`, the app's own
- *  word for it, or drawzee's. */
+ *  word for it, or drawz's. */
 export function OptionGlyph({ paramKey, option, label }: { paramKey: string; option: string; label?: string }) {
   const Icon = OPTION_ICONS[paramKey]?.[option];
   if (Icon) return <Icon className="size-4" />;

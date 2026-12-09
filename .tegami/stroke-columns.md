@@ -1,6 +1,6 @@
 ---
 packages:
-  drawzee: minor
+  drawz: minor
 ---
 
 ### A stroke's points are stored and sent as rounded columns

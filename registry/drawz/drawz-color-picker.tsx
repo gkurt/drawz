@@ -1,6 +1,6 @@
 'use client';
 
-import { alphaOf, brushDefaults, brushPresets, cmdOrCtrlHeld, colorChange, hexDigits, tonesOf, withOpacity } from 'drawzee';
+import { alphaOf, brushDefaults, brushPresets, cmdOrCtrlHeld, colorChange, hexDigits, tonesOf, withOpacity } from 'drawz';
 import {
   HoldPopover,
   PICK_INERT_ATTR,
@@ -19,7 +19,7 @@ import {
   useSampleColor,
   useToolSource,
   useWheel,
-} from 'drawzee/react/toolbar';
+} from 'drawz/react/toolbar';
 import {
   channelsOf,
   type ColorFormat,
@@ -39,11 +39,11 @@ import {
   shadeCorners,
   shadePoint,
   workingHue,
-} from 'drawzee/toolbar';
+} from 'drawz/toolbar';
 import { Check, Pipette, Plus, X } from 'lucide-react';
 import { type CSSProperties, type ReactElement, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { rowClass, rowLabelClass, SegmentedControl } from '@/components/drawzee/drawzee-controls';
-import { Hint, useToolBarKeys } from '@/components/drawzee/drawzee-toolbar';
+import { rowClass, rowLabelClass, SegmentedControl } from '@/components/drawz/drawz-controls';
+import { Hint, useToolBarKeys } from '@/components/drawz/drawz-toolbar';
 import { cn } from '@/lib/utils';
 
 /** The transparency chequer, painted as the element's own background: a child would clip to

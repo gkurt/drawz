@@ -892,7 +892,7 @@ export class Controller {
     return box ? { x: box.minX, y: box.minY, w: box.maxX - box.minX, h: box.maxY - box.minY } : null;
   }
 
-  /** The drawing as a portable `drawzee/scene@1` document. Tombstones travel with it, so
+  /** The drawing as a portable `drawz/scene@1` document. Tombstones travel with it, so
    *  exported annotation ids survive a round trip. */
   toDocument(options: { savedAt?: string; actors?: ActorEntry[]; assets?: Record<string, AssetEntry> } = {}): SceneDocument {
     return toDocument(this.ctl.scene.snapshot(), options);

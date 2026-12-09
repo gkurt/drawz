@@ -1,7 +1,7 @@
-//! `drawzee`, natively, as far as a native surface has needed it: the grid reveal
+//! `drawz`, natively, as far as a native surface has needed it: the grid reveal
 //! ([`render::grid`]), the viewport it is pinned to ([`render::viewport`]), and the ink
 //! renderer ([`render::renderer`]), the only one: a native app paints with it directly and
-//! every page through `drawzee`, compiled to wasm. Under them is the model ([`model`]).
+//! every page through `drawz`, compiled to wasm. Under them is the model ([`model`]).
 //! The controller, the scene and the export are TypeScript only.
 //!
 //! File for file with `src` where a counterpart exists, directory included:

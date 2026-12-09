@@ -1,9 +1,9 @@
-//! A pointer in drawzee's live layer, painted natively: its body if it is one of
+//! A pointer in drawz's live layer, painted natively: its body if it is one of
 //! [`Builtin`]'s, and the gesture alphabet around it where its style asks for the marks
 //! (`PointerStyle.marks`). A drawing surface usually does not: ripples on every pen stroke.
 
-use drawzee::render::renderer::{PointerFrame, PointerPicture};
-use drawzee_canvas::canvas2d::Canvas2d;
+use drawz::render::renderer::{PointerFrame, PointerPicture};
+use drawz_canvas::canvas2d::Canvas2d;
 
 use crate::alphabet::{clearance_of, reach_of, Footprint, Gesture};
 use crate::renderers::{draw_marks, Builtin, Frame, Over};
@@ -29,7 +29,7 @@ pub fn paint_live(ctx: &mut Canvas2d, frame: &PointerFrame) -> bool {
         body.draw(ctx, &at);
     }
     if frame.marks {
-        // A kind drawzee paints knows its own room and gestures; an app's says them in its style.
+        // A kind drawz paints knows its own room and gestures; an app's says them in its style.
         let footprint = body
             .and_then(Builtin::footprint)
             .or_else(|| frame.clearance.map(|clearance| Footprint { clearance }))

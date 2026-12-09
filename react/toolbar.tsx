@@ -1,5 +1,5 @@
 /**
- * `drawzee/react/toolbar`: a drawing's chrome with no look of its own, on Base UI. Every part
+ * `drawz/react/toolbar`: a drawing's chrome with no look of its own, on Base UI. Every part
  * forwards Base UI's props (`className`, `render`, ...) and says its state in data attributes
  * (`data-pressed`, `data-disabled`, `data-mixed`, `data-side`), so a page styles it as it
  * likes. Words come from {@link ToolbarProvider}'s `labels`, English otherwise.
@@ -193,14 +193,14 @@ export interface ChromeProviderProps {
   /** The clipboard a picker copies to, and reads from where the page gets no `paste` event.
    *  The page's own by default, write only. */
   clipboard?: ChromeClipboard;
-  /** Attributes put on every layer of the chrome, beside `data-drawzee`: see
+  /** Attributes put on every layer of the chrome, beside `data-drawz`: see
    *  {@link ToolbarProviderProps.layer}. */
   layer?: Readonly<Record<string, string>>;
   children: ReactNode;
 }
 
 /**
- * The app's words and abilities for every drawzee part under it, with or without a drawing:
+ * The app's words and abilities for every drawz part under it, with or without a drawing:
  * a colour picker, a map, a zoom menu. A {@link ToolbarProvider} inside takes what it does not
  * set itself from here, so an app sets its eyedropper and kept colours once at its root.
  */
@@ -223,7 +223,7 @@ export function ChromeProvider({ labels, words, sampleColor, keptColors, keptGra
 
 function useChrome(): Chrome {
   const chrome = use(ChromeContext);
-  if (!chrome) throw new Error('drawzee/react/toolbar: render this inside a <ToolbarProvider>.');
+  if (!chrome) throw new Error('drawz/react/toolbar: render this inside a <ToolbarProvider>.');
   return chrome;
 }
 
@@ -237,7 +237,7 @@ export function useToolbarModel(drawing: DrawingSource): ToolbarModel {
 export function useToolbarState(model?: ToolbarModel): ToolbarState {
   const chrome = use(ChromeContext);
   const m = model ?? chrome?.model;
-  if (!m) throw new Error('drawzee/react/toolbar: pass a model or render inside a <ToolbarProvider>.');
+  if (!m) throw new Error('drawz/react/toolbar: pass a model or render inside a <ToolbarProvider>.');
   return useSyncExternalStore(
     useCallback((listener) => m.subscribe(listener), [m]),
     () => m.state,
@@ -302,7 +302,7 @@ export interface ToolbarProviderProps {
    *  The page's own by default, write only. */
   clipboard?: ChromeClipboard;
   /** Attributes put on every layer of the chrome, those floated over the page in a portal (the
-   *  selection bar, its popovers, menus and hints) included, beside `data-drawzee`: for a host
+   *  selection bar, its popovers, menus and hints) included, beside `data-drawz`: for a host
    *  that tells its interface apart from what is under it, as a click-through window does. */
   layer?: Readonly<Record<string, string>>;
   /** Where the files a comment carries are kept, as `ThreadsProvider` takes it. */
@@ -359,7 +359,7 @@ export function useGround(): [Ground, (change: GroundFields) => void] {
   return [ground, useCallback((change: GroundFields) => model.setGround(change), [model])];
 }
 
-/** What a map and a zoom menu read of a view, any view: a drawzee surface's camera
+/** What a map and a zoom menu read of a view, any view: a drawz surface's camera
  *  ({@link useSurfaceMap}) or a page's own pan and zoom over a picture. Points and regions are
  *  fractions of what is mapped. */
 export interface ViewControls {
@@ -484,7 +484,7 @@ export function useAttachLadder(surface: Surface | null, options: AttachLadderOp
 }
 
 /** The Image tool asking where its picture comes from, on a surface offering several
- *  sources: what `DrawzeePictureSources` opens on. */
+ *  sources: what `DrawzPictureSources` opens on. */
 export interface PictureAsk {
   /** Where the picture will land, in client px (the page's viewport): where to ask. */
   client: { x: number; y: number };
@@ -789,7 +789,7 @@ export function useToolSource(): ToolSource {
   const held = use(ToolsContext);
   const own = useModelTools();
   const source = held ?? own;
-  if (!source) throw new Error('drawzee/react/toolbar: render this inside a <ToolbarProvider> or a toolbar given `held`.');
+  if (!source) throw new Error('drawz/react/toolbar: render this inside a <ToolbarProvider> or a toolbar given `held`.');
   return source;
 }
 
@@ -1051,7 +1051,7 @@ export function useSelectionSource(): SelectionSource {
   const held = use(SelectionContext);
   const own = useModelSelection();
   const source = held ?? own;
-  if (!source) throw new Error('drawzee/react/toolbar: render this inside a <ToolbarProvider> or a selection bar given `held`.');
+  if (!source) throw new Error('drawz/react/toolbar: render this inside a <ToolbarProvider> or a selection bar given `held`.');
   return source;
 }
 

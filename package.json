@@ -1,5 +1,5 @@
 {
-  "name": "drawzee",
+  "name": "drawz",
   "version": "0.5.0",
   "type": "module",
   "description": "A collaborative drawing engine and its renderer: the ops, the controller, and ink painted by Rust natively or as wasm on a page's canvas.",
@@ -27,51 +27,51 @@
   },
   "exports": {
     ".": {
-      "drawzee@dev": "./src/index.ts",
+      "drawz@dev": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./web": {
-      "drawzee@dev": "./web/index.ts",
+      "drawz@dev": "./web/index.ts",
       "types": "./dist/web.d.ts",
       "default": "./dist/web.js"
     },
     "./dom": {
-      "drawzee@dev": "./dom/index.ts",
+      "drawz@dev": "./dom/index.ts",
       "types": "./dist/dom.d.ts",
       "default": "./dist/dom.js"
     },
     "./edges": {
-      "drawzee@dev": "./edges/index.ts",
+      "drawz@dev": "./edges/index.ts",
       "types": "./dist/edges.d.ts",
       "default": "./dist/edges.js"
     },
     "./backdrop": {
-      "drawzee@dev": "./backdrop/index.ts",
+      "drawz@dev": "./backdrop/index.ts",
       "types": "./dist/backdrop.d.ts",
       "default": "./dist/backdrop.js"
     },
     "./toolbar": {
-      "drawzee@dev": "./toolbar/index.ts",
+      "drawz@dev": "./toolbar/index.ts",
       "types": "./dist/toolbar.d.ts",
       "default": "./dist/toolbar.js"
     },
     "./react": {
-      "drawzee@dev": "./react/index.tsx",
+      "drawz@dev": "./react/index.tsx",
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
     },
     "./react/threads": {
-      "drawzee@dev": "./react/threads.tsx",
+      "drawz@dev": "./react/threads.tsx",
       "types": "./dist/react/threads.d.ts",
       "default": "./dist/react/threads.js"
     },
     "./react/toolbar": {
-      "drawzee@dev": "./react/toolbar.tsx",
+      "drawz@dev": "./react/toolbar.tsx",
       "types": "./dist/react/toolbar.d.ts",
       "default": "./dist/react/toolbar.js"
     },
-    "./drawzee_web_bg.wasm": "./dist/drawzee_web_bg.wasm",
+    "./drawz_web_bg.wasm": "./dist/drawz_web_bg.wasm",
     "./fonts.css": "./fonts/fonts.css"
   },
   "files": [

@@ -21,7 +21,7 @@ import {
 } from '#src/index.ts';
 
 /** A drawing a toolbar can drive: its controller, and word of every change to it. A
- *  `drawzee/dom` `Drawing` is one. */
+ *  `drawz/dom` `Drawing` is one. */
 export interface DrawingSource {
   readonly controller: Controller;
   subscribe(listener: () => void): () => void;

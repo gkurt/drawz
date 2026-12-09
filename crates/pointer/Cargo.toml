@@ -1,9 +1,9 @@
-# The pointers drawzee ships, drawn natively on `drawzee-canvas`: the built-in bodies, the
+# The pointers drawz ships, drawn natively on `drawz-canvas`: the built-in bodies, the
 # gesture alphabet around them, and the live layer's painter. The page module paints them; a
 # native surface or an app's own module calls `live::paint_live`.
 [package]
-name = "drawzee-pointer"
-description = "drawzee's pointers, drawn natively: a dot, a laser, an arrowhead, and the gestures around them."
+name = "drawz-pointer"
+description = "drawz's pointers, drawn natively: a dot, a laser, an arrowhead, and the gestures around them."
 version = "0.5.0"
 edition.workspace = true
 license.workspace = true
@@ -11,5 +11,5 @@ repository.workspace = true
 homepage.workspace = true
 
 [dependencies]
-drawzee = { path = "../draw", version = "0.5.0" }
-drawzee-canvas = { path = "../canvas", version = "0.5.0" }
+drawz = { path = "../draw", version = "0.5.0" }
+drawz-canvas = { path = "../canvas", version = "0.5.0" }
