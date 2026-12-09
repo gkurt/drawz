@@ -333,7 +333,12 @@ function CardFrame({
     right: at.x + PIN,
     bottom: Math.max(at.y, around ? around.top + around.height : at.y),
   };
-  const beside = (left: number) => ({ left, top: Math.max(room.top, Math.min(note.top, room.bottom - CARD_ROOM)) });
+  // Beside the pin, level with its top while the card has room to grow down, else with its
+  // foot, growing up: a card pushed up by the room it might need ends far from a short thread.
+  const beside = (left: number) =>
+    room.bottom - note.top >= CARD_ROOM
+      ? { left, top: Math.max(room.top, note.top) }
+      : { left, bottom: size.height - Math.min(at.y, room.bottom) };
   const place =
     note.right + gap + CARD_WIDTH <= room.right
       ? beside(note.right + gap)

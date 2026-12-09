@@ -53,7 +53,8 @@ export interface ToolbarState {
   canUndo: boolean;
   canRedo: boolean;
   empty: boolean;
-  /** What can be done to the selection, in the order to offer it. */
+  /** What can be done to the selection, in the order to offer it. None while a thread is
+   *  open: its card offers them, and a bar beside it would say the same twice. */
   actions: readonly SelectionAction[];
   /** What the selection lets the user change, declared by its shapes. */
   params: readonly ParamState[];
@@ -94,7 +95,7 @@ function read(c: Controller): ToolbarState {
     canUndo: c.canUndo(),
     canRedo: c.canRedo(),
     empty: c.isEmpty(),
-    actions: c.selectionActions(),
+    actions: c.openThread() ? [] : c.selectionActions(),
     params: c.selectionParams(),
     ground: c.ground(),
     style,

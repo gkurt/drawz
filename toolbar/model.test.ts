@@ -84,6 +84,26 @@ describe('ToolbarModel', () => {
     assert.deepEqual(model.state.swatches, BACKGROUNDS);
   });
 
+  it('offers the bar nothing for an open thread, whose card has the verbs, and offers them for a held note', () => {
+    const src = source();
+    const model = new ToolbarModel(src);
+    model.subscribe(() => {});
+    const c = src.controller;
+    c.setThreadAuthor({ id: 'ana', kind: 'operator', name: 'Ana' });
+    const { thread } = c.addThread({ at: { x: 10, y: 20 }, author: c.threadAuthor()!, parts: [{ type: 'text', text: 'Why?' }] })!;
+    c.selectThread(thread);
+    src.changed();
+    assert.equal(c.openThread(), thread);
+    assert.deepEqual(model.state.actions, []);
+    c.deselect();
+    c.selectAll();
+    src.changed();
+    assert.equal(c.openThread(), null);
+    // Read again: the assertion above narrowed `model.state.actions` to none.
+    const offered: readonly SelectionAction[] = model.state.actions;
+    assert.ok(offered.includes('resolve'));
+  });
+
   it("carries the whole brush, the selection's style and the next counter for a palette of its own", () => {
     const src = source();
     const model = new ToolbarModel(src);

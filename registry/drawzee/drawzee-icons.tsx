@@ -40,7 +40,6 @@ import {
   Maximize2,
   MessageCircle,
   MessageSquareQuote,
-  Minus,
   MousePointer2,
   Paintbrush,
   Pen,
@@ -74,6 +73,17 @@ import {
 } from 'lucide-react';
 import type { ComponentType, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+
+/** A straight stroke from one end to the other, its ends marked where they were set down. */
+function LineToolIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+      <path d="M7 17 17 7" />
+      <circle cx={5.5} cy={18.5} r={2} fill="currentColor" stroke="none" />
+      <circle cx={18.5} cy={5.5} r={2} fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
 
 /** An arrow as the tool draws one: a shaft under a solid head. */
 function ArrowToolIcon({ className }: { className?: string }) {
@@ -122,7 +132,7 @@ export const TOOL_ICONS: Record<ToolId, ComponentType<{ className?: string }>> =
   pen: Pen,
   brush: Brush,
   highlighter: Highlighter,
-  line: Minus,
+  line: LineToolIcon,
   arrow: ArrowToolIcon,
   rect: Square,
   ellipse: Circle,
