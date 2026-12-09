@@ -11,9 +11,7 @@ import {
   ArrowDownToLine,
   ArrowRight,
   ArrowUp,
-  ArrowUpRight,
   ArrowUpToLine,
-  Ban,
   Brush,
   BrushCleaning,
   CaseSensitive,
@@ -32,6 +30,7 @@ import {
   FlipVertical2,
   Grid2x2,
   Grid3x3,
+  Hand,
   Hash,
   Hexagon,
   Highlighter,
@@ -76,21 +75,62 @@ import {
 import type { ComponentType, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-export const TOOL_ICONS: Record<ToolId, LucideIcon> = {
-  none: Ban,
+/** An arrow as the tool draws one: a shaft under a solid head. */
+function ArrowToolIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M5 19 14.5 9.5" />
+      <path d="M19 5 9.5 7.5 16.5 14.5Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** A square gone to blocks, some darker than others: what the mosaic leaves of a picture. */
+function MosaicToolIcon({ className }: { className?: string }) {
+  const cells = [
+    [0, 0, 1],
+    [1, 0, 0.35],
+    [2, 0, 0.7],
+    [0, 1, 0.5],
+    [1, 1, 1],
+    [2, 1, 0.35],
+    [0, 2, 0.8],
+    [1, 2, 0.45],
+    [2, 2, 1],
+  ] as const;
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      {cells.map(([x, y, opacity]) => (
+        <rect key={`${x}${y}`} x={3.5 + x * 6} y={3.5 + y * 6} width={5} height={5} rx={1} opacity={opacity} />
+      ))}
+    </svg>
+  );
+}
+
+export const TOOL_ICONS: Record<ToolId, ComponentType<{ className?: string }>> = {
+  none: Hand,
   select: MousePointer2,
   pen: Pen,
   brush: Brush,
   highlighter: Highlighter,
   line: Minus,
-  arrow: ArrowUpRight,
+  arrow: ArrowToolIcon,
   rect: Square,
   ellipse: Circle,
   text: Type,
   callout: MessageSquareQuote,
   counter: Hash,
   stamp: Stamp,
-  mosaic: Grid3x3,
+  mosaic: MosaicToolIcon,
   spotlight: Flashlight,
   magnifier: ZoomIn,
   ruler: Ruler,
