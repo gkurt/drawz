@@ -603,7 +603,64 @@ export function nextRulerUnit(unit: RulerUnit, offered: readonly RulerUnit[] = R
 
 /** Freehand ink. `points` are in local space; a highlighter is a wide, translucent stroke. */
 export interface StrokeGeometry {
-  points: Point[];
+  points: StrokePoints;
+}
+
+/**
+ * A run of samples as it is stored and sent: one flat column per channel, rounded to
+ * {@link roundPoint}'s grain. A stroke is hundreds of samples, so the keys of a point object
+ * and the low digits of a double were most of a document; a column is present only when
+ * every sample has it. Build it with {@link toStrokePoints}, read it with {@link fromStrokePoints}.
+ */
+export interface StrokePoints {
+  /** `x, y` of each sample in turn. */
+  xy: number[];
+  /** Pressure of each sample. */
+  p?: number[];
+  /** Milliseconds since the stroke started, of each sample. */
+  t?: number[];
+}
+
+/** `v` to `1 / per`; the `+ 0` leaves no `-0` to print. */
+function grain(v: number, per: number): number {
+  return Math.round(v * per) / per + 0;
+}
+
+/** `pt` at the grain ink is kept to: a hundredth of a logical unit, far below a pixel at
+ *  any zoom a stroke is drawn at; a thousandth of pressure; a whole millisecond. Rounded
+ *  where the stroke is made, so every peer hit-tests and paints the same values. */
+export function roundPoint(pt: Point): Point {
+  const out: Point = { x: grain(pt.x, 100), y: grain(pt.y, 100) };
+  if (pt.p !== undefined) out.p = grain(pt.p, 1000);
+  if (pt.t !== undefined) out.t = grain(pt.t, 1);
+  return out;
+}
+
+/** `points` as stored, each rounded by {@link roundPoint}. */
+export function toStrokePoints(points: readonly Point[]): StrokePoints {
+  const rounded = points.map(roundPoint);
+  const out: StrokePoints = { xy: rounded.flatMap((pt) => [pt.x, pt.y]) };
+  if (rounded.length > 0 && rounded.every((pt) => pt.p !== undefined)) out.p = rounded.map((pt) => pt.p!);
+  if (rounded.length > 0 && rounded.every((pt) => pt.t !== undefined)) out.t = rounded.map((pt) => pt.t!);
+  return out;
+}
+
+/** The samples `points` stores. */
+export function fromStrokePoints(points: StrokePoints): Point[] {
+  const { xy, p, t } = points;
+  const out: Point[] = [];
+  for (let i = 0; i < xy.length / 2; i += 1) {
+    const pt: Point = { x: xy[2 * i]!, y: xy[2 * i + 1]! };
+    if (p) pt.p = p[i];
+    if (t) pt.t = t[i];
+    out.push(pt);
+  }
+  return out;
+}
+
+/** How many samples `points` stores. */
+export function strokeLength(points: StrokePoints): number {
+  return points.xy.length / 2;
 }
 /** Where a curved segment bows: the point the curve passes through at its middle, in the
  *  frame its two ends define (`t` along `a→b`, `u` across, as multiples of the chord). So a

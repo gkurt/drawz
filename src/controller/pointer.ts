@@ -1,4 +1,4 @@
-import { type BoxGeometry, isTransient, type Point, type Shape } from '#src/model/shapes.ts';
+import { type BoxGeometry, isTransient, type Point, type Shape, toStrokePoints } from '#src/model/shapes.ts';
 import { applyTransform } from '#src/render/geometry.ts';
 import { erases, isBoxPlace, isDragShape, isFreehand, isTapPlace, isTextTool, picksUp, type ToolId } from '#src/tools/tools.ts';
 import {
@@ -434,7 +434,7 @@ export function pointerMove(ctl: ControllerState, pt: Point, opts?: DragMods & {
     ctl.hooks.emitProvisional?.({
       id: ctl.strokeId,
       author: ctl.hooks.author,
-      ...(from > 0 ? { from, points: ctl.strokePoints.slice(from) } : { points: ctl.strokePoints }),
+      ...(from > 0 ? { from, points: toStrokePoints(ctl.strokePoints.slice(from)) } : { points: toStrokePoints(ctl.strokePoints) }),
       color: shown.style.color,
       size: shown.style.size,
     });
@@ -677,7 +677,7 @@ function strokeDone(ctl: ControllerState, shape: Shape): void {
   ctl.hooks.emitProvisional?.({
     id: shape.id,
     author: ctl.hooks.author,
-    points: [],
+    points: { xy: [] },
     color: shape.style.color,
     size: shape.style.size,
     done: true,
@@ -797,7 +797,7 @@ export function cancelStroke(ctl: ControllerState): void {
       ctl.hooks.emitProvisional?.({
         id,
         author: ctl.hooks.author,
-        points: [],
+        points: { xy: [] },
         color: ctl.palette.color,
         size: ctl.palette.size,
         done: true,

@@ -4,6 +4,8 @@ import {
   type ImageGeometry,
   paintBand,
   type Shape,
+  strokeLength,
+  type StrokePoints,
   type TextGeometry,
   type Transform,
 } from '#src/model/shapes.ts';
@@ -71,21 +73,27 @@ export function applyRemoteProvisional(ctl: ControllerState, p: Provisional): vo
   if (p.kind === 'shape') {
     if (p.done) ctl.remoteDrafts.delete(p.shape.id);
     else ctl.remoteDrafts.set(p.shape.id, p.shape);
-  } else if (p.done || (p.from === undefined && p.points.length === 0)) {
+  } else if (p.done || (p.from === undefined && p.points.xy.length === 0)) {
     ctl.remoteProvisional.delete(p.id);
   } else if (p.from !== undefined) {
     // What the trail gained. One whose start never arrived (this peer joined mid-stroke)
     // has nothing to add to, and shows when the stroke lands.
     const held = ctl.remoteProvisional.get(p.id);
-    if (!held || held.points.length < p.from) return;
-    held.points.length = p.from;
-    for (const pt of p.points) held.points.push(pt);
-    ctl.remoteProvisional.set(p.id, { ...p, from: undefined, points: held.points });
+    if (!held || strokeLength(held.points) < p.from) return;
+    ctl.remoteProvisional.set(p.id, { ...p, from: undefined, points: gained(held.points, p.from, p.points) });
   } else {
-    // Copied: what this peer keeps it grows in place, and a frame may be the sender's own.
-    ctl.remoteProvisional.set(p.id, { ...p, points: [...p.points] });
+    ctl.remoteProvisional.set(p.id, p);
   }
   ctl.hooks.onChange();
+}
+
+/** `held`'s first `from` samples followed by `more`. A channel either side lacks is dropped,
+ *  since a column stands for every sample or none. */
+function gained(held: StrokePoints, from: number, more: StrokePoints): StrokePoints {
+  const out: StrokePoints = { xy: [...held.xy.slice(0, 2 * from), ...more.xy] };
+  if (held.p && more.p) out.p = [...held.p.slice(0, from), ...more.p];
+  if (held.t && more.t) out.t = [...held.t.slice(0, from), ...more.t];
+  return out;
 }
 
 /**

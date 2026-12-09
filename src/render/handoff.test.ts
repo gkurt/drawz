@@ -1,6 +1,6 @@
 import { describe, it } from 'bun:test';
 import assert from 'node:assert/strict';
-import type { Shape } from '#src/model/shapes.ts';
+import { fromStrokePoints, type Point, type Shape, type StrokePoints, toStrokePoints } from '#src/model/shapes.ts';
 import { PointerHistory } from '#src/pointer/history.ts';
 import { LiveHandoff, SceneHandoff } from './handoff.ts';
 
@@ -119,19 +119,18 @@ describe('LiveHandoff', () => {
     assert.notEqual(r!.id, p!.id);
   });
 
-  const stroke = (points: { x: number; y: number; p?: number }[]): Shape => ({ ...rect('s'), type: 'stroke', geometry: { points } });
-  const xs = (points: { x: number }[] | undefined) => points?.map((p) => p.x);
-  const drawn = (frame: ReturnType<LiveHandoff['next']>) => xs((frame.draft?.geometry as { points: { x: number }[] } | undefined)?.points);
+  const stroke = (points: Point[]): Shape => ({ ...rect('s'), type: 'stroke', geometry: { points: toStrokePoints(points) } });
+  const xs = (points: StrokePoints | undefined) => (points ? fromStrokePoints(points).map((p) => p.x) : undefined);
+  const drawn = (frame: ReturnType<LiveHandoff['next']>) => xs((frame.draft?.geometry as { points: StrokePoints } | undefined)?.points);
+  const trail = (points: Point[]) => [{ id: 's', author: 'me', points: toStrokePoints(points), color: '#000', size: 2 }];
 
   it('sends a stroke being drawn whole once, then only its new points', () => {
     const h = new LiveHandoff();
-    // Grown in place, as the controller grows a stroke's points.
     const points = [
       { x: 1, y: 0 },
       { x: 2, y: 0 },
     ];
-    const provisional = [{ id: 's', author: 'me', points, color: '#000', size: 2 }];
-    const first = h.next({ draft: stroke([...points]), provisional });
+    const first = h.next({ draft: stroke(points), provisional: trail(points) });
     assert.deepEqual(drawn(first), [1, 2]);
     assert.deepEqual(xs(first.provisional?.[0]?.points), [1, 2]);
     assert.deepEqual(
@@ -141,9 +140,9 @@ describe('LiveHandoff', () => {
     assert.equal(first.trails[1]!.provisional, 0);
 
     points.push({ x: 3, y: 0 });
-    const second = h.next({ draft: stroke([...points]), provisional });
+    const second = h.next({ draft: stroke(points), provisional: trail(points) });
     assert.deepEqual(drawn(second), [3], "the draft's new point alone");
-    assert.deepEqual(xs(second.provisional?.[0]?.points), [3], 'and the trail grown in place');
+    assert.deepEqual(xs(second.provisional?.[0]?.points), [3], 'and the trail its new point');
     assert.deepEqual(
       second.trails.map((t) => t.keep),
       [2, 2],
@@ -152,13 +151,13 @@ describe('LiveHandoff', () => {
       second.trails.map((t) => t.id),
       first.trails.map((t) => t.id),
     );
-    assert.equal(h.next({ draft: stroke([...points]), provisional }).trails[0]!.keep, 3);
+    assert.equal(h.next({ draft: stroke(points), provisional: trail(points) }).trails[0]!.keep, 3);
   });
 
   it('sends a stroke again from the first point that changed, and whole after a reset', () => {
     const h = new LiveHandoff();
     const points = [
-      { x: 1, y: 0 },
+      { x: 1, y: 0, p: 0.5 },
       { x: 2, y: 0, p: 0.5 },
     ];
     h.next({ draft: stroke(points) });

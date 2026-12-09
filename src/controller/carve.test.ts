@@ -12,6 +12,7 @@ import type {
   SegmentGeometry,
   StrokeGeometry,
 } from '#src/model/shapes.ts';
+import { fromStrokePoints } from '#src/model/shapes.ts';
 import { pagePoints } from '#src/render/geometry.ts';
 import { ImageCache } from '#src/render/images.ts';
 import type { OpBatch } from '#src/sync/ops.ts';
@@ -443,7 +444,7 @@ describe("a stroke's points", () => {
     stroke(c, 0, 200, 100);
     erase(c, [{ x: 100, y: 100 }]);
     for (const s of strokes(c)) {
-      const pts = (s.geometry as StrokeGeometry).points;
+      const pts = fromStrokePoints((s.geometry as StrokeGeometry).points);
       assert.ok(pts.every((p) => p.p !== undefined && p.t !== undefined));
     }
   });

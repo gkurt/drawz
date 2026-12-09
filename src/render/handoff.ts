@@ -1,5 +1,5 @@
 import { equals as transformsEqual } from '#src/model/matrix.ts';
-import type { Point, Shape } from '#src/model/shapes.ts';
+import { fromStrokePoints, type Point, type Shape, type StrokePoints, toStrokePoints } from '#src/model/shapes.ts';
 /**
  * A resolved scene handed to a renderer a change at a time: what `render/handoff.rs` keeps on
  * the other side. Each frame it is given the shapes to paint and says what changed since the
@@ -152,7 +152,7 @@ export class LiveHandoff {
     if (draft !== undefined) {
       const points = draft && 'points' in draft.geometry ? draft.geometry.points : undefined;
       if (draft && points) {
-        const { patch, tail } = this.trail(sent, `draft:${draft.id}`, points);
+        const { patch, tail } = this.trail(sent, `draft:${draft.id}`, fromStrokePoints(points));
         trails.push(patch);
         frame.draft = { ...draft, geometry: { ...draft.geometry, points: tail } };
       } else {
@@ -161,7 +161,7 @@ export class LiveHandoff {
     }
     if (provisional) {
       frame.provisional = provisional.map((p, i) => {
-        const { patch, tail } = this.trail(sent, `provisional:${p.author}:${p.id}`, p.points);
+        const { patch, tail } = this.trail(sent, `provisional:${p.author}:${p.id}`, fromStrokePoints(p.points));
         trails.push({ ...patch, provisional: i });
         return { ...p, points: tail };
       });
@@ -178,7 +178,7 @@ export class LiveHandoff {
 
   /** `points` as the points past what was sent of the trail named `key`, which goes into
    *  `sent` as it now stands. */
-  private trail(sent: Map<string, SentTrail>, key: string, points: readonly Point[]): { patch: TrailPatch; tail: Point[] } {
+  private trail(sent: Map<string, SentTrail>, key: string, points: readonly Point[]): { patch: TrailPatch; tail: StrokePoints } {
     const was = this.trails.get(key) ?? { id: this.nextId++, values: [] };
     const { values } = was;
     const held = Math.min(values.length / FIELDS_PER_POINT, points.length);
@@ -194,7 +194,7 @@ export class LiveHandoff {
       values[at + 3] = p.t ?? NaN;
     }
     sent.set(key, was);
-    return { patch: { id: was.id, keep }, tail: points.slice(keep) };
+    return { patch: { id: was.id, keep }, tail: toStrokePoints(points.slice(keep)) };
   }
 
   private pointer(p: LivePointer): PointerPatch {

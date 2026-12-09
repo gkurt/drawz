@@ -143,7 +143,7 @@ fn a_larger_finish_reaches_further_and_whole() {
 /// A live layer as the controller writes one, every field set; pointers ride along unread.
 const LIVE: &str = r##"{
     "draft": null, "drafts": [], "pointers": [{"x": 1, "y": 2, "color": ""}],
-    "provisional": [{"id": "s", "author": "a", "points": [{"x": 10, "y": 10}, {"x": 90, "y": 40}],
+    "provisional": [{"id": "s", "author": "a", "points": {"xy": [10, 10, 90, 40]},
         "color": "#C8102E", "size": 6, "opacity": 0.5}],
     "eraser": {"x": 300, "y": 120, "r": 30},
     "selection": {"corners": [{"x": 100, "y": 100}, {"x": 400, "y": 100}, {"x": 400, "y": 300},
@@ -603,7 +603,7 @@ fn stroke_under_a_mosaic(v: &Viewport) -> Vec<u8> {
     let shapes: Vec<Shape> = serde_json::from_value(serde_json::json!([
         {
             "id": "s", "type": "stroke", "transform": [1, 0, 0, 1, 0, 0],
-            "geometry": { "points": (0..=30).map(|i| serde_json::json!({ "x": 100 + i * 12, "y": 300 + (i % 2) * 6 })).collect::<Vec<_>>() },
+            "geometry": { "points": { "xy": (0..=30).flat_map(|i| [100 + i * 12, 300 + (i % 2) * 6]).collect::<Vec<_>>() } },
             "style": { "color": "#C8102E", "size": 4 },
             "z": "a0", "parentId": null,
             "transformInheritance": { "translate": true, "rotate": true, "scale": true },

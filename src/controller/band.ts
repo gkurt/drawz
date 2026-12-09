@@ -160,7 +160,7 @@ function startBand(ctl: ControllerState, run: TextRun, at: Point, id: string, no
   ctl.hooks.emitProvisional?.({
     id,
     author: ctl.hooks.author,
-    points: [],
+    points: { xy: [] },
     color: ctl.palette.color,
     size: ctl.palette.size,
     done: true,

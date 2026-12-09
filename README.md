@@ -287,6 +287,11 @@ lowered past `maxPixels`), and `scene: false` writes the picture alone. An edit 
 picture in another app is not read back: the kept document is the drawing. `embedDocument`
 keeps a document in any SVG.
 
+A stroke's samples are kept, in documents, ops and live previews alike, as `StrokePoints`:
+`{ xy, p?, t? }`, one flat array per channel, rounded to a hundredth of a unit, a thousandth
+of pressure and a whole millisecond. `fromStrokePoints` reads them back as points and
+`toStrokePoints` writes them.
+
 Dropped or pasted on a surface, an SVG that keeps a drawing adds its marks to this one,
 centred where it lands and held, as `controller.insertDocument(doc, at)` does.
 

@@ -4,7 +4,15 @@ import { type CaptureAnnotation, exportAnnotations } from './export.ts';
 import { ANCHOR_INHERITANCE, type EndpointAnchors, type FramePose, GROUP_INHERITANCE, type TransformInheritance } from './model/frames.ts';
 import { fromTRS, translation } from './model/matrix.ts';
 import { Scene } from './model/scene.ts';
-import { BARE_MARKERS, type Geometry, IDENTITY_TRANSFORM, type MosaicStyle, type SegmentMarkers, type ShapeType } from './model/shapes.ts';
+import {
+  BARE_MARKERS,
+  type Geometry,
+  IDENTITY_TRANSFORM,
+  type MosaicStyle,
+  type SegmentMarkers,
+  type ShapeType,
+  toStrokePoints,
+} from './model/shapes.ts';
 import { applyTransform } from './render/geometry.ts';
 
 function expectType<T extends CaptureAnnotation['type']>(
@@ -138,7 +146,7 @@ describe('exportAnnotations', () => {
   it('maps each tool to its declared annotation type', () => {
     clock = 0;
     const scene = new Scene();
-    put(scene, 't:1', 'stroke', { points: circle(100, 100, 40) });
+    put(scene, 't:1', 'stroke', { points: toStrokePoints(circle(100, 100, 40)) });
     put(scene, 't:2', 'arrow', { a: { x: 10, y: 20 }, b: { x: 50, y: 60 } });
     put(scene, 't:3', 'text', { text: "what's this?", w: 80, h: 30 }, { x: 200, y: 300 });
     put(scene, 't:4', 'ellipse', { w: 30, h: 30 }, { x: 5, y: 5 });
@@ -269,10 +277,10 @@ describe('exportAnnotations', () => {
       't:1',
       'stroke',
       {
-        points: [
+        points: toStrokePoints([
           { x: 0, y: 10 },
           { x: 100, y: 10 },
-        ],
+        ]),
       },
       { size: 8 },
     );
@@ -285,7 +293,7 @@ describe('exportAnnotations', () => {
     clock = 0;
     const scene = new Scene();
     const open = Array.from({ length: 20 }, (_, i) => ({ x: i * 10, y: 100 + (i % 3) * 20 }));
-    put(scene, 't:1', 'stroke', { points: open });
+    put(scene, 't:1', 'stroke', { points: toStrokePoints(open) });
     const { annotations } = exportAnnotations(scene);
     const stroke = expectType(annotations[0], 'freehand');
     assert.equal(stroke.enclosedBbox, null);

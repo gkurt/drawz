@@ -6,7 +6,17 @@ import { exportAnnotations } from './export.ts';
 import { ANCHOR_INHERITANCE, GROUP_INHERITANCE } from './model/frames.ts';
 import { decompose } from './model/matrix.ts';
 import { BONE } from './model/palette.ts';
-import { backgroundOf, DEFAULT_STYLE, LOGICAL_WIDTH, markersOf, rulerUnit } from './model/shapes.ts';
+import {
+  backgroundOf,
+  DEFAULT_STYLE,
+  fromStrokePoints,
+  LOGICAL_WIDTH,
+  markersOf,
+  rulerUnit,
+  type StrokeGeometry,
+  strokeLength,
+  toStrokePoints,
+} from './model/shapes.ts';
 import type {
   CounterGeometry,
   ImageGeometry,
@@ -2552,14 +2562,18 @@ describe('live stroke frames', () => {
     return { a, b, frames };
   }
 
-  const trailOf = (c: Controller, id: string) => c.liveLayer().provisional?.find((p) => p.id === id)?.points;
+  const trailOf = (c: Controller, id: string) => {
+    const points = c.liveLayer().provisional?.find((p) => p.id === id)?.points;
+    return points && fromStrokePoints(points);
+  };
+  const xy = (...pts: [number, number][]) => toStrokePoints(pts.map(([x, y]) => ({ x, y })));
 
   it('sends the trail whole once, then only what each move added', () => {
     const { a, b, frames } = wired();
     a.pointerDown({ x: 10, y: 10 });
     for (let i = 1; i <= 40; i++) a.pointerMove({ x: 10 + i * 3, y: 10 + (i % 5) });
     assert.equal(frames[0]!.from, undefined, 'the first frame is the whole trail');
-    assert.ok(frames.slice(1).every((f) => f.from !== undefined && f.points.length === 1));
+    assert.ok(frames.slice(1).every((f) => f.from !== undefined && strokeLength(f.points) === 1));
     assert.deepEqual(
       trailOf(b, frames[0]!.id)!.map((p) => p.x),
       Array.from({ length: 41 }, (_, i) => 10 + i * 3),
@@ -2577,29 +2591,26 @@ describe('live stroke frames', () => {
     a.pointerDown({ x: 10, y: 60 });
     a.pointerMove({ x: 50, y: 60 });
     assert.equal(frames[before]!.from, undefined);
-    assert.equal(frames[before]!.points.length, 2);
+    assert.equal(strokeLength(frames[before]!.points), 2);
   });
 
   it('shows nothing of a stroke whose start it missed, and is not thrown by a repeat', () => {
     const b = solo({ author: 'b' });
     const style = { id: 's1', author: 'a', color: '#f00', size: 4 };
-    b.applyRemoteProvisional({ ...style, from: 3, points: [{ x: 4, y: 4 }] });
+    b.applyRemoteProvisional({ ...style, from: 3, points: xy([4, 4]) });
     assert.equal(trailOf(b, 's1'), undefined, 'joined mid-stroke: waits for the commit');
     b.applyRemoteProvisional({
       ...style,
-      points: [
-        { x: 0, y: 0 },
-        { x: 1, y: 1 },
-      ],
+      points: xy([0, 0], [1, 1]),
     });
-    b.applyRemoteProvisional({ ...style, from: 2, points: [{ x: 2, y: 2 }] });
-    b.applyRemoteProvisional({ ...style, from: 2, points: [{ x: 2, y: 2 }] });
-    b.applyRemoteProvisional({ ...style, from: 3, points: [{ x: 3, y: 3 }] });
+    b.applyRemoteProvisional({ ...style, from: 2, points: xy([2, 2]) });
+    b.applyRemoteProvisional({ ...style, from: 2, points: xy([2, 2]) });
+    b.applyRemoteProvisional({ ...style, from: 3, points: xy([3, 3]) });
     assert.deepEqual(
       trailOf(b, 's1')!.map((p) => p.x),
       [0, 1, 2, 3],
     );
-    b.applyRemoteProvisional({ ...style, points: [], done: true });
+    b.applyRemoteProvisional({ ...style, points: xy(), done: true });
     assert.equal(trailOf(b, 's1'), undefined);
   });
 });
@@ -5426,7 +5437,7 @@ describe('snapping a held stroke', () => {
     boxTo(c);
     held(1000, () => c.advanceTransient());
     c.pointerUp({ x: 100, y: 100 });
-    assert.deepEqual((seen.at(-1) as { points: unknown[]; done: boolean }).points, []);
+    assert.deepEqual((seen.at(-1) as { points: unknown; done: boolean }).points, { xy: [] });
     assert.equal((seen.at(-1) as { done: boolean }).done, true);
   });
 
@@ -7140,7 +7151,7 @@ describe('Controller merged samples', () => {
     assert.equal(frames, 2, 'one frame for each move, however many samples it carried');
     c.pointerUp({ x: 60, y: 20, p: 0.5 });
     const [stroke] = c.scene.shapes();
-    const xs = (stroke!.geometry as { points: { x: number }[] }).points.map((p) => p.x);
+    const xs = fromStrokePoints((stroke!.geometry as StrokeGeometry).points).map((p) => p.x);
     assert.deepEqual(xs.slice(0, 6), [10, 20, 30, 40, 50, 60], 'every sample, in order');
   });
 });

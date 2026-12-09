@@ -14,7 +14,7 @@
 import type { Stamp } from '#src/model/clock.ts';
 import type { ReferenceFrameFields } from '#src/model/frames.ts';
 import type { GroundFields } from '#src/model/ground.ts';
-import type { Geometry, Point, Shape, ShapeFields, Transform } from '#src/model/shapes.ts';
+import type { Geometry, Shape, ShapeFields, StrokePoints, Transform } from '#src/model/shapes.ts';
 import type { MessageFields, ThreadFields } from '#src/model/threads.ts';
 
 /** Create-or-patch one shape's fields. `kind` defaults to a shape, so every op serialized before reference frames is still a valid shape put. */
@@ -100,7 +100,7 @@ export interface StrokeProvisional {
   /** Author who is drawing, so a peer keeps concurrent live strokes apart. */
   author: string;
   /** The trail's points, or with {@link from} only those past it. */
-  points: Point[];
+  points: StrokePoints;
   /** Set when the frame carries only what the trail gained: the receiver keeps its first
    *  `from` points and adds these. Absent, the frame is the whole trail. */
   from?: number;

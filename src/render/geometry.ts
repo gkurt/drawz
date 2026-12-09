@@ -14,6 +14,7 @@ import type {
 } from '#src/model/shapes.ts';
 import {
   cropOf,
+  fromStrokePoints,
   isElbow,
   lensCorner,
   lensHalf,
@@ -180,7 +181,7 @@ export function segmentHeading(a: Point, b: Point, curve?: SegmentCurve | null):
 export function localBounds(shape: Shape): Bounds {
   switch (shape.type) {
     case 'stroke':
-      return boundsOf((shape.geometry as StrokeGeometry).points);
+      return boundsOf(fromStrokePoints((shape.geometry as StrokeGeometry).points));
     case 'arrow': {
       const g = shape.geometry as SegmentGeometry;
       // A bow reaches outside the chord's box, so measure the flattened curve.
@@ -354,7 +355,7 @@ export function pageSegment(shape: Shape): PageSegment | null {
 /** The shape's page-space points for stroke/segment types. For a segment these are its two ends (see {@link segmentPolyline}). */
 export function pagePoints(shape: Shape): Point[] {
   if (shape.type === 'stroke') {
-    return (shape.geometry as StrokeGeometry).points.map((pt) => {
+    return fromStrokePoints((shape.geometry as StrokeGeometry).points).map((pt) => {
       const p = applyTransform(shape.transform, pt.x, pt.y);
       return { x: p.x, y: p.y, p: pt.p };
     });

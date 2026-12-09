@@ -79,6 +79,10 @@ export {
   type TextGeometry,
   type Transform,
   NOTE_PIN_PX,
+  fromStrokePoints,
+  toStrokePoints,
+  type StrokeGeometry,
+  type StrokePoints,
 } from './model/shapes.ts';
 export {
   ANCHOR_INHERITANCE,

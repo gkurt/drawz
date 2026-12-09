@@ -18,6 +18,7 @@ import {
   stampRadius,
   textFaceOf,
   type TextGeometry,
+  toStrokePoints,
 } from '#src/model/shapes.ts';
 import { HAND_MIN_SEGMENT, MIN_SEGMENT } from '#src/render/geometry.ts';
 import { fontSizeOf, PEN_MIN_WIDTH_EM, textBox } from '#src/render/measure.ts';
@@ -245,10 +246,12 @@ export function strokeShape(ctl: ControllerState, id: string, points: Point[], t
     type: 'stroke',
     transform: [...IDENTITY_TRANSFORM],
     geometry: {
-      points: points.map((p, i) => {
-        const t = times?.[i];
-        return t === undefined ? { ...p } : { ...p, t };
-      }),
+      points: toStrokePoints(
+        points.map((p, i) => {
+          const t = times?.[i];
+          return t === undefined ? p : { ...p, t };
+        }),
+      ),
     },
     style: styleFor(ctl.tool, ctl.palette),
     z: ctl.draft?.id === id ? ctl.draft.z : nextZ(ctl),

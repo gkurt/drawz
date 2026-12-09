@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 
 import { createCanvas, GlobalFonts, type Canvas } from "@napi-rs/canvas";
 
-import { textFaceOf, type Shape, type Style, type Transform } from "#src/model/shapes.ts";
+import { textFaceOf, toStrokePoints, type Point, type Shape, type Style, type Transform } from "#src/model/shapes.ts";
 import { fromTRS } from "#src/model/matrix.ts";
 import { setCanvasFactory, type ScratchCanvas } from "./canvas.ts";
 import { aliasSystemUiFace } from "./fonts.ts";
@@ -48,7 +48,8 @@ function shape(
     id: `s${serial}`,
     type,
     transform,
-    geometry: geometry as Shape["geometry"],
+    // A stroke is authored as samples and stored as the columns a document keeps.
+    geometry: (type === "stroke" ? { points: toStrokePoints((geometry as { points: Point[] }).points) } : geometry) as Shape["geometry"],
     style: { color: "#C8102E", size: 4, ...style },
     z: `a${serial}`,
     parentId: null,

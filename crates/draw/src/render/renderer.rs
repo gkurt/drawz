@@ -1566,6 +1566,7 @@ fn hex_to_rgb(color: &str) -> Option<(f64, f64, f64)> {
 /// A live preview of a stroke being drawn, as `sync/ops.ts`'s `StrokeProvisional` carries it.
 #[derive(Clone, Debug, Deserialize)]
 pub struct StrokeProvisional {
+    #[serde(with = "crate::model::shapes::stroke_points")]
     pub points: Vec<Point>,
     /// Carries its own opacity, so a highlighter previews translucent from the first frame.
     pub color: String,

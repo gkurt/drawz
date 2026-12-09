@@ -477,21 +477,21 @@ mod tests {
         let draft = |points: &str| {
             format!(
                 r##""draft":{{"id":"s","type":"stroke","transform":[1,0,0,1,0,0],
-                "geometry":{{"points":[{points}]}},"style":{{"color":"#000","size":2}},"z":"a0"}}"##
+                "geometry":{{"points":{{"xy":[{points}]}}}},"style":{{"color":"#000","size":2}},"z":"a0"}}"##
             )
         };
         let provisional = |points: &str| {
-            format!(r##""provisional":[{{"points":[{points}],"color":"#000","size":2}}]"##)
+            format!(r##""provisional":[{{"points":{{"xy":[{points}]}},"color":"#000","size":2}}]"##)
         };
         handed.apply(live(&format!(
             r#"{{{},{},"trails":[{{"id":1,"keep":0}},{{"id":2,"keep":0,"provisional":0}}]}}"#,
-            draft(r#"{"x":1,"y":0},{"x":2,"y":0}"#),
-            provisional(r#"{"x":5,"y":0}"#),
+            draft("1,0,2,0"),
+            provisional("5,0"),
         )));
         handed.apply(live(&format!(
             r#"{{{},{},"trails":[{{"id":1,"keep":2}},{{"id":2,"keep":1,"provisional":0}}]}}"#,
-            draft(r#"{"x":3,"y":0}"#),
-            provisional(r#"{"x":6,"y":0},{"x":7,"y":0}"#),
+            draft("3,0"),
+            provisional("6,0,7,0"),
         )));
         let layer = handed.layer();
         let drawn = &layer.draft.as_ref().expect("a draft").geometry.points;
@@ -503,7 +503,7 @@ mod tests {
         assert_eq!(xs(&layer.provisional[0].points), [5.0, 6.0, 7.0]);
         handed.apply(live(&format!(
             r#"{{{},"trails":[{{"id":1,"keep":1}}]}}"#,
-            draft(r#"{"x":9,"y":0}"#),
+            draft("9,0"),
         )));
         let drawn = &handed
             .layer()
@@ -519,11 +519,11 @@ mod tests {
         );
         handed.apply(live(&format!(
             r#"{{{},"trails":[{{"id":2,"keep":0,"provisional":0}}]}}"#,
-            provisional(r#"{"x":8,"y":0}"#),
+            provisional("8,0"),
         )));
         handed.apply(live(&format!(
             r#"{{{},"trails":[{{"id":1,"keep":2}}]}}"#,
-            draft(r#"{"x":4,"y":0}"#),
+            draft("4,0"),
         )));
         let drawn = &handed
             .layer()

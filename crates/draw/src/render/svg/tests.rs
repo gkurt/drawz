@@ -42,7 +42,7 @@ fn red_box(finish: Option<&str>) -> Shape {
 fn ink_is_written_as_paths_with_no_picture() {
     let stroke = shape(
         "stroke",
-        serde_json::json!({ "points": [{ "x": 0, "y": 0 }, { "x": 60, "y": 20 }, { "x": 90, "y": 70 }] }),
+        serde_json::json!({ "points": { "xy": [0, 0, 60, 20, 90, 70] } }),
         serde_json::json!({ "color": "#1A73E8", "size": 6 }),
     );
     let out = written(&[stroke, red_box(None)], None);
@@ -113,7 +113,7 @@ fn mosaic_over(x: f64, y: f64) -> Shape {
 fn nothing_a_mosaic_hides_is_written_as_paths_or_text() {
     let ink = shape(
         "stroke",
-        serde_json::json!({ "points": [{ "x": 10, "y": 10 }, { "x": 90, "y": 40 }] }),
+        serde_json::json!({ "points": { "xy": [10, 10, 90, 40] } }),
         serde_json::json!({ "color": "#1A73E8", "size": 6 }),
     );
     let mut secret = shape(

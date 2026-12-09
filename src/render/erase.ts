@@ -13,7 +13,7 @@
 import { cutsOf, mergeCuts, type OutlineCut } from '#src/model/cuts.ts';
 import { multiply, translation } from '#src/model/matrix.ts';
 import type { BoxGeometry, Point, SegmentGeometry, Shape, StrokeGeometry, TextGeometry } from '#src/model/shapes.ts';
-import { cornerRadius, textFaceOf } from '#src/model/shapes.ts';
+import { cornerRadius, fromStrokePoints, textFaceOf, toStrokePoints } from '#src/model/shapes.ts';
 import { applyTransform, bounds, pageSegment, scaleFree, segmentPolyline, toLocal } from './geometry.ts';
 import { lineGlyphs, TEXT_LINE_HEIGHT, textBox, textLayout, textLayoutScale } from './measure.ts';
 
@@ -501,13 +501,15 @@ export function strokePiece(shape: Shape, run: readonly Point[]): Shape {
   return {
     ...shape,
     geometry: {
-      points: run.map((p) => {
-        const l = toLocal(shape.transform, p.x, p.y);
-        const out: Point = { x: l.x, y: l.y };
-        if (p.p !== undefined) out.p = p.p;
-        if (p.t !== undefined) out.t = p.t;
-        return out;
-      }),
+      points: toStrokePoints(
+        run.map((p) => {
+          const l = toLocal(shape.transform, p.x, p.y);
+          const out: Point = { x: l.x, y: l.y };
+          if (p.p !== undefined) out.p = p.p;
+          if (p.t !== undefined) out.t = p.t;
+          return out;
+        }),
+      ),
     },
     pivot: null,
   };
@@ -515,7 +517,7 @@ export function strokePiece(shape: Shape, run: readonly Point[]): Shape {
 
 /** The page-space points of a stroke-shaped piece, pressure and timing kept, for carving it again. */
 export function piecePoints(shape: Shape): Point[] {
-  return (shape.geometry as StrokeGeometry).points.map((pt) => {
+  return fromStrokePoints((shape.geometry as StrokeGeometry).points).map((pt) => {
     const p = applyTransform(shape.transform, pt.x, pt.y);
     const out: Point = { x: p.x, y: p.y };
     if (pt.p !== undefined) out.p = pt.p;

@@ -45,6 +45,52 @@ impl Point {
     }
 }
 
+/// A stroke's samples as a document keeps them (`StrokePoints` in `model/shapes.ts`): one
+/// flat column per channel, `xy` interleaved, `p` and `t` present only when every sample has
+/// them. Held here as points, since every reader walks samples.
+pub mod stroke_points {
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    use super::Point;
+
+    #[derive(Serialize, Deserialize)]
+    struct Columns {
+        xy: Vec<f64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        p: Option<Vec<f64>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        t: Option<Vec<f64>>,
+    }
+
+    pub fn serialize<S: Serializer>(points: &[Point], s: S) -> Result<S::Ok, S::Error> {
+        let column =
+            |f: fn(&Point) -> Option<f64>| points.iter().map(f).collect::<Option<Vec<_>>>();
+        let every = !points.is_empty();
+        Columns {
+            xy: points.iter().flat_map(|pt| [pt.x, pt.y]).collect(),
+            p: column(|pt| pt.p).filter(|_| every),
+            t: column(|pt| pt.t).filter(|_| every),
+        }
+        .serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Point>, D::Error> {
+        let Columns { xy, p, t } = Columns::deserialize(d)?;
+        let at =
+            |column: &Option<Vec<f64>>, i: usize| column.as_ref().and_then(|c| c.get(i).copied());
+        Ok(xy
+            .chunks_exact(2)
+            .enumerate()
+            .map(|(i, pair)| Point {
+                x: pair[0],
+                y: pair[1],
+                p: at(&p, i),
+                t: at(&t, i),
+            })
+            .collect())
+    }
+}
+
 /// What is drawn at a segment's end or middle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -627,7 +673,7 @@ pub fn crop_of(g: &Geometry) -> ImageCrop {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Geometry {
     /// `stroke`: freehand ink in local space.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty", with = "stroke_points")]
     pub points: Vec<Point>,
     /// `arrow`: the two ends in local space.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -788,6 +834,45 @@ pub struct Shape {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stroke_is_read_and_written_as_columns() {
+        let json = r#"{"points":{"xy":[1.0,2.0,3.0,4.0],"p":[0.5,0.6],"t":[0.0,16.0]}}"#;
+        let g: Geometry = serde_json::from_str(json).unwrap();
+        assert_eq!(
+            g.points[1],
+            Point {
+                x: 3.0,
+                y: 4.0,
+                p: Some(0.6),
+                t: Some(16.0)
+            }
+        );
+        assert_eq!(
+            serde_json::to_value(&g).unwrap(),
+            serde_json::from_str::<serde_json::Value>(json).unwrap()
+        );
+        let bare: Geometry = serde_json::from_str(r#"{"points":{"xy":[1,2]}}"#).unwrap();
+        assert_eq!(bare.points, [Point::new(1.0, 2.0)]);
+    }
+
+    #[test]
+    fn a_channel_is_written_only_when_every_sample_has_it() {
+        let g = Geometry {
+            points: vec![
+                Point {
+                    p: Some(0.5),
+                    ..Point::new(1.0, 2.0)
+                },
+                Point::new(3.0, 4.0),
+            ],
+            ..Geometry::default()
+        };
+        assert_eq!(
+            serde_json::to_string(&g).unwrap(),
+            r#"{"points":{"xy":[1.0,2.0,3.0,4.0]}}"#
+        );
+    }
 
     #[test]
     fn counts_in_letters_the_way_a_spreadsheet_names_its_columns() {

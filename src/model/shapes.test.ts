@@ -1,7 +1,7 @@
 import { describe, it } from 'bun:test';
 import assert from 'node:assert/strict';
 import { rectOutline } from '#src/render/erase.ts';
-import { badgeOf, counterLabel, dashOf, inkOf } from './shapes.ts';
+import { badgeOf, counterLabel, dashOf, fromStrokePoints, inkOf, roundPoint, strokeLength, toStrokePoints } from './shapes.ts';
 
 describe('style options', () => {
   it('counts in letters the way a spreadsheet names its columns', () => {
@@ -39,5 +39,29 @@ describe("a rounded rectangle's outline", () => {
     const capped = rectOutline(200, 40, 100);
     assert.ok(capped.pts.every((p) => p.y >= 0 && p.y <= 40));
     assert.deepEqual(rectOutline(10, 10, 0).u, [0, 0.25, 0.5, 0.75, 1]);
+  });
+});
+
+describe("a stroke's stored samples", () => {
+  const samples = [
+    { x: 10.123456, y: -0.0001, p: 0.51234, t: 16.6 },
+    { x: 20, y: 30.005, p: 0.5, t: 33.3 },
+  ];
+
+  it('reads back what it stores, at the grain it keeps', () => {
+    const stored = toStrokePoints(samples);
+    assert.deepEqual(fromStrokePoints(stored), samples.map(roundPoint));
+    assert.deepEqual(toStrokePoints(fromStrokePoints(stored)), stored, 'rounding twice changes nothing');
+    assert.equal(strokeLength(stored), samples.length);
+    assert.ok(!Object.is(fromStrokePoints(stored)[0]!.y, -0), 'no negative zero to print');
+  });
+
+  it('keeps a channel only when every sample has it', () => {
+    const [first, second] = samples;
+    const mixed = toStrokePoints([{ x: first!.x, y: first!.y }, second!]);
+    assert.equal(mixed.p, undefined);
+    assert.equal(mixed.t, undefined);
+    assert.ok(fromStrokePoints(mixed).every((pt) => !('p' in pt) && !('t' in pt)));
+    assert.deepEqual(toStrokePoints([]), { xy: [] });
   });
 });

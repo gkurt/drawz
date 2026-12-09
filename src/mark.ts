@@ -73,6 +73,7 @@ import {
   TEXT_PLATES,
   type TextGeometry,
   type TextPlate,
+  toStrokePoints,
   type Transform,
   withFinish,
   ZOOM_MAX,
@@ -618,7 +619,7 @@ function geometryFrom(input: MarkInput, kind: ShapeType, style: Style): { geomet
     const path = pointsOf(input.points, 'points');
     if (isFault(path)) return path;
     if (path.length < 2) return { fault: 'A stroke needs at least two points.' };
-    return { geometry: { points: path } satisfies StrokeGeometry, transform: translation(0, 0) };
+    return { geometry: { points: toStrokePoints(path) } satisfies StrokeGeometry, transform: translation(0, 0) };
   }
   if (kind === 'arrow') {
     const from = pointOf(input.from, 'from');
