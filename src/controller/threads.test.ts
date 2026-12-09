@@ -411,6 +411,16 @@ describe('notes on the drawing', () => {
     assert.ok(c.thread(a)!.at);
   });
 
+  it('close their card and keep their note held', () => {
+    const c = solo();
+    const { thread } = c.addThread({ at: { x: 100, y: 100 }, author: ana, parts: say('One') })!;
+    c.selectThread(thread);
+    assert.equal(c.openThread(), thread);
+    c.closeThread();
+    assert.equal(c.openThread(), null, 'the card is closed');
+    assert.deepEqual(c.getSelectedIds(), [c.thread(thread)!.note], 'and the note is still held');
+  });
+
   it("answer the selection's verbs: resolve or reopen, and nothing a note has no use for", () => {
     const c = solo();
     const a = c.addThread({ at: { x: 100, y: 100 }, author: ana, parts: say('One') })!.thread;

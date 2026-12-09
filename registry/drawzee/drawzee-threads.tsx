@@ -201,7 +201,7 @@ export function DrawzeeThreads({ surface, inset, takeFocus, className }: Drawzee
             thread={openThread}
             author={author}
             handle={composer}
-            onClose={() => threads.selectThread(null)}
+            onClose={() => threads.closeThread()}
             scroll
           />
         </CardFrame>

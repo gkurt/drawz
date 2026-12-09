@@ -53,6 +53,8 @@ export interface ThreadsSource {
   retitleThread(id: string, title: string): unknown;
   /** Hold a thread's note, which opens its card; `null` lets it go. */
   selectThread(id: string | null): unknown;
+  /** Close the open card, keeping its note held. */
+  closeThread(): unknown;
   /** Let go of the box the Comment tool asked for. */
   dropCommentDraft(): unknown;
 }
@@ -78,6 +80,7 @@ export function drawingThreads(drawing: DrawingSource): ThreadsSource {
     resolveThread: (id, by) => c.resolveThread(id, by),
     retitleThread: (id, title) => c.retitleThread(id, title),
     selectThread: (id) => c.selectThread(id),
+    closeThread: () => c.closeThread(),
     dropCommentDraft: () => c.dropCommentDraft(),
   };
 }

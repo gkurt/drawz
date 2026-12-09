@@ -775,6 +775,13 @@ export class Controller {
     else select(this.ctl, null);
   }
 
+  /** Close the open thread's card and keep its note held, as one chosen with the Select tool. */
+  closeThread(): void {
+    if (this.ctl.openNote === null) return;
+    this.ctl.openNote = null;
+    this.ctl.hooks.onChange();
+  }
+
   /** Hold a note alone and open its thread. */
   private openNote(id: string): void {
     select(this.ctl, id);
