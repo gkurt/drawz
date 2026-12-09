@@ -312,6 +312,7 @@ export function OptionGlyph({ paramKey, option, label }: { paramKey: string; opt
           {option === 'shadow' && <rect x={5} y={5} width={9} height={9} rx={1.5} fill="currentColor" stroke="none" opacity={0.45} />}
           {option === 'soft' && <rect x={4} y={5} width={10} height={10} rx={3} fill="currentColor" stroke="none" opacity={0.25} />}
           {option === 'sticker' && <rect x={1} y={1} width={12} height={12} rx={3} strokeWidth={1.25} />}
+          {option === 'outline' && <rect x={2} y={2} width={10} height={10} rx={2} strokeWidth={0.75} />}
           <rect x={3} y={3} width={8} height={8} rx={1.5} />
         </Sketch>
       );

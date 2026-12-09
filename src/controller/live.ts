@@ -210,16 +210,13 @@ export function withBandDrafts(ctl: ControllerState, shapes: Shape[]): Shape[] {
 }
 
 /**
- * The box this surface is marking out and has yet to fill: one the Text tool drew before
- * anything was written in it, one the Image tool is dragging out. An empty
- * box is an area the user is working in, not ink: it belongs to whoever is doing the
- * work, so it rides on the live layer and never reaches a peer. A tapped box has no area to
- * show and shows nothing, which is the behaviour this matches.
+ * The box this surface is marking out and has yet to fill: one the Text or Image tool is
+ * dragging out. An empty box is an area the user is working in, not ink: it belongs to
+ * whoever is doing the work, so it rides on the live layer and never reaches a peer. Once
+ * the box is written in, the text editor outlines it; a second edge would only double it.
  */
 function markedArea(ctl: ControllerState): Shape | null {
-  const drafting = ctl.draft?.type === 'text' || ctl.draft?.type === 'image' ? ctl.draft : null;
-  const writing = ctl.textEditing ? ctl.scene.resolvedShape(ctl.textEditing) : null;
-  const shape = drafting ?? (writing?.type === 'text' ? writing : null);
+  const shape = ctl.draft?.type === 'text' || ctl.draft?.type === 'image' ? ctl.draft : null;
   if (!shape) return null;
   if (shape.type === 'image') {
     const g = shape.geometry as ImageGeometry;

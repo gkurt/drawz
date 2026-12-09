@@ -278,6 +278,15 @@ pub(crate) fn overlaps(a: &Bounds, b: &Bounds) -> bool {
     a.min_x <= b.max_x && b.min_x <= a.max_x && a.min_y <= b.max_y && b.min_y <= a.max_y
 }
 
+/// Whether `shape`'s finish is laid from a layer of its pixels. Text outlines itself in
+/// strokes, which stay sharp and cost no layer.
+pub(crate) fn layered_finish(shape: &Shape) -> bool {
+    let finish = finish_of(&shape.style);
+    finish != Finish::None
+        && takes_finish(shape.kind)
+        && !(finish == Finish::Outline && shape.kind == ShapeType::Text)
+}
+
 pub(crate) fn draw_shape(
     ctx: &mut Canvas2d,
     v: &Viewport,
@@ -285,7 +294,7 @@ pub(crate) fn draw_shape(
     mosaic: &mut MosaicPass,
     images: &mut Option<Pictures>,
 ) {
-    if finish_of(&shape.style) != Finish::None && takes_finish(shape.kind) {
+    if layered_finish(shape) {
         // No layer is nothing of it on the canvas.
         if let Some(laid) = finished(ctx, v, shape, mosaic, images) {
             laid.lay(ctx);
@@ -491,8 +500,8 @@ fn laid(layer: Layer, style: &Style) -> Laid {
     } = layer;
     let (w, h) = layer.size();
     let image = layer.snapshot();
-    let (ink, size) = (finish_color_of(style), finish_size_of(style));
-    if finish_of(style) == Finish::Sticker {
+    let (ink, size) = (finish_ink(style), finish_size_of(style));
+    if matches!(finish_of(style), Finish::Sticker | Finish::Outline) {
         let r = (size * unit).round().max(1.0) as i32;
         let edge = grown(&image, r, ink);
         return Laid {
@@ -700,10 +709,12 @@ pub(crate) fn paint_shape<P: Paint>(
             // asked about; one unit of this frame is that many of its pixels.
             let unit = viewport_scale(v) * text_layout_scale(&layout.pose);
             let first = baseline_offset(ctx, size, unit, face);
-            // A contrasting halo so the label stays legible over any screen content. A pill
-            // is what it reads against instead.
-            ctx.set_stroke_color(secondary_of(&shape.style, "#000000"));
-            ctx.set_line_width((size * 0.06).max(0.5));
+            // The outline finish, drawn as strokes round the glyphs rather than grown out
+            // of a layer's pixels: half of each stroke is under the fill, so it is twice
+            // the finish's reach.
+            let outlined = finish_of(&shape.style) == Finish::Outline;
+            ctx.set_stroke_color(finish_ink(&shape.style));
+            ctx.set_line_width(finish_size_of(&shape.style) * 2.0);
             ctx.set_line_join("round");
             ctx.set_miter_limit(2.0);
             ctx.set_fill_color(&shape.style.color);
@@ -715,7 +726,7 @@ pub(crate) fn paint_shape<P: Paint>(
                 let y = first + i as f64 * size * TEXT_LINE_HEIGHT;
                 let x = align_indent(layout.w - line_width(line, |s| ctx.measure_text(s)), align);
                 let runs = line_runs(line, |s| ctx.measure_text(s));
-                if matches!(plate, TextPlate::None | TextPlate::Outline) {
+                if outlined {
                     for run in &runs {
                         ctx.stroke_text(run.text, x + run.x, y);
                     }
@@ -1526,13 +1537,23 @@ fn draw_marker<P: Paint>(ctx: &mut P, p: (f64, f64), angle: f64, size: f64, mark
 }
 
 /// A mark's secondary colour, what its ink is set against: a plate's or a bubble's ground, a
-/// label's halo, a badge's digits or ground, a stamp's edge. The user's own where one is
+/// label's outline, a badge's digits or ground, a stamp's edge. The user's own where one is
 /// set (`fill`); else `dark` behind light ink and white behind dark.
 fn secondary_of<'a>(style: &'a crate::model::shapes::Style, dark: &'a str) -> &'a str {
     match style.fill.as_deref() {
         Some(fill) if !fill.is_empty() => fill,
         _ if is_light(&style.color) => dark,
         _ => "#FFFFFF",
+    }
+}
+
+/// The colour a finish is painted in. An outline with none chosen is the mark's secondary, so
+/// it stands against the ink: dark round light writing, white round dark.
+pub(crate) fn finish_ink(style: &Style) -> &str {
+    let chosen = style.finish_color.as_deref() == Some(finish_color_of(style));
+    match finish_of(style) {
+        Finish::Outline if !chosen => secondary_of(style, "#000000"),
+        _ => finish_color_of(style),
     }
 }
 

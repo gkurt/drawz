@@ -277,7 +277,7 @@ const textPlate: ParamDecl = {
 
 /**
  * A mark's secondary colour, what its ink is set against: a box's fill, a plate's or a
- * bubble's ground and a label's halo, a badge's digits or ground, a stamp's edge. One field
+ * bubble's ground and a label's outline, a badge's digits or ground, a stamp's edge. One field
  * (`fill`) and one key, so a mixed selection sets it together. Taken away, a box has no fill
  * and the rest go back to whichever of near-black and white their ink reads against, which
  * is what they read as meanwhile.

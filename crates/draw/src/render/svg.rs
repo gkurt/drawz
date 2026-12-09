@@ -14,16 +14,14 @@ use drawzee_canvas::canvas2d::{Canvas2d, Image};
 use drawzee_canvas::paint::Paint;
 use drawzee_canvas::svg::Svg;
 
-use crate::model::shapes::{
-    finish_of, takes_finish, text_face_of, Bounds, Finish, Shape, ShapeType, TextFont,
-};
+use crate::model::shapes::{text_face_of, Bounds, Shape, ShapeType, TextFont};
 use crate::render::fonts::text_font_face_css;
 use crate::render::geometry::bounds;
 use crate::render::look::look;
 use crate::render::mosaic::{lens_path, region_path, MosaicPass, MosaicSource};
 use crate::render::renderer::{
-    draw_shape, draw_spotlights, finished, magnifier_lens, overlaps, paint_shape, reach,
-    spot_outline, ClipOf, Pictures, ShapeClip,
+    draw_shape, draw_spotlights, finished, layered_finish, magnifier_lens, overlaps, paint_shape,
+    reach, spot_outline, ClipOf, Pictures, ShapeClip,
 };
 use crate::render::viewport::{to_screen, viewport_scale, Viewport};
 
@@ -170,7 +168,7 @@ fn needs_pixels(shape: &Shape) -> bool {
     matches!(
         shape.kind,
         ShapeType::Mosaic | ShapeType::Magnifier | ShapeType::Spotlight
-    ) || (finish_of(&shape.style) != Finish::None && takes_finish(shape.kind))
+    ) || layered_finish(shape)
 }
 
 /// Whether `shape` is written in the face the module bundles, which a reader of the file may
@@ -254,7 +252,7 @@ fn write_shape(
         lay(&mut t.svg, &cut, x / rs, y / rs, rs);
         return;
     }
-    if finish_of(&shape.style) != Finish::None && takes_finish(shape.kind) {
+    if layered_finish(shape) {
         if let Some(laid) = finished(raster, v, shape, pass, images) {
             laid.lay(raster);
             if let Some((under, (x, y))) = &laid.under {

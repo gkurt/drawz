@@ -1,7 +1,8 @@
 import { describe, it } from 'bun:test';
 import assert from 'node:assert/strict';
 import { rectOutline } from '#src/render/erase.ts';
-import { badgeOf, counterLabel, dashOf, fromStrokePoints, inkOf, roundPoint, strokeLength, toStrokePoints } from './shapes.ts';
+import { styleFor } from '#src/tools/tools.ts';
+import { badgeOf, counterLabel, dashOf, finishOf, fromStrokePoints, inkOf, roundPoint, strokeLength, toStrokePoints } from './shapes.ts';
 
 describe('style options', () => {
   it('counts in letters the way a spreadsheet names its columns', () => {
@@ -21,6 +22,13 @@ describe('style options', () => {
       taper: 0,
       pressure: 0,
     });
+  });
+
+  it('starts text outlined, and a callout on its bubble alone', () => {
+    const palette = { color: '#000', size: 4 };
+    assert.equal(finishOf(styleFor('text', palette)), 'outline');
+    assert.equal(finishOf(styleFor('callout', palette)), 'none');
+    assert.equal(finishOf(styleFor('pen', palette)), 'none');
   });
 });
 

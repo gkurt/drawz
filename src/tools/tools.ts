@@ -233,6 +233,8 @@ export function styleFor(tool: ToolId, palette: Style): Style {
     // The dim is the spotlight's colour: a wash, never the pen's ink, and nothing inside.
     return { ...palette, color: SPOTLIGHT_DIM, fill: null };
   }
+  // Text starts outlined so it reads over any picture; a callout's bubble is what it reads against.
+  if (tool === 'text') return { ...palette, finish: 'outline' };
   if (tool === 'callout') return { ...palette, plate: 'bubble' };
 
   if (tool === 'magnifier') {

@@ -6669,16 +6669,14 @@ describe('a text node marked out with a marquee', () => {
     c.pointerUp({ x: 400, y: 200 });
     const id = c.scene.shapes().at(-1)!.id;
     c.setTextEditing(id);
-    assert.equal(c.liveLayer().marked?.id, id, 'and while it is being written into');
+    // The editor outlines the box it is open on, so the surface paints no second edge.
+    assert.equal(c.liveLayer().marked ?? null, null, 'and the editor takes over once it is written into');
     // A peer holds the same empty node and paints no part of it: an area is the business
     // of whoever marked it out, and a tapped box shows a peer nothing either.
     const peer = solo();
     peer.applyRemoteOps(structuredClone(ops));
     assert.ok(peer.scene.get(id), 'the peer has the node');
     assert.equal(peer.liveLayer().marked ?? null, null, 'and shows no box for it');
-    // The writing replaces the area on the surface that owns it too.
-    c.setText(id, 'written');
-    assert.equal(c.liveLayer().marked ?? null, null);
   });
 
   it('closes the editor when what it is open on goes', () => {

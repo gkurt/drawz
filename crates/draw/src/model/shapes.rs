@@ -369,6 +369,7 @@ pub fn border_of(style: &Style) -> f64 {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Finish {
     None,
+    Outline,
     Sticker,
     Shadow,
     Soft,
@@ -376,6 +377,7 @@ pub enum Finish {
 
 pub fn finish_of(style: &Style) -> Finish {
     match style.finish.as_deref() {
+        Some("outline") => Finish::Outline,
         Some("sticker") => Finish::Sticker,
         Some("shadow") => Finish::Shadow,
         Some("soft") => Finish::Soft,
@@ -390,6 +392,7 @@ pub const FINISH_SIZE_MAX: f64 = 24.0;
 /// these could be chosen still paints.
 pub fn default_finish(finish: Finish) -> (&'static str, f64) {
     match finish {
+        Finish::Outline => ("#000000", 1.0),
         Finish::Sticker => ("#FFFFFF", 4.0),
         Finish::Soft => ("#00000059", 10.0),
         Finish::Shadow | Finish::None => ("#00000073", 4.0),

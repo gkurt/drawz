@@ -184,6 +184,7 @@ const OPTION_LABELS: Readonly<Record<string, string>> = {
   'plate.outline': 'Outline',
   'plate.bubble': 'Bubble',
   'finish.none': 'None',
+  'finish.outline': 'Outline',
   'finish.sticker': 'Sticker',
   'finish.shadow': 'Shadow',
   'finish.soft': 'Soft shadow',

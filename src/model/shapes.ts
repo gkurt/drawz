@@ -200,7 +200,7 @@ export function isElbow(style: Style): boolean {
 /** A rectangle's or a picture's corner radius, never negative. */
 /**
  * A mark's secondary colour, what its ink is set against: a plate's or a bubble's ground, a
- * label's halo, a badge's digits or ground, a stamp's edge. The user's own where one is
+ * label's outline, a badge's digits or ground, a stamp's edge. The user's own where one is
  * set (`fill`, which is a box's fill too); else near-black (`dark`) behind light ink and
  * white behind dark.
  */
@@ -300,7 +300,7 @@ export const TEXT_FONTS = ['hand', 'sans', 'mono'] as const satisfies readonly T
 export type TextAlign = 'left' | 'center' | 'right';
 export const TEXT_ALIGNS = ['left', 'center', 'right'] as const satisfies readonly TextAlign[];
 
-/** What text sits on: nothing (a halo round each glyph), a filled pill, an outline, or a
+/** What text sits on: nothing, a filled pill, an outline, or a
  *  speech bubble whose tail points at {@link TextGeometry.tail} — a callout. */
 export type TextPlate = 'none' | 'pill' | 'outline' | 'bubble';
 export const TEXT_PLATES = ['none', 'pill', 'outline', 'bubble'] as const satisfies readonly TextPlate[];
@@ -416,8 +416,8 @@ export const BORDER_MAX = 24;
  * shadow, or a soft one. The mark's own pixels, whatever shape they make, are what is
  * edged or shadowed, so a plugin's shape wears one as well as a built-in's.
  */
-export type Finish = 'none' | 'sticker' | 'shadow' | 'soft';
-export const FINISHES = ['none', 'sticker', 'shadow', 'soft'] as const satisfies readonly Finish[];
+export type Finish = 'none' | 'outline' | 'sticker' | 'shadow' | 'soft';
+export const FINISHES = ['none', 'outline', 'sticker', 'shadow', 'soft'] as const satisfies readonly Finish[];
 
 export function finishOf(style: Style): Finish {
   return (FINISHES as readonly string[]).includes(style.finish ?? '') ? style.finish! : 'none';
@@ -431,15 +431,18 @@ export const FINISH_SIZE_MAX = 24;
  *  could be chosen still paints. No finish reads as a hard shadow, so its rows show one. */
 export const DEFAULT_FINISH: Record<Finish, { color: string; size: number }> = {
   none: { color: '#00000073', size: 4 },
+  outline: { color: '#000000', size: 1 },
   sticker: { color: '#FFFFFF', size: 4 },
   shadow: { color: '#00000073', size: 4 },
   soft: { color: '#00000059', size: 10 },
 };
 
-/** A finish's colour: the user's where it is a hex colour, else its kind's own. */
+/** A finish's colour: the user's where it is a hex colour, else its kind's own. An outline's
+ *  own is the mark's secondary, so it stands against the ink. */
 export function finishColorOf(style: Style): string {
   const c = style.finishColor;
-  return typeof c === 'string' && hexDigits(c) ? c : DEFAULT_FINISH[finishOf(style)].color;
+  if (typeof c === 'string' && hexDigits(c)) return c;
+  return finishOf(style) === 'outline' ? secondaryOf(style, '#000000') : DEFAULT_FINISH[finishOf(style)].color;
 }
 
 /** A finish's size, clamped to {@link FINISH_SIZE_MIN}..{@link FINISH_SIZE_MAX}, else its

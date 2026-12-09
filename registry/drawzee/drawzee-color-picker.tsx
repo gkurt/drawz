@@ -951,7 +951,7 @@ export function ColorWheelButton({
  */
 export function ColorKey() {
   const { controls, style, brush } = useToolSource();
-  const { side, size } = useToolBarKeys();
+  const { side, size, className } = useToolBarKeys();
   const words = useChromeWords();
   const palette = usePalette();
   return (
@@ -967,6 +967,8 @@ export function ColorKey() {
       onReset={() => brush(colorChange(controls, style, brushDefaults(controls).color))}
       size={size}
       side={side}
+      // The bar's square, so the percentage under the wheel never widens the key.
+      className={className}
     />
   );
 }

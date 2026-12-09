@@ -25,8 +25,8 @@ fn laid_directly(ctx: &mut Canvas2d, layer: Layer, style: &Style) {
     let image = layer.snapshot();
     ctx.save();
     ctx.set_transform([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
-    let ink = finish_color_of(style);
-    if finish_of(style) == Finish::Sticker {
+    let ink = finish_ink(style);
+    if matches!(finish_of(style), Finish::Sticker | Finish::Outline) {
         let r = (finish_size_of(style) * unit).round().max(1.0) as i32;
         ctx.draw_image(&grown(&image, r, ink), 0.0, 0.0, w, h, x, y, w, h);
     } else {
@@ -89,7 +89,7 @@ fn extent(pixels: &[u8]) -> (usize, usize, usize, usize) {
 #[test]
 fn a_laid_finish_is_what_the_canvas_casts() {
     for dpr in [1.0, 2.0, 2.5] {
-        for finish in ["sticker", "shadow", "soft"] {
+        for finish in ["outline", "sticker", "shadow", "soft"] {
             for extra in [
                 serde_json::json!({}),
                 serde_json::json!({ "finishColor": "#2563eb80", "finishSize": 24 }),
@@ -102,6 +102,28 @@ fn a_laid_finish_is_what_the_canvas_casts() {
             }
         }
     }
+}
+
+#[test]
+fn writing_outlines_itself_and_any_other_mark_is_edged_from_a_layer() {
+    let text: Shape = serde_json::from_value(serde_json::json!({
+        "id": "t", "type": "text", "transform": [1, 0, 0, 1, 40, 40],
+        "geometry": { "text": "hi", "w": 60, "h": 48 },
+        "style": { "color": "#C8102E", "size": 4, "fontSize": 40, "finish": "outline" },
+        "z": "a0", "parentId": null,
+        "transformInheritance": { "translate": true, "rotate": true, "scale": true },
+        "deleted": false
+    }))
+    .expect("a shape");
+    assert!(!layered_finish(&text), "writing strokes its own outline");
+    assert!(layered_finish(&finished_box(
+        "outline",
+        serde_json::json!({})
+    )));
+    assert!(!layered_finish(&finished_box(
+        "none",
+        serde_json::json!({})
+    )));
 }
 
 #[test]
