@@ -132,10 +132,9 @@ function PointerKey() {
       items={POINTERS}
       worn={worn}
       pressed={pointer !== null}
-      // Picking a tool leaves the pointer out, so a tap on the one shown puts it away.
       onPick={(kind) => {
         setLast(kind);
-        toolbar.setPointer(kind === pointer ? null : kind);
+        toolbar.setPointer(kind);
       }}
     />
   );

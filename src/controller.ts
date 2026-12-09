@@ -209,10 +209,8 @@ export class Controller {
   }
 
   /**
-   * Be a pointer, or `null` to stop being one. Independent of {@link setTool}: a hand can
-   * hold a pen and still be an arrowhead. Asymmetric: picking up a pointer puts the pen
-   * down, since a press can only mean one thing; picking a tool back up leaves the pointer
-   * out, which on a surface over other apps lets the user keep using what is under it.
+   * Be a pointer, or `null` to stop being one. A pointer is held like a tool: picking one
+   * up puts the tool down, and picking a tool up puts the pointer away.
    */
   setPointer(kind: string | null): void {
     setPointer(this.ctl, kind);

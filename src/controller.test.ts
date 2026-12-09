@@ -247,23 +247,22 @@ describe('Controller collaboration', () => {
     assert.equal(c.advanceTransient(), false, 'and nothing is animating');
   });
 
-  it('keeps the pointer when a tool is picked up, and stands the tool down when it is', () => {
+  it('holds a pointer in place of a tool, whichever was picked up last', () => {
     const c = new Controller({ author: 'a', emitOps: () => {}, onChange: () => {} });
     c.setTool('pen');
     c.setPointer('arrowhead');
     assert.equal(c.getTool(), 'none', 'reaching for a pointer puts the pen down');
 
     c.setTool('pen');
-    assert.equal(c.getPointer(), 'arrowhead', 'and reaching back for the pen keeps the pointer');
-
-    // A press with a tool in hand is ink, not a click somebody watching should see.
+    assert.equal(c.getPointer(), null, 'and reaching back for the pen puts the pointer away');
     c.pointerDown({ x: 0, y: 0, p: 0.5 });
     c.pointerMove({ x: 10, y: 10, p: 0.5 });
     c.pointerUp({ x: 10, y: 10, p: 0.5 });
     assert.equal(c.scene.shapes().length, 1, 'the pen drew');
-    const own = c.liveLayer().pointers?.at(-1);
-    assert.equal(own?.kind, 'arrowhead', 'and this hand is still drawn as an arrowhead');
-    assert.equal(own.history.presses(0, own.atSecs).length, 0, 'which recorded no press of its own');
+
+    c.setPointer('laser');
+    c.setTool('none');
+    assert.equal(c.getPointer(), 'laser', 'putting the tool down holds nothing new, so the pointer stays');
   });
 
   it("takes a peer's pointer as a pointer and a history, never as a drawing", () => {

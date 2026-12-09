@@ -94,6 +94,8 @@ export function setTool(ctl: ControllerState, tool: ToolId): void {
   // The hand that held the pointer's press is now on the palette; record the press as over.
   if (tool !== ctl.tool) releasePointerPress(ctl);
   ctl.tool = tool;
+  // A pointer is held in place of a tool, so taking up a tool puts it away.
+  if (tool !== 'none' && ctl.pointer) ctl.pointer = null;
   // The outline says what a press would take hold of, so it belongs to the tools whose
   // press takes something ({@link picksUp}) and to no others.
   if (!picksUp(tool)) ctl.hoverIds = [];
@@ -117,10 +119,8 @@ export function setTool(ctl: ControllerState, tool: ToolId): void {
 }
 
 /**
- * Be a pointer, or `null` to stop being one. Independent of {@link setTool}: a hand can
- * hold a pen and still be an arrowhead. Asymmetric: picking up a pointer puts the pen
- * down, since a press can only mean one thing; picking a tool back up leaves the pointer
- * out, which on a surface over other apps lets the user keep using what is under it.
+ * Be a pointer, or `null` to stop being one. A pointer is held like a tool: picking one
+ * up puts the tool down, and picking a tool up puts the pointer away.
  */
 export function setPointer(ctl: ControllerState, kind: string | null): void {
   if (kind === ctl.pointer) return;
