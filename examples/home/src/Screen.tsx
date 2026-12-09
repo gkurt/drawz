@@ -1,269 +1,201 @@
-// Drawing over a screen: every tool over a desk of windows the page draws into one picture.
-// The picture is the backdrop, so a mosaic hides what is under it wherever the window goes;
-// the Highlighter reads the windows' writing, the ruler their pixels; ink drawn on a window or
-// a button hangs off it, follows it when dragged and is orphaned while it is closed. Beside it, a
-// second machine holds the same drawing over a pretend network, only to show it arriving.
-import { type Controller, exportAnnotations, instrumentFor, parseDocument, serializeDocument, targetFramePose } from 'drawzee';
-import { createDrawing, type Drawing, type Surface } from 'drawzee/dom';
-import { DrawingCanvas, useDrawing } from 'drawzee/react';
+// Drawing over a screen: a desk of windows the page paints into one picture, a blank canvas in
+// front. The registry's bars run the drawing; the page only says where its windows are, so ink
+// drawn on one follows it when dragged. Beside it, another machine holds the same drawing.
+import { instrumentFor, parseDocument, serializeDocument } from 'drawzee';
+import { createDrawing, type Drawing, type PointerHooks, type Surface } from 'drawzee/dom';
+import { DrawingCanvas } from 'drawzee/react';
+import { ToolbarProvider, useToolbar, useToolbarState } from 'drawzee/react/toolbar';
 import { exportPicture } from 'drawzee/web';
-import { Braces, Dot, FileOutput, FolderOpen, ImageDown, type LucideIcon, Magnet, Navigation2, Save, Sparkles } from 'lucide-react';
+import { Dot, Navigation2, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DrawzeeLadder } from '@/components/drawzee/drawzee-ladder';
 import { DrawzeePictureSources } from '@/components/drawzee/drawzee-picture-sources';
-import { Board, IconButton } from './controls.tsx';
+import { DrawzeeSelectionBar } from '@/components/drawzee/drawzee-selection-bar';
+import { DEFAULT_TOOLS, type StackItem, StackKey, StyleBar, ToolBar } from '@/components/drawzee/drawzee-toolbar';
 import { DESK, Desk } from './desk.ts';
-import { download, Net, sameScene, setActive, touched, useValue } from './shared.ts';
+import { Link } from './link.ts';
 
-const POINTERS: [string, LucideIcon][] = [
-  ['laser', Sparkles],
-  ['arrowhead', Navigation2],
-  ['aim', Dot],
+// The bars float over the stage; the selection's bar and the ladder keep clear of them.
+const INSET = { top: 56, bottom: 56 };
+
+type PointerKind = 'laser' | 'arrowhead' | 'aim';
+
+const POINTERS: StackItem<PointerKind>[] = [
+  { id: 'laser', icon: <Sparkles />, label: 'Laser' },
+  { id: 'arrowhead', icon: <Navigation2 />, label: 'Arrowhead' },
+  { id: 'aim', icon: <Dot />, label: 'Aim' },
 ];
 
-/** When a mark snaps, in the order the button steps through. */
-const SNAP_WHEN = ['held', 'always', 'never'] as const;
-
-/** Tell the controller where every window or button it hangs off is now, and which are gone. */
-function follow(controller: Controller, desk: Desk): void {
-  const poses = [];
-  const gone = [];
-  for (const { frameId, target } of controller.boundTargets()) {
-    const rect = desk.rectOf(target.id);
-    const frame = controller.scene.getFrame(frameId);
-    if (!frame) continue;
-    if (rect) poses.push({ frameId, pose: targetFramePose(frame.size, rect) });
-    else gone.push(frameId);
-  }
-  controller.previewFramePoses(poses);
-  controller.previewFrameOrphans(gone);
-}
-
-export function Screen() {
-  const [desk] = useState(() => new Desk());
-  const windows = useSyncExternalStore(desk.subscribe, desk.windows);
-  const [net] = useState(() => new Net());
-  const drawing = useDrawing({
-    ...net.hooksFor('you'),
+function setUp() {
+  const desk = new Desk();
+  const link = new Link();
+  const local = createDrawing({
+    ...link.hooks('you'),
     selectionBar: true,
     readTextRun: (from, to) => Promise.resolve(desk.readTextRun(from, to)),
     sourcePixels: () => desk.sourcePixels(),
     ladderAt: (x, y) => desk.ladderAt({ x, y }),
   });
+  const peer = createDrawing(link.hooks('peer'));
+  link.join('you', local.controller);
+  link.join('peer', peer.controller);
+  // Both show the same screen, so the ink on either follows its windows.
+  desk.subscribe(() => {
+    desk.follow(local.controller);
+    desk.follow(peer.controller);
+  });
+  local.controller.setTool('pen');
+  return { desk, local, peer, pointer: windowPresses(desk, local) };
+}
+
+/**
+ * What the page does with a press before the drawing does: with no tool in hand a title bar
+ * drags its window, as it would under a real overlay; otherwise the press draws, and the
+ * drawing hears what it lands on.
+ */
+function windowPresses(desk: Desk, drawing: Drawing): PointerHooks {
   const { controller } = drawing;
+  const offer = (e: PointerEvent, at: { x: number; y: number }) =>
+    controller.setAttachLadder(desk.ladderAt(at), at, { by: instrumentFor(e.pointerType) });
+  return {
+    down: (e, at) => {
+      // Where the windows are before any of them moves: a new frame takes its first pose as
+      // a correction to the ladder it was drawn against, not as motion.
+      desk.follow(controller);
+      const idle = controller.getTool() === 'none' && controller.getPointer() === null;
+      if (idle && desk.grab(at)) {
+        if (e.target instanceof Element) e.target.setPointerCapture(e.pointerId);
+        return true;
+      }
+      offer(e, at);
+      return false;
+    },
+    move: (e, at) => {
+      if (desk.dragTo(at)) return true;
+      offer(e, at);
+      return false;
+    },
+    up: () => {
+      if (!desk.release()) return false;
+      // The windows have stopped, so their poses are written for everyone.
+      controller.settleFramePoses();
+      return true;
+    },
+  };
+}
+
+export function Screen() {
+  const [{ desk, local, peer, pointer }] = useState(setUp);
   const [surface, setSurface] = useState<Surface | null>(null);
-  const [output, setOutput] = useState<{ title: string; text: string } | null>(null);
-  const file = useRef<HTMLInputElement | null>(null);
-  const frame = useRef<HTMLDivElement | null>(null);
-
-  // The keys go here until another drawing is pressed in; the pen starts out.
-  useEffect(() => {
-    net.join('you', controller);
-    setActive(drawing);
-    controller.setTool('pen');
-    touched(drawing);
-  }, [net, controller, drawing]);
-
-  // The wheel walks the ladder while one is up: outward to the desk, inward to the button.
-  useEffect(() => {
-    const el = frame.current;
-    const onWheel = (e: WheelEvent) => {
-      if (!controller.attachState()) return;
-      e.preventDefault();
-      controller.stepAttachRung(e.deltaY > 0 ? 1 : -1);
-    };
-    el?.addEventListener('wheel', onWheel, { passive: false });
-    return () => el?.removeEventListener('wheel', onWheel);
-  }, [controller]);
-
-  const show = (title: string, value: unknown) => setOutput({ title, text: JSON.stringify(value, null, 2) });
-  const load = async (picked: File | undefined) => {
-    if (!picked) return;
-    try {
-      controller.loadDocument(parseDocument(await picked.text()));
-    } catch (err) {
-      setOutput({ title: 'SceneFormatError', text: String(err) });
-    }
-  };
-  const snapWhen = useValue(drawing, (c) => c.snapping().when);
-  const stepSnap = () => {
-    controller.setSnapping({ when: SNAP_WHEN[(SNAP_WHEN.indexOf(snapWhen) + 1) % SNAP_WHEN.length] });
-    touched(drawing);
-  };
-  const toggle = (id: string) => {
-    desk.toggle(id);
-    follow(controller, desk);
-  };
-  const pointer = useValue(drawing, (c) => c.getPointer());
-  const pick = (kind: string) => {
-    controller.setPointer(pointer === kind ? null : kind);
-    touched(drawing);
-  };
-
   return (
     <div className="screen">
-      <div className="frame" ref={frame}>
-        <Board
-          drawing={drawing}
-          backdrop={desk}
-          style={{ aspectRatio: `${DESK.w} / ${DESK.h}` }}
-          onSurface={setSurface}
-          overlay={
-            <>
-              <DrawzeeLadder surface={surface} inset={{ bottom: 112 }} />
-              <DrawzeePictureSources surface={surface} />
-            </>
-          }
-          pointer={{
-            down: (e, at) => {
-              // Where the windows are before any of them moves: the first pose a new frame
-              // hears is taken as a correction to the ladder it was drawn against, not motion.
-              follow(controller, desk);
-              // A tool in hand draws over the windows, title bars and all; with none, the
-              // presses are the desk's, as they would be the apps' under a real overlay.
-              const idle = controller.getTool() === 'none' && controller.getPointer() === null;
-              if (idle && desk.grab(at)) {
-                if (e.target instanceof Element) e.target.setPointerCapture(e.pointerId);
-                return true;
-              }
-              controller.setAttachLadder(desk.ladderAt(at), at, { by: instrumentFor(e.pointerType) });
-              return false;
-            },
-            move: (e, at) => {
-              if (!desk.dragTo(at)) {
-                controller.setAttachLadder(desk.ladderAt(at), at, { by: instrumentFor(e.pointerType) });
-                return false;
-              }
-              follow(controller, desk);
-              return true;
-            },
-            up: () => {
-              if (!desk.release()) return false;
-              // The page tracks the windows, so it says when they have stopped and the poses can be written.
-              controller.settleFramePoses();
-              return true;
-            },
-          }}
-          extra={
-            <>
-              {windows
-                .toSorted((x, y) => x.name.localeCompare(y.name))
-                .map((w) => (
-                  <button key={w.id} type="button" className="mini" aria-pressed={w.open} onClick={() => toggle(w.id)}>
-                    {w.name.toLowerCase()}
-                  </button>
-                ))}
-              {POINTERS.map(([kind, icon]) => (
-                <IconButton key={kind} icon={icon} tip={`setPointer('${kind}')`} pressed={pointer === kind} onClick={() => pick(kind)} />
-              ))}
-              <IconButton icon={Magnet} tip={`setSnapping({ when: '${snapWhen}' })`} pressed={snapWhen !== 'never'} onClick={stepSnap} />
-              <IconButton
-                icon={Save}
-                tip="serializeDocument(toDocument()) → .json"
-                onClick={() =>
-                  download(
-                    new Blob([serializeDocument(controller.toDocument({ savedAt: new Date().toISOString() }))], {
-                      type: 'application/json',
-                    }),
-                    'drawing.drawzee.json',
-                  )
-                }
-              />
-              <IconButton icon={FolderOpen} tip="loadDocument()" onClick={() => file.current?.click()} />
-              <IconButton
-                icon={ImageDown}
-                tip="exportPicture() → .png"
-                onClick={() =>
-                  void exportPicture(controller, { size: desk.canvas, backdrop: desk }).then((png) => png && download(png, 'screen.png'))
-                }
-              />
-              <IconButton icon={Braces} tip="drawzee/scene@1" onClick={() => show('toDocument()', controller.toDocument())} />
-              <IconButton
-                icon={FileOutput}
-                tip="exportAnnotations()"
-                onClick={() => show('exportAnnotations(scene)', exportAnnotations(controller.scene))}
-              />
-              <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => void load(e.target.files?.[0])} />
-            </>
-          }
-        >
-          <Picture canvas={desk.canvas} />
-        </Board>
-        {output && (
-          <div className="output">
-            <div className="output-head">
-              <code>{output.title}</code>
-              <button type="button" className="mini" onClick={() => setOutput(null)}>
-                close
-              </button>
-            </div>
-            <pre>{output.text}</pre>
+      <div className="frame">
+        <ToolbarProvider drawing={local}>
+          <div className="stage" style={{ aspectRatio: `${DESK.w} / ${DESK.h}` }}>
+            <Picture canvas={desk.canvas} />
+            <DrawingCanvas drawing={local} backdrop={desk.backdrop} pointer={pointer} onSurface={setSurface} />
+            <DrawzeeLadder surface={surface} inset={INSET} />
+            <DrawzeePictureSources surface={surface} />
+            <ToolBar
+              tools={[...DEFAULT_TOOLS, [<PointerKey key="pointer" />]]}
+              className="absolute inset-x-2.5 top-2.5 z-10 mx-auto w-fit flex-wrap justify-center"
+            />
+            <StyleBar className="absolute inset-x-2.5 bottom-2.5 z-10 mx-auto w-fit flex-wrap justify-center" />
+            <DrawzeeSelectionBar surface={surface} inset={INSET} />
           </div>
-        )}
+        </ToolbarProvider>
+        <Actions desk={desk} drawing={local} />
       </div>
-      <Mirror net={net} desk={desk} local={drawing} />
+      <Mirror desk={desk} drawing={peer} />
     </div>
   );
 }
 
-/** Another machine on the same drawing: it only watches, so nothing here takes a press. */
-function Mirror({ net, desk, local }: { net: Net; desk: Desk; local: Drawing }) {
-  const [drawing] = useState(() => {
-    const peer = createDrawing({ ...net.hooksFor('peer') });
-    net.join('peer', peer.controller);
-    return peer;
-  });
-  const synced = useSynced(local, drawing, net);
+/** The pointers a presenter shows in place of a tool, behind one key. */
+function PointerKey() {
+  const toolbar = useToolbar();
+  const { pointer } = useToolbarState();
+  const [last, setLast] = useState<PointerKind>('laser');
+  const worn = POINTERS.find((p) => p.id === pointer)?.id ?? last;
+  return (
+    <StackKey
+      items={POINTERS}
+      worn={worn}
+      pressed={pointer !== null}
+      // Picking a tool leaves the pointer out, so a tap on the one shown puts it away.
+      onPick={(kind) => {
+        setLast(kind);
+        toolbar.setPointer(kind === pointer ? null : kind);
+      }}
+    />
+  );
+}
+
+/** The windows to close and open again, and the drawing to keep, open and export. */
+function Actions({ desk, drawing }: { desk: Desk; drawing: Drawing }) {
+  const { controller } = drawing;
+  const windows = useSyncExternalStore(desk.subscribe, desk.windows);
+  const file = useRef<HTMLInputElement | null>(null);
+  const save = () => {
+    const text = serializeDocument(controller.toDocument({ savedAt: new Date().toISOString() }));
+    download(new Blob([text], { type: 'application/json' }), 'drawing.drawzee.json');
+  };
+  const open = async (picked: File | undefined) => {
+    if (picked) controller.loadDocument(parseDocument(await picked.text()));
+  };
+  const png = async () => {
+    const picture = await exportPicture(controller, { size: desk.canvas, backdrop: desk.backdrop });
+    if (picture) download(picture, 'screen.png');
+  };
+  return (
+    <div className="actions">
+      {windows
+        .toSorted((a, b) => a.name.localeCompare(b.name))
+        .map((w) => (
+          <button key={w.id} type="button" aria-pressed={w.open} onClick={() => desk.toggle(w.id)}>
+            {w.name.toLowerCase()}
+          </button>
+        ))}
+      <span className="spacer" />
+      <button type="button" onClick={save}>
+        save
+      </button>
+      <button type="button" onClick={() => file.current?.click()}>
+        open
+      </button>
+      <button type="button" onClick={() => void png()}>
+        png
+      </button>
+      <input ref={file} type="file" accept=".json,.svg" hidden onChange={(e) => void open(e.target.files?.[0])} />
+    </div>
+  );
+}
+
+/** Another machine on the same drawing. It only watches, so nothing there takes a press. */
+function Mirror({ desk, drawing }: { desk: Desk; drawing: Drawing }) {
   const picture = useRef<HTMLCanvasElement | null>(null);
-
-  // The same screen is on show there, so its ink follows the windows as they move here.
-  useEffect(() => {
-    const repaint = () => {
-      const ctx = picture.current?.getContext('2d');
-      ctx?.drawImage(desk.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height);
-      follow(drawing.controller, desk);
-    };
-    repaint();
-    const off = desk.subscribe(repaint);
-    return () => {
-      off();
-    };
-  }, [desk, drawing]);
-
+  // The desk's canvas is shown in the stage already, so this screen copies it as it changes.
+  useEffect(
+    function copyDesk() {
+      const copy = () => {
+        const ctx = picture.current?.getContext('2d');
+        ctx?.drawImage(desk.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height);
+      };
+      copy();
+      return desk.subscribe(copy);
+    },
+    [desk],
+  );
   return (
     <figure className="device" aria-hidden>
       <div className="device-screen" style={{ aspectRatio: `${DESK.w} / ${DESK.h}` }}>
         <canvas ref={picture} width={DESK.w / 2} height={DESK.h / 2} />
-        <DrawingCanvas drawing={drawing} backdrop={desk} interactive={false} keys={{ resolve: () => null }} />
+        <DrawingCanvas drawing={drawing} backdrop={desk.backdrop} interactive={false} />
       </div>
       <div className="device-base" />
-      <figcaption>
-        another machine · <span data-ok={synced}>{synced ? 'in sync' : 'syncing'}</span>
-      </figcaption>
+      <figcaption>another machine</figcaption>
     </figure>
   );
-}
-
-/** Whether the two hold the same drawing with nothing in flight. Debounced: a whole-scene
- *  comparison per pointer move would stall the page. */
-function useSynced(a: Drawing, b: Drawing, net: Net): boolean {
-  const [synced, setSynced] = useState(true);
-  useEffect(
-    function watchConvergence() {
-      let timer = 0;
-      const check = () => {
-        clearTimeout(timer);
-        timer = window.setTimeout(() => setSynced(net.pending() === 0 && sameScene(a.controller, b.controller)), 50);
-      };
-      const off = [a.subscribe(check), b.subscribe(check), net.subscribe(check)];
-      return () => {
-        clearTimeout(timer);
-        for (const stop of off) stop();
-      };
-    },
-    [a, b, net],
-  );
-  return synced;
 }
 
 /** The desk's own canvas, shown as it is drawn. */
@@ -275,4 +207,13 @@ function Picture({ canvas }: { canvas: HTMLCanvasElement }) {
     [canvas],
   );
   return <div ref={place} className="picture" />;
+}
+
+function download(file: Blob, name: string): void {
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
 }

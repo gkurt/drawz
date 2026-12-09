@@ -1,9 +1,8 @@
 // The homepage: each part of drawzee running, one section each.
-import { DEFAULT_BINDINGS, type DrawingAction } from 'drawzee';
+import { DEFAULT_BINDINGS, detectPlatform, type DrawingAction } from 'drawzee';
 import { inkLoaded, loadInk } from 'drawzee/web';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Screen } from './Screen.tsx';
-import { chordOf } from './shared.ts';
 
 const SECTIONS: [string, string][] = [
   ['screen', 'screen'],
@@ -38,7 +37,7 @@ export function App() {
         <Section
           id="screen"
           title="screen"
-          note="Backdrop that repaints as windows move · readTextRun · sourcePixels · ladderAt → ink follows its window · No tool → drag a title bar · ⌘ snaps onto the lines in the picture · emitOps → applyRemoteOps on the machine beside it"
+          note="mediaBackdrop over the desk · readTextRun · sourcePixels · ladderAt → ink follows its window · No tool → drag a title bar · ⌘ snaps onto the lines in the picture · emitOps → applyRemoteOps on the machine beside it"
         >
           <Screen />
         </Section>
@@ -110,6 +109,21 @@ function isAction(key: string): key is DrawingAction {
   return key in DEFAULT_BINDINGS;
 }
 
+const mac = detectPlatform() === 'mac';
+
+/** The first chord bound to an action, spelled for this platform. */
+function chordOf(action: DrawingAction): string {
+  const chord = DEFAULT_BINDINGS[action][0];
+  if (!chord) return '';
+  return chord
+    .replace('CmdOrCtrl+', mac ? '⌘' : 'Ctrl+')
+    .replace('Shift+', mac ? '⇧' : 'Shift+')
+    .replace('Alt+', mac ? '⌥' : 'Alt+')
+    .replace('Arrow', '')
+    .replace('Backspace', '⌫')
+    .replace('Escape', 'Esc');
+}
+
 const DOM = `import { createDrawing } from 'drawzee/dom';
 import 'drawzee/fonts.css';
 
@@ -129,18 +143,12 @@ emitTransform    → applyRemoteTransform
 emitCursor       → applyRemoteCursor
 serializeDocument(toDocument()) ↔ loadDocument(parseDocument(text))`;
 
-const VITE = `import { drawzee } from 'drawzee/vite';
-
-// builds the wasm renderer; { crate } swaps in your own
-export default defineConfig({ plugins: [drawzee()] });`;
-
 function Usage() {
   return (
     <div className="usage">
       <Snippet title="drawzee/dom" code={DOM} />
       <Snippet title="drawzee/react" code={REACT} />
       <Snippet title="sync" code={SYNC} />
-      <Snippet title="drawzee/vite" code={VITE} />
     </div>
   );
 }

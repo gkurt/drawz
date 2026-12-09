@@ -2,7 +2,8 @@
 // round it, painted into one picture the user drags by their title bars, raises and closes. The picture is the drawing's backdrop, so
 // a mosaic follows a window as it moves; the page also knows where every window, button and
 // line of writing is, for the attachment ladder and the Highlighter.
-import type { AttachRung, Backdrop, FrameRect, PageBox, Point, SourcePixels, TextRun } from 'drawzee';
+import { type AttachRung, type Controller, type FrameRect, type Point, type SourcePixels, targetFramePose, type TextRun } from 'drawzee';
+import { mediaBackdrop } from 'drawzee/backdrop';
 
 /** The desk's size in page units; the page is `LOGICAL_WIDTH` wide. */
 export const DESK = { w: 1000, h: 620 };
@@ -158,8 +159,10 @@ function billing(ctx: CanvasRenderingContext2D): Paragraph[] {
 }
 
 /** The desk and its windows, drawn into one picture the drawing lies over. */
-export class Desk implements Backdrop {
+export class Desk {
   readonly canvas: HTMLCanvasElement;
+  /** The picture, for a mosaic or a lens to read: it fills the drawing, as the stage keeps the desk's proportions. */
+  readonly backdrop;
   private wins: Win[] = [
     { id: 'report', name: 'Report', rect: { x: 30, y: 262, w: 220, h: 170 }, open: true, body: report },
     { id: 'revenue', name: 'Revenue', rect: { x: 770, y: 110, w: 200, h: 180 }, open: true, body: revenue },
@@ -183,26 +186,33 @@ export class Desk implements Backdrop {
     this.canvas = document.createElement('canvas');
     this.canvas.width = DESK.w * DENSITY;
     this.canvas.height = DESK.h * DENSITY;
+    this.backdrop = mediaBackdrop(this.canvas);
     this.draw();
   }
 
   windows = () => this.wins;
 
   /** Hear every change to the desk: a window moved, raised, opened or closed. */
-  subscribe = (listener: () => void) => {
+  subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
   };
 
-  /**
-   * The pixels behind a mosaic or a lens: the picture where the surface's default viewport
-   * puts the page, its width across the canvas from the top-left. The context is in the
-   * container's px at the backing store's scale.
-   */
-  paint(ctx: CanvasRenderingContext2D, _page: PageBox | null): boolean {
-    const width = ctx.canvas.width / ctx.getTransform().a;
-    ctx.drawImage(this.canvas, 0, 0, width, (width * DESK.h) / DESK.w);
-    return true;
+  /** Tell a drawing where every window or button its ink hangs off is now, and which are gone. */
+  follow(controller: Controller): void {
+    const poses = [];
+    const gone = [];
+    for (const { frameId, target } of controller.boundTargets()) {
+      const rect = this.rectOf(target.id);
+      const frame = controller.scene.getFrame(frameId);
+      if (!frame) continue;
+      if (rect) poses.push({ frameId, pose: targetFramePose(frame.size, rect) });
+      else gone.push(frameId);
+    }
+    controller.previewFramePoses(poses);
+    controller.previewFrameOrphans(gone);
   }
 
   /** What a ruler over the picture measures in: its own pixels. */
@@ -306,6 +316,7 @@ export class Desk implements Backdrop {
   private update(change: (wins: Win[]) => Win[]): void {
     this.wins = change(this.wins);
     this.draw();
+    this.backdrop.changed();
     for (const listener of this.listeners) listener();
   }
 
