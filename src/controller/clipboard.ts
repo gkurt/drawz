@@ -1,9 +1,13 @@
-import { GROUP_INHERITANCE } from '#src/model/frames.ts';
 // Taking a copy of the selection, and putting copies down again.
+import type { SceneDocument } from '#src/model/document.ts';
+import { GROUP_INHERITANCE } from '#src/model/frames.ts';
 import { multiply, translation } from '#src/model/matrix.ts';
-import { comparePaint, type CounterGeometry, type Shape } from '#src/model/shapes.ts';
+import { Scene } from '#src/model/scene.ts';
+import { comparePaint, type CounterGeometry, type Point, type Shape } from '#src/model/shapes.ts';
+import { bounds } from '#src/render/geometry.ts';
 import type { OpBatch } from '#src/sync/ops.ts';
-import { commit, nextId, nextZs, putOf } from './commit.ts';
+import { union } from './arrange.ts';
+import { commit, documentPuts, nextId, nextZs, putOf } from './commit.ts';
 import { record } from './history.ts';
 import { type CopiedParam, lookOf, wearLook } from './params.ts';
 import { nextCounterN } from './place.ts';
@@ -60,7 +64,8 @@ export function canPaste(ctl: ControllerState): boolean {
 export function paste(ctl: ControllerState): string[] {
   if (ctl.clipboard.length === 0) return [];
   ctl.pastes += 1;
-  return place(ctl, ctl.clipboard, COPY_NUDGE * ctl.pastes);
+  const nudge = COPY_NUDGE * ctl.pastes;
+  return place(ctl, ctl.clipboard, nudge, nudge);
 }
 
 /** Put the clipboard down exactly where it was copied from, with no step: what a copy is
@@ -68,7 +73,7 @@ export function paste(ctl: ControllerState): string[] {
  *  it was measured against. */
 export function pasteInPlace(ctl: ControllerState): string[] {
   if (ctl.clipboard.length === 0) return [];
-  return place(ctl, ctl.clipboard, 0);
+  return place(ctl, ctl.clipboard, 0, 0);
 }
 
 /** Copy the selection and take hold of the copies where they stand, for a drag that leaves
@@ -76,7 +81,23 @@ export function pasteInPlace(ctl: ControllerState): string[] {
 export function duplicateInPlace(ctl: ControllerState): string[] {
   const copies = copiesOf(ctl, getSelectedIds(ctl));
   if (copies.length === 0) return [];
-  return place(ctl, copies, 0);
+  return place(ctl, copies, 0, 0);
+}
+
+/**
+ * Put another drawing's marks down in this one, centred on `at` and held as a paste is:
+ * where a drawing kept in a file lands when it is dropped or pasted. Its marks only, at
+ * their place on its page; its windows, threads and ground stay its own.
+ */
+export function insertDocument(ctl: ControllerState, doc: SceneDocument, at: Point): string[] {
+  const scene = new Scene();
+  let c = 0;
+  scene.applyBatch(documentPuts(doc, () => ({ c: ++c, a: '' })).batch);
+  const shapes = scene.resolvedShapes().filter((s) => s.type !== 'note');
+  if (shapes.length === 0) return [];
+  const box = union(shapes.map(bounds));
+  const copies = shapes.map((page) => ({ stored: { ...page, parentId: null }, page }));
+  return place(ctl, copies, at.x - (box.minX + box.maxX) / 2, at.y - (box.minY + box.maxY) / 2);
 }
 
 /** What a style copy holds: every parameter of the copied shape's look, so a paste gives a
@@ -111,7 +132,7 @@ export function pasteStyle(ctl: ControllerState): boolean {
 export function duplicateSelection(ctl: ControllerState): string[] {
   const copies = copiesOf(ctl, getSelectedIds(ctl));
   if (copies.length === 0) return [];
-  return place(ctl, copies, COPY_NUDGE);
+  return place(ctl, copies, COPY_NUDGE, COPY_NUDGE);
 }
 
 /**
@@ -122,7 +143,7 @@ export function duplicateSelection(ctl: ControllerState): string[] {
  * it annotates, but not its pinned ends — an anchored endpoint resolves to the anchor and
  * would drag the copy back onto the original.
  */
-function place(ctl: ControllerState, copies: CopiedShape[], nudge: number): string[] {
+function place(ctl: ControllerState, copies: CopiedShape[], dx: number, dy: number): string[] {
   const zs = nextZs(ctl, copies.length);
   const batch: OpBatch = [];
   const ids: string[] = [];
@@ -139,7 +160,7 @@ function place(ctl: ControllerState, copies: CopiedShape[], nudge: number): stri
       parentId: keeps ? home : null,
       transformInheritance: keeps ? copy.stored.transformInheritance : GROUP_INHERITANCE,
       anchors: null,
-      transform: multiply(translation(nudge, nudge), from.transform),
+      transform: multiply(translation(dx, dy), from.transform),
       deleted: false,
     };
     // Two badges reading the same number is a drawing that cannot be talked about.

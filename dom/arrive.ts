@@ -1,4 +1,6 @@
-import type { Controller, Point } from '#src/index.ts';
+import { type Controller, parseDocument, type Point, type SceneDocument } from '#src/index.ts';
+
+const SVG_TYPE = 'image/svg+xml';
 
 /** What came into the drawing from outside it, by a paste or a drop: pictures, and words. */
 export interface Arrival {
@@ -47,14 +49,22 @@ export function editable(target: EventTarget | null): boolean {
 /**
  * Put what arrived down at `at`, selected with the selection tool in hand: a paste's first
  * question is "not there, here". Pictures win over words when both came, one over the other.
- * False when nothing landed.
+ * An SVG, as a file or as the words of one, is a drawing where it keeps one, whose marks are
+ * added to this one, and a picture otherwise. False when nothing landed.
  */
 export async function land(controller: Controller, arrival: Arrival, at: Point, place: PlaceImage): Promise<boolean> {
-  if (arrival.images.length > 0) {
-    let last: string | null = null;
-    for (const file of arrival.images) last = (await place(file, at, null)) ?? last;
-    if (last === null) return false;
-    controller.select(last);
+  const files = arrival.images.length > 0 ? arrival.images : svgWords(arrival.text);
+  if (files.length > 0) {
+    // What landed last is what is held: a picture's id, or a drawing's marks, which
+    // `insertDocument` holds itself.
+    let held: string | true | null = null;
+    for (const file of files) {
+      const kept = file.type === SVG_TYPE ? keptDrawing(await file.text()) : null;
+      if (kept && controller.insertDocument(kept, at).length > 0) held = true;
+      else held = (await place(file, at, null)) ?? held;
+    }
+    if (held === null) return false;
+    if (held !== true) controller.select(held);
     controller.setTool('select');
     return true;
   }
@@ -64,4 +74,21 @@ export async function land(controller: Controller, arrival: Arrival, at: Point, 
   controller.select(id);
   controller.setTool('select');
   return true;
+}
+
+/** Words that are an SVG document, as the file they would be: what an editor's "copy as
+ *  SVG" puts on the clipboard. */
+function svgWords(text: string): Blob[] {
+  const t = text.trim();
+  if (!/^(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE[^>]*>\s*)?<svg[\s>]/i.test(t)) return [];
+  return [new Blob([t], { type: SVG_TYPE })];
+}
+
+/** The drawing an SVG keeps, or `null` for one that keeps none. */
+function keptDrawing(svg: string): SceneDocument | null {
+  try {
+    return parseDocument(svg);
+  } catch {
+    return null;
+  }
 }

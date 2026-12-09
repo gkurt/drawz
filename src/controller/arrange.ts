@@ -39,7 +39,7 @@ function shapesOf(ctl: ControllerState, unit: HeldUnit): Shape[] {
   return ids.map((id) => ctl.scene.resolvedShape(id)).filter((s): s is Shape => !!s);
 }
 
-function union(boxes: Box[]): Box {
+export function union(boxes: Box[]): Box {
   return {
     minX: Math.min(...boxes.map((b) => b.minX)),
     minY: Math.min(...boxes.map((b) => b.minY)),

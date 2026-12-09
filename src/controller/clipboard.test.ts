@@ -249,3 +249,31 @@ describe("a text's style", () => {
     assert.equal(style.font, undefined, 'a face means nothing on a box');
   });
 });
+
+describe('a drawing put into another', () => {
+  it("adds the other drawing's marks centred where it lands, held, as one undo", () => {
+    const other = solo();
+    rect(other, 0, 0);
+    rect(other, 200, 100);
+    const doc = other.toDocument();
+    const c = new Controller({ author: 'b', emitOps: () => {}, onChange: () => {} });
+    const mine = rect(c, 500, 500);
+    const ids = c.insertDocument(doc, { x: 1000, y: 1000 });
+    assert.equal(ids.length, 2);
+    assert.deepEqual(c.getSelectedIds(), ids);
+    assert.ok(c.scene.get(mine.id), 'what was there stays');
+    // The two rectangles span (0,0)-(300,160): its middle lands on the point, their spacing kept.
+    assert.deepEqual(at(c, ids[0]!), [1000 - 150, 1000 - 80]);
+    assert.deepEqual(at(c, ids[1]!), [1000 + 50, 1000 + 20]);
+    c.undo();
+    assert.deepEqual(
+      c.scene.shapes().map((s) => s.id),
+      [mine.id],
+    );
+  });
+
+  it('puts nothing down for a drawing with no marks', () => {
+    const c = solo();
+    assert.deepEqual(c.insertDocument(solo().toDocument(), { x: 0, y: 0 }), []);
+  });
+});

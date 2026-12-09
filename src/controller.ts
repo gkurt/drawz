@@ -34,6 +34,7 @@ import {
   copySelection,
   copyStyle,
   duplicateSelection,
+  insertDocument,
   paste,
   pasteInPlace,
   pasteStyle,
@@ -313,6 +314,13 @@ export class Controller {
    *  paste chord off whatever else answers for it. */
   canPaste(): boolean {
     return canPaste(this.ctl);
+  }
+
+  /** Put another drawing's marks down in this one, centred on `at`, and select what landed:
+   *  a drawing read from a file ({@link parseDocument}) added rather than loaded over this
+   *  one. Returns the new ids, empty when it has no marks. */
+  insertDocument(doc: SceneDocument, at: Point): string[] {
+    return insertDocument(this.ctl, doc, at);
   }
 
   /** Put the clipboard down, offset from where it was copied, and select what landed.

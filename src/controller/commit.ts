@@ -31,6 +31,22 @@ export function loadDocument(ctl: ControllerState, doc: SceneDocument): void {
   cancelStroke(ctl);
   setSelection(ctl, []);
 
+  const { batch, kept } = documentPuts(doc, () => ctl.clock.tick());
+  // Whatever is on screen and not in the document goes away.
+  for (const shape of [...ctl.scene.shapes(), ...ctl.scene.notes()]) if (!kept.has(shape.id)) batch.push(deletePut(ctl, shape.id, true));
+
+  batch.push(...loadThreadOps(ctl, doc));
+  batch.push(...loadGroundOps(ctl, doc));
+
+  ctl.undoStack = [];
+  ctl.redoStack = [];
+  commit(ctl, batch);
+  adoptIds(ctl, doc);
+}
+
+/** `doc`'s frames and finished shapes as puts stamped by `tick`, frames first and shapes in
+ *  the order they were made; and the ids of those shapes. */
+export function documentPuts(doc: SceneDocument, tick: () => Stamp): { batch: OpBatch; kept: Set<string> } {
   const batch: OpBatch = [];
   // Frames lead so every parent exists before its children.
   for (const record of doc.frames) {
@@ -39,7 +55,7 @@ export function loadDocument(ctl: ControllerState, doc: SceneDocument): void {
     batch.push({
       kind: 'frame',
       id: record.id,
-      stamp: ctl.clock.tick(),
+      stamp: tick(),
       fields: {
         pose: f.pose,
         size: f.size,
@@ -60,7 +76,7 @@ export function loadDocument(ctl: ControllerState, doc: SceneDocument): void {
     kept.add(record.id);
     batch.push({
       id: record.id,
-      stamp: ctl.clock.tick(),
+      stamp: tick(),
       // Every group, defaults included: a same-id shape must not keep a field from the
       // previous drawing.
       fields: {
@@ -76,16 +92,7 @@ export function loadDocument(ctl: ControllerState, doc: SceneDocument): void {
       },
     });
   }
-  // Whatever is on screen and not in the document goes away.
-  for (const shape of [...ctl.scene.shapes(), ...ctl.scene.notes()]) if (!kept.has(shape.id)) batch.push(deletePut(ctl, shape.id, true));
-
-  batch.push(...loadThreadOps(ctl, doc));
-  batch.push(...loadGroundOps(ctl, doc));
-
-  ctl.undoStack = [];
-  ctl.redoStack = [];
-  commit(ctl, batch);
-  adoptIds(ctl, doc);
+  return { batch, kept };
 }
 
 /** Advance the local id counters past every id this author owns in `doc`. */

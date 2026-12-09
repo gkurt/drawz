@@ -94,7 +94,8 @@ What only the app knows, each with a web default:
   words alike only when they resolve the same faces, so an app ships the faces it names.
 - `arrivals`: pictures and words pasted or dropped from outside land on the drawing, a paste
   in the middle and a drop under the pointer; a paste the drawing has its own copy for stays
-  its own. `readClipboard` reads the app's clipboard where the page gets no `paste` event (a
+  its own. An SVG, as a file or pasted as its words, adds the drawing it keeps as marks and
+  is a picture otherwise. `readClipboard` reads the app's clipboard where the page gets no `paste` event (a
   webview), and the container wears `data-drawzee-drop` while something is held over it.
 - `placeImage(file, at, box)`: where a pasted, dropped or picked picture goes; absent, it is
   embedded in the op (`embedPicture` in `drawzee/dom`: at most `EMBEDDED_PX` on its longest
@@ -285,6 +286,11 @@ default), `rasterScale` canvas pixels a unit for what is laid in as pictures (2 
 lowered past `maxPixels`), and `scene: false` writes the picture alone. An edit made to the
 picture in another app is not read back: the kept document is the drawing. `embedDocument`
 keeps a document in any SVG.
+
+Dropped or pasted on a surface, an SVG that keeps a drawing adds its marks to this one,
+centred where it lands and held, as `controller.insertDocument(doc, at)` does; any other SVG
+is a picture, drawn as a page draws an `<img>`: its scripts never run and nothing it links to
+is fetched.
 
 A mosaic is a redaction in the picture: a mark it covers part of is laid in as a picture with
 that part cut out, as is the backdrop, so nothing it hides is in the file's paths, text or
