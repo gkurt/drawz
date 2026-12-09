@@ -11,6 +11,7 @@ use std::f64::consts::PI;
 use crate::pointer::history::History;
 use base64::Engine as _;
 use drawzee_canvas::canvas2d::{decode_image, fallbacks, same_image, Canvas2d, Image};
+use drawzee_canvas::paint::Paint;
 use serde::Deserialize;
 
 use crate::model::color::with_opacity;
@@ -258,7 +259,7 @@ fn paint_scene(
 
 /// How far a shape's paint may reach on the page: its box, grown by its stroke and the most
 /// a finish casts. Generous, since it only decides whether a mosaic reads the canvas.
-fn reach(shape: &Shape) -> Bounds {
+pub(crate) fn reach(shape: &Shape) -> Bounds {
     let b = bounds(shape);
     let grow = shape.style.size * 2.0 + REACH_SLACK;
     Bounds {
@@ -277,7 +278,7 @@ fn overlaps(a: &Bounds, b: &Bounds) -> bool {
     a.min_x <= b.max_x && b.min_x <= a.max_x && a.min_y <= b.max_y && b.min_y <= a.max_y
 }
 
-fn draw_shape(
+pub(crate) fn draw_shape(
     ctx: &mut Canvas2d,
     v: &Viewport,
     shape: &Shape,
@@ -381,10 +382,10 @@ fn finish_layer(ctx: &Canvas2d, v: &Viewport, shape: &Shape) -> Option<Layer> {
 /// A finished mark as it is laid: its layer's pixels, the white edge grown out of them or the
 /// shadow they cast, and where each goes on the target, in its device pixels.
 #[derive(Clone)]
-struct Laid {
-    image: Image,
-    at: (f64, f64),
-    under: Option<(Image, (f64, f64))>,
+pub(crate) struct Laid {
+    pub image: Image,
+    pub at: (f64, f64),
+    pub under: Option<(Image, (f64, f64))>,
 }
 
 impl Laid {
@@ -396,7 +397,7 @@ impl Laid {
     }
 
     /// Down on `ctx`: what goes under first, then the mark.
-    fn lay(&self, ctx: &mut Canvas2d) {
+    pub(crate) fn lay(&self, ctx: &mut Canvas2d) {
         ctx.save();
         ctx.set_transform([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
         let under = self.under.iter().map(|(image, at)| (image, *at));
@@ -425,7 +426,7 @@ const LAID_BUDGET: usize = 96 * 1024 * 1024;
 
 /// `shape` finished on `ctx`: kept from the last time it was laid there, or made now. `None`
 /// when none of it is on the canvas.
-fn finished(
+pub(crate) fn finished(
     ctx: &Canvas2d,
     v: &Viewport,
     shape: &Shape,
@@ -580,8 +581,8 @@ fn grown(layer: &Image, r: i32, ink: &str) -> Image {
     last.snapshot()
 }
 
-fn paint_shape(
-    ctx: &mut Canvas2d,
+pub(crate) fn paint_shape<P: Paint>(
+    ctx: &mut P,
     v: &Viewport,
     shape: &Shape,
     mosaic: &mut MosaicPass,
@@ -590,7 +591,11 @@ fn paint_shape(
     let g = &shape.geometry;
     ctx.save();
     match shape.kind {
-        ShapeType::Mosaic => mosaic.draw(ctx, v, shape),
+        ShapeType::Mosaic => {
+            if let Some(ctx) = ctx.raster() {
+                mosaic.draw(ctx, v, shape);
+            }
+        }
         ShapeType::Stroke => {
             // `last`: the stroke is committed, so the end tapers instead of a pen-up dot.
             let pts = page_stroke_points(shape);
@@ -767,7 +772,11 @@ fn paint_shape(
         }
         // Painted from the live layer instead: a ruler's markings need the unit scale.
         ShapeType::Ruler => {}
-        ShapeType::Spotlight => draw_spotlights(ctx, v, &[shape]),
+        ShapeType::Spotlight => {
+            if let Some(ctx) = ctx.raster() {
+                draw_spotlights(ctx, v, &[shape]);
+            }
+        }
         ShapeType::Stamp => {
             apply_shape_transform(ctx, v, &shape.transform);
             draw_stamp(
@@ -779,17 +788,15 @@ fn paint_shape(
             );
         }
         ShapeType::Magnifier => {
-            let pts = page_points(shape);
-            if let (Some(a), Some(b)) = (pts.first(), pts.get(1)) {
-                let t = &shape.transform;
-                let sx = t[0].hypot(t[1]);
-                let sx = if sx > 0.0 { sx } else { 1.0 };
-                let pa = to_screen(v, a.x, a.y);
-                let pb = to_screen(v, b.x, b.y);
-                let (hx, hy) = lens_half(shape);
-                let zoom = zoom_of(&shape.style);
-                let (bx, by) = (hx * sx * viewport_scale(v), hy * sx * viewport_scale(v));
-                let corner = lens_corner(shape).map(|c| c * sx * viewport_scale(v));
+            if let Some(Lens {
+                pa,
+                pb,
+                bx,
+                by,
+                zoom,
+                corner,
+            }) = magnifier_lens(shape, v)
+            {
                 let small = corner.map(|c| c / zoom);
                 // A rim of nothing is no rim: a canvas keeps the last width for a zero one.
                 let rim = shape.style.size > 0.0;
@@ -813,7 +820,9 @@ fn paint_shape(
                     0.0
                 };
                 // First, so the lens enlarges what is under the magnifier and not its own rim.
-                mosaic.magnify(ctx, pa, pb, (bx, by), zoom, corner);
+                if let Some(ctx) = ctx.raster() {
+                    mosaic.magnify(ctx, pa, pb, (bx, by), zoom, corner);
+                }
                 if rim && d > near + far {
                     ctx.begin_path();
                     ctx.move_to(pa.0 + ux * near, pa.1 + uy * near);
@@ -873,14 +882,42 @@ fn paint_shape(
     ctx.restore();
 }
 
+/// A magnifier's two ends on the target, `pa` the detail and `pb` the lens, the lens's
+/// half-size there, how much it enlarges, and its corner radius where it is not an ellipse.
+pub(crate) struct Lens {
+    pub pa: (f64, f64),
+    pub pb: (f64, f64),
+    pub bx: f64,
+    pub by: f64,
+    pub zoom: f64,
+    pub corner: Option<f64>,
+}
+
+pub(crate) fn magnifier_lens(shape: &Shape, v: &Viewport) -> Option<Lens> {
+    let pts = page_points(shape);
+    let (a, b) = (pts.first()?, pts.get(1)?);
+    let t = &shape.transform;
+    let sx = t[0].hypot(t[1]);
+    let sx = if sx > 0.0 { sx } else { 1.0 };
+    let (hx, hy) = lens_half(shape);
+    Some(Lens {
+        pa: to_screen(v, a.x, a.y),
+        pb: to_screen(v, b.x, b.y),
+        bx: hx * sx * viewport_scale(v),
+        by: hy * sx * viewport_scale(v),
+        zoom: zoom_of(&shape.style),
+        corner: lens_corner(shape).map(|c| c * sx * viewport_scale(v)),
+    })
+}
+
 /// Feed `viewport ∘ shapeTransform` to the canvas matrix. Call inside `save()/restore()`.
-fn apply_shape_transform(ctx: &mut Canvas2d, v: &Viewport, t: &Transform) {
+pub(crate) fn apply_shape_transform<P: Paint>(ctx: &mut P, v: &Viewport, t: &Transform) {
     ctx.transform(multiply(v, t));
 }
 
 /// A box shape's outline, stroked in page space rather than under the shape's own matrix,
 /// so the pen has one width however the shape is stretched.
-fn stroke_shape_outline(ctx: &mut Canvas2d, v: &Viewport, shape: &Shape) {
+fn stroke_shape_outline<P: Paint>(ctx: &mut P, v: &Viewport, shape: &Shape) {
     let Some(o) = param_outline(shape).filter(|o| o.pts.len() >= 2) else {
         return;
     };
@@ -903,7 +940,7 @@ fn stroke_shape_outline(ctx: &mut Canvas2d, v: &Viewport, shape: &Shape) {
 }
 
 /// Lay a page-space polyline into the canvas path, in screen pixels.
-fn trace_path(ctx: &mut Canvas2d, v: &Viewport, pts: &[Point], close: bool) {
+fn trace_path<P: Paint>(ctx: &mut P, v: &Viewport, pts: &[Point], close: bool) {
     ctx.begin_path();
     for (i, pt) in pts.iter().enumerate() {
         let (x, y) = to_screen(v, pt.x, pt.y);
@@ -920,7 +957,7 @@ fn trace_path(ctx: &mut Canvas2d, v: &Viewport, pts: &[Point], close: bool) {
 
 /// Lay a dash on what is stroked next, `w` the line's width in pixels: dashes two widths
 /// long, or dots two widths apart, each capped round.
-fn set_dash(ctx: &mut Canvas2d, dash: LineDash, w: f64) {
+fn set_dash<P: Paint>(ctx: &mut P, dash: LineDash, w: f64) {
     match dash {
         LineDash::Solid => {}
         LineDash::Dashed => {
@@ -947,7 +984,15 @@ const BUBBLE_BASE: f64 = 0.45;
 
 /// A callout's speech bubble in the text's layout frame, with a tail spliced into the side
 /// facing `tip`.
-fn draw_bubble(ctx: &mut Canvas2d, w: f64, h: f64, size: f64, ink: &str, ground: &str, tip: Point) {
+fn draw_bubble<P: Paint>(
+    ctx: &mut P,
+    w: f64,
+    h: f64,
+    size: f64,
+    ink: &str,
+    ground: &str,
+    tip: Point,
+) {
     use std::f64::consts::{FRAC_PI_2, PI};
     let x0 = -size * PLATE_PAD_X;
     let y0 = -size * PLATE_PAD_Y;
@@ -957,7 +1002,7 @@ fn draw_bubble(ctx: &mut Canvas2d, w: f64, h: f64, size: f64, ink: &str, ground:
         .min((y1 - y0) / 2.0)
         .min((x1 - x0) / 2.0);
     let tail = bubble_tail([x0, y0, x1, y1], r, tip, size * BUBBLE_BASE);
-    let splice = |ctx: &mut Canvas2d, side: u8, on: &dyn Fn(f64) -> (f64, f64)| {
+    let splice = |ctx: &mut P, side: u8, on: &dyn Fn(f64) -> (f64, f64)| {
         if let Some((s, from, to)) = tail {
             if s == side {
                 let (fx, fy) = on(from);
@@ -1036,7 +1081,7 @@ const STAMP_LINE: f64 = 0.14;
 const STAMP_EDGE: f64 = 0.04;
 
 /// A stamp's glyph in its `d`-wide square.
-fn draw_stamp(ctx: &mut Canvas2d, d: f64, ink: &str, contrast: &str, glyph: StampGlyph) {
+fn draw_stamp<P: Paint>(ctx: &mut P, d: f64, ink: &str, contrast: &str, glyph: StampGlyph) {
     use std::f64::consts::{PI, TAU};
     let p = |x: f64, y: f64| (x * d, y * d);
     ctx.set_line_cap("round");
@@ -1104,7 +1149,7 @@ fn draw_stamp(ctx: &mut Canvas2d, d: f64, ink: &str, contrast: &str, glyph: Stam
 }
 
 /// Dim everything but what the spotlights open, in the colour of the last of them.
-fn draw_spotlights(ctx: &mut Canvas2d, v: &Viewport, spots: &[&Shape]) {
+pub(crate) fn draw_spotlights(ctx: &mut Canvas2d, v: &Viewport, spots: &[&Shape]) {
     let Some(last) = spots.last() else {
         return;
     };
@@ -1116,31 +1161,9 @@ fn draw_spotlights(ctx: &mut Canvas2d, v: &Viewport, spots: &[&Shape]) {
     layer.set_composite("destination-out");
     layer.set_fill_color("#000000");
     for spot in spots {
-        let g = &spot.geometry;
-        // At its page size, so a stretched box keeps round corners.
-        let (pose, sx, sy) = scale_free(&spot.transform);
-        let (w, h) = (g.w * sx, g.h * sy);
         layer.set_transform(user);
-        apply_shape_transform(&mut layer, v, &pose);
         layer.begin_path();
-        let r = corner_radius(&spot.style)
-            .min(w.abs() / 2.0)
-            .min(h.abs() / 2.0);
-        if spot_is_ellipse(&spot.style) {
-            layer.ellipse(
-                w / 2.0,
-                h / 2.0,
-                w.abs() / 2.0,
-                h.abs() / 2.0,
-                0.0,
-                0.0,
-                std::f64::consts::TAU,
-            );
-        } else if r > 0.0 {
-            layer.round_rect(w.min(0.0), h.min(0.0), w.abs(), h.abs(), r);
-        } else {
-            layer.rect(0.0, 0.0, w, h);
-        }
+        spot_outline(&mut layer, v, spot);
         layer.fill(None);
     }
     let image = layer.snapshot();
@@ -1152,9 +1175,38 @@ fn draw_spotlights(ctx: &mut Canvas2d, v: &Viewport, spots: &[&Shape]) {
     ctx.restore();
 }
 
+/// What a spotlight opens, added to the current path in the coordinates `ctx` draws in now.
+pub(crate) fn spot_outline<P: Paint>(ctx: &mut P, v: &Viewport, spot: &Shape) {
+    let g = &spot.geometry;
+    // At its page size, so a stretched box keeps round corners.
+    let (pose, sx, sy) = scale_free(&spot.transform);
+    let (w, h) = (g.w * sx, g.h * sy);
+    ctx.save();
+    apply_shape_transform(ctx, v, &pose);
+    let r = corner_radius(&spot.style)
+        .min(w.abs() / 2.0)
+        .min(h.abs() / 2.0);
+    if spot_is_ellipse(&spot.style) {
+        ctx.ellipse(
+            w / 2.0,
+            h / 2.0,
+            w.abs() / 2.0,
+            h.abs() / 2.0,
+            0.0,
+            0.0,
+            std::f64::consts::TAU,
+        );
+    } else if r > 0.0 {
+        ctx.round_rect(w.min(0.0), h.min(0.0), w.abs(), h.abs(), r);
+    } else {
+        ctx.rect(0.0, 0.0, w, h);
+    }
+    ctx.restore();
+}
+
 /// What a text node sits on, under its writing in its layout frame.
-fn draw_plate(
-    ctx: &mut Canvas2d,
+fn draw_plate<P: Paint>(
+    ctx: &mut P,
     w: f64,
     h: f64,
     size: f64,
@@ -1194,7 +1246,7 @@ const BADGE_RING: f64 = 0.16;
 
 /// A highlight's mark in its own box: the band, or a line under, through or round the words,
 /// drawn at the ink's hue in full. Under the shape's transform.
-fn draw_band(ctx: &mut Canvas2d, w: f64, h: f64, color: &str, band: BandStyle) {
+fn draw_band<P: Paint>(ctx: &mut P, w: f64, h: f64, color: &str, band: BandStyle) {
     if band == BandStyle::Marker {
         ctx.set_fill_color(color);
         ctx.fill_rect(0.0, 0.0, w, h);
@@ -1228,8 +1280,8 @@ fn page_stroke_points(shape: &Shape) -> Vec<Point> {
         .collect()
 }
 
-fn draw_freehand(
-    ctx: &mut Canvas2d,
+fn draw_freehand<P: Paint>(
+    ctx: &mut P,
     v: &Viewport,
     pts: &[Point],
     // Hex with its own alpha: a highlighter is a translucent colour, not a faded shape.
@@ -1286,7 +1338,7 @@ fn draw_freehand(
     ctx.restore();
 }
 
-fn draw_segment(ctx: &mut Canvas2d, v: &Viewport, seg: &PageSegment, shape: &Shape) {
+fn draw_segment<P: Paint>(ctx: &mut P, v: &Viewport, seg: &PageSegment, shape: &Shape) {
     let (a, b, curve, bends) = (seg.a, seg.b, seg.curve.as_ref(), seg.bends.as_ref());
     // A segment with no length is a tap, not an arrow.
     if segment_is_degenerate(a, b) {
@@ -1369,8 +1421,8 @@ fn draw_segment(ctx: &mut Canvas2d, v: &Viewport, seg: &PageSegment, shape: &Sha
 /// A segment with spans erased: each kept span its own path. An original end keeps its round
 /// cap; a cut end is flat, so a span with one of each is drawn round and pulled back half the
 /// ink's width at the cut.
-fn draw_cut_segment(
-    ctx: &mut Canvas2d,
+fn draw_cut_segment<P: Paint>(
+    ctx: &mut P,
     v: &Viewport,
     outline: &ParamOutline,
     cuts: &[OutlineCut],
@@ -1418,7 +1470,7 @@ fn marker_size(stroke_size: f64, v: &Viewport) -> f64 {
 }
 
 /// Paint one marker at `p` (screen px), aimed along `angle`. Stroke and fill are already set.
-fn draw_marker(ctx: &mut Canvas2d, p: (f64, f64), angle: f64, size: f64, marker: Marker) {
+fn draw_marker<P: Paint>(ctx: &mut P, p: (f64, f64), angle: f64, size: f64, marker: Marker) {
     let (cos, sin) = (angle.cos(), angle.sin());
     let along = |d: f64| (p.0 + cos * d, p.1 + sin * d);
     let across = |from: (f64, f64), d: f64| (from.0 - sin * d, from.1 + cos * d);

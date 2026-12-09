@@ -137,7 +137,7 @@ export function pictureFrame(
  * Every placed picture decoded whole and pinned, one at a time: the cache's budget would drop
  * an earlier one while a later one decodes, and a surface's cache holds them at painted size.
  */
-async function decoded(shapes: Shape[], options: PictureOptions): Promise<ImageCache> {
+export async function decoded(shapes: Shape[], options: Pick<PictureOptions, 'pictures' | 'decode'>): Promise<ImageCache> {
   let wake = () => {};
   const images = new ImageCache(() => wake(), undefined, options.decode);
   const settled = async (src: string) => {

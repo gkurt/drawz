@@ -19,6 +19,7 @@ use drawzee::render::handoff::{HandedLive, HandedScene, Handoff, LiveFrame};
 use drawzee::render::look::{set_look as use_look, Look};
 use drawzee::render::mosaic::{Backdrop, MosaicScratch, MosaicSource};
 use drawzee::render::renderer::{draw_live, draw_scene, PointerFrame, ShapeClip};
+use drawzee::render::svg::{scene_svg, SvgScene};
 use drawzee::render::viewport::Viewport;
 use drawzee_canvas::canvas2d::{Canvas2d, Image};
 use wasm_bindgen::prelude::*;
@@ -187,6 +188,46 @@ impl InkCanvas {
         );
         Ok(u8::from(painted.whole) * PAINTED_WHOLE
             + u8::from(painted.read_backdrop) * PAINTED_READ_BACKDROP)
+    }
+
+    /// The scene as handed over, written as an SVG document `width` by `height` units, the
+    /// arguments as [`Self::paint_scene`]'s; `raster_scale` is canvas pixels a unit for what
+    /// only pixels show, `under` the picture the drawing was made over (anything a canvas
+    /// draws from, or `null`), and `paper` the ground's colour.
+    #[allow(clippy::too_many_arguments)]
+    pub fn scene_svg(
+        &mut self,
+        viewport: &[f64],
+        width: f64,
+        height: f64,
+        raster_scale: f64,
+        clips: Option<String>,
+        mosaic: u8,
+        hooks: &Hooks,
+        under: JsValue,
+        paper: Option<String>,
+    ) -> Result<String, JsError> {
+        let v = matrix(viewport)?;
+        let clips: Option<HashMap<String, ShapeClip>> =
+            clips.map(|c| serde_json::from_str(&c)).transpose()?;
+        let clip_of = |s: &Shape| -> Option<ShapeClip> { clips.as_ref()?.get(&s.id).cloned() };
+        let mut images = |g: &Geometry| picture(hooks, g);
+        let mut page = PageBackdrop(hooks);
+        let source = mosaic_source(mosaic, &mut page);
+        Ok(scene_svg(
+            &v,
+            self.scene.shapes(),
+            SvgScene {
+                width,
+                height,
+                raster_scale,
+                under: Image::from_js(under),
+                paper: paper.as_deref(),
+            },
+            Some(&mut images),
+            source,
+            Some(&clip_of),
+        ))
     }
 
     /// The live layer as handed over, painted as `drawLive` paints it; the arguments as

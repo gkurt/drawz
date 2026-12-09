@@ -12,6 +12,7 @@
 //! A magnifier's lens enlarges the same, so a lens over a mosaic shows the mosaic.
 
 use drawzee_canvas::canvas2d::Canvas2d;
+use drawzee_canvas::paint::Paint;
 
 use crate::model::erased::ErasedTrail;
 use crate::model::matrix::multiply;
@@ -676,7 +677,7 @@ pub fn has_mosaic<'s>(shapes: impl IntoIterator<Item = &'s Shape>) -> bool {
 /// The region a mosaic owns as the current path, in the coordinates `ctx` draws in now: its
 /// quad, or with its corners rounded, the rounded box laid out along its own sides with their
 /// scale taken out, as a rectangle's is, so the corners stay round however it is stretched.
-fn region_path(ctx: &mut Canvas2d, v: &Viewport, shape: &Shape) {
+pub(crate) fn region_path(ctx: &mut impl Paint, v: &Viewport, shape: &Shape) {
     let g = &shape.geometry;
     ctx.begin_path();
     let r = corner_radius(&shape.style);
@@ -723,7 +724,7 @@ fn device_box(user: &Transform, m: &Transform, w: f64, h: f64) -> [f64; 4] {
 
 /// A lens's outline as the current path's next subpath: an ellipse where `corner` is `None`,
 /// a rectangle with corners of that radius otherwise.
-pub fn lens_path(ctx: &mut Canvas2d, c: (f64, f64), rx: f64, ry: f64, corner: Option<f64>) {
+pub fn lens_path(ctx: &mut impl Paint, c: (f64, f64), rx: f64, ry: f64, corner: Option<f64>) {
     match corner {
         None => ctx.ellipse(c.0, c.1, rx, ry, 0.0, 0.0, std::f64::consts::TAU),
         // Square corners stay mitred: a round rect of no radius rounds its joins.

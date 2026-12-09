@@ -11,6 +11,10 @@ import type { OpBatch } from '#src/sync/ops.ts';
  * threads and their messages ride along (`threads.ts`); their ids name no actor, so a
  * rename leaves them alone.
  *
+ * A document also travels inside an SVG of the drawing ({@link embedDocument}): the picture
+ * for every other reader, the document in its `<metadata>` for drawzee, which reads it back
+ * and ignores the picture. An edit made to the picture elsewhere is not read.
+ *
  * Not the annotation export (`../export.ts`), the lossy semantic view handed to a reader
  * such as an agent.
  */
@@ -23,6 +27,9 @@ import type { MessageFields, MessageRecordSnapshot, ThreadFields, ThreadRecordSn
 
 /** The only format tag this module reads or writes. */
 export const SCENE_FORMAT = 'drawzee/scene@1';
+
+/** The XML namespace a document is kept under inside an SVG. */
+export const SCENE_NAMESPACE = 'urn:drawzee:scene';
 
 /** The `src` prefix marking an image as a reference into {@link SceneDocument.assets}: `asset:<sha256>`. */
 export const ASSET_SCHEME = 'asset:';
@@ -210,12 +217,27 @@ export function importMapping(doc: SceneDocument, taken: Iterable<string>, suffi
   return mapping;
 }
 
-/** Parse and validate a saved drawing. Throws {@link SceneFormatError} with a reason
- *  fit for the user: "not a drawing" has to be an answer, never a crash. */
+/**
+ * `svg` with `doc` kept in its `<metadata>`, so the file opens in drawzee whole. The namespace
+ * is declared on the element itself, so it needs nothing of the root, and a tool that moves
+ * the declaration up or renames its prefix leaves it readable.
+ */
+export function embedDocument(svg: string, doc: SceneDocument): string {
+  const open = /<svg\b[^>]*>/.exec(svg);
+  if (!open) throw new SceneFormatError('not an SVG');
+  const at = open.index + open[0].length;
+  const kept = `<metadata><drawzee:scene xmlns:drawzee="${SCENE_NAMESPACE}">${escapeXml(JSON.stringify(doc))}</drawzee:scene></metadata>`;
+  return svg.slice(0, at) + kept + svg.slice(at);
+}
+
+/** Parse and validate a saved drawing: the JSON, or an SVG with it kept inside
+ *  ({@link embedDocument}). Throws {@link SceneFormatError} with a reason fit for the user:
+ *  "not a drawing" has to be an answer, never a crash. */
 export function parseDocument(text: string): SceneDocument {
+  const json = text.trimStart().startsWith('<') ? keptDocument(text) : text;
   let raw: unknown;
   try {
-    raw = JSON.parse(text);
+    raw = JSON.parse(json);
   } catch {
     throw new SceneFormatError('not valid JSON');
   }
@@ -299,4 +321,46 @@ function isStamp(value: unknown): value is Stamp {
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** The document text an SVG keeps, under whatever prefix the file binds the namespace to,
+ *  or as that namespace's default. */
+function keptDocument(svg: string): string {
+  const namespace = literal(SCENE_NAMESPACE);
+  for (const bound of svg.matchAll(new RegExp(String.raw`xmlns:([\w.-]+)\s*=\s*["']${namespace}["']`, 'g'))) {
+    const name = literal(bound[1] ?? '');
+    const found = new RegExp(String.raw`<${name}:scene\b[^>]*>([\s\S]*?)</${name}:scene\s*>`).exec(svg);
+    if (found) return unescapeXml(found[1] ?? '');
+  }
+  const bare = new RegExp(String.raw`<scene\b[^>]*\bxmlns\s*=\s*["']${namespace}["'][^>]*>([\s\S]*?)</scene\s*>`).exec(svg);
+  if (bare) return unescapeXml(bare[1] ?? '');
+  throw new SceneFormatError(/<svg\b/.test(svg) ? 'an SVG with no drawing in it' : 'not a drawing');
+}
+
+/** `text` matched as it is inside a pattern. */
+function literal(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+}
+
+function escapeXml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+const XML_ENTITIES: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
+
+/** Element text as XML reads it: character data sections as they are, entities resolved. */
+function unescapeXml(text: string): string {
+  return text
+    .split(/(<!\[CDATA\[[\s\S]*?\]\]>)/)
+    .map((part) =>
+      part.startsWith('<![CDATA[')
+        ? part.slice(9, -3)
+        : part.replace(/&(#x[0-9a-f]+|#[0-9]+|lt|gt|amp|quot|apos);/gi, (_, name: string) => {
+            const lower = name.toLowerCase();
+            if (lower.startsWith('#x')) return String.fromCodePoint(Number.parseInt(lower.slice(2), 16));
+            if (lower.startsWith('#')) return String.fromCodePoint(Number.parseInt(lower.slice(1), 10));
+            return XML_ENTITIES[lower] ?? '';
+          }),
+    )
+    .join('');
 }

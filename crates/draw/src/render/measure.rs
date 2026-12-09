@@ -4,7 +4,8 @@
 //! Measurement needs a canvas here, where the TypeScript side keeps a context of its own, so
 //! the functions that measure take the one being drawn on.
 
-use drawzee_canvas::canvas2d::{dom_baseline, Canvas2d};
+use drawzee_canvas::canvas2d::dom_baseline;
+use drawzee_canvas::paint::Paint;
 
 use crate::model::matrix::scale_of;
 use crate::model::shapes::{
@@ -104,7 +105,7 @@ pub fn line_width(line: &str, mut measure: impl FnMut(&str) -> f64) -> f64 {
 }
 
 /// The widest line of `text` set at `font_size`, in logical units. Leaves `ctx` as it was.
-pub fn text_width(ctx: &mut Canvas2d, text: &str, font_size: f64, face: TextFace) -> f64 {
+pub fn text_width(ctx: &mut impl Paint, text: &str, font_size: f64, face: TextFace) -> f64 {
     ctx.save();
     ctx.set_font(&text_font(font_size, face));
     let widest = text
@@ -122,7 +123,7 @@ pub fn font_size_of(shape: &Shape) -> f64 {
 
 /// The largest size `text` can be set at and still sit inside a `w`x`h` box, never above `max`.
 pub fn fit_font_size(
-    ctx: &mut Canvas2d,
+    ctx: &mut impl Paint,
     text: &str,
     w: f64,
     h: f64,
@@ -148,7 +149,7 @@ pub struct TextLayout {
 
 /// A constrained node is laid out in page space, its frame carrying the node's place and
 /// turn but not its scale; an unconstrained one stays in its own space and scales whole.
-pub fn text_layout(ctx: &mut Canvas2d, shape: &Shape) -> TextLayout {
+pub fn text_layout(ctx: &mut impl Paint, shape: &Shape) -> TextLayout {
     let g = &shape.geometry;
     let max = font_size_of(shape);
     let t = shape.transform;
@@ -194,7 +195,7 @@ pub fn text_layout_scale(pose: &Transform) -> f64 {
 /// asked, at the size the text is laid out at (`domBaseline`); elsewhere the answer is the
 /// half-leading plus the face's ascent, which is what the TypeScript side gives wherever there
 /// is no DOM. Expects the text font to be set on `ctx`.
-pub fn baseline_offset(ctx: &mut Canvas2d, font_size: f64, px: f64, face: TextFace) -> f64 {
+pub fn baseline_offset(ctx: &mut impl Paint, font_size: f64, px: f64, face: TextFace) -> f64 {
     if px > 0.0 {
         let size = (font_size * px * 100.0).round() / 100.0;
         let font = text_font(size, face);

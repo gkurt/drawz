@@ -262,6 +262,30 @@ const shot = await exportPicture(controller, { size: { width: 2880, height: 1800
 `maxPixels` (4096² by default, iOS Safari's limit) lowers the scale rather than fail.
 `pictureFrame` says what would be kept, and at what scale, before anything is painted.
 
+## A drawing to keep as SVG
+
+`exportSvg(controller, options)` (`drawzee/web`) is the drawing as an SVG file; `renderSvg` is
+the same as text. The same renderer writes it as it paints a canvas, so it shows what the
+screen shows, as paths and text that stay sharp at any size and open in any vector editor.
+What only pixels show is laid in as pictures: a mosaic's blocks and a lens's enlargement
+clipped to their outline, and the edge or shadow a finish casts under the mark. Text in the
+bundled face carries the face.
+
+The drawing itself is kept in the file's `<metadata>` as a `drawzee/scene@1` document, so
+`parseDocument` reads the SVG back as it reads the JSON, and the file opens again whole:
+
+```ts
+const file = await exportSvg(controller, { scene: { savedAt: new Date().toISOString() } });
+// Later, from a picked or dropped file, JSON or SVG alike:
+controller.loadDocument(parseDocument(await file.text()));
+```
+
+It takes `exportPicture`'s options but `size`: `scale` is file units a page unit (1 by
+default), `rasterScale` canvas pixels a unit for what is laid in as pictures (2 by default,
+lowered past `maxPixels`), and `scene: false` writes the picture alone. An edit made to the
+picture in another app is not read back: the kept document is the drawing. `embedDocument`
+keeps a document in any SVG.
+
 ## Pointers
 
 The engine keeps every pointer's history (`PointerHistory`), and `controller.setPointer(kind)`

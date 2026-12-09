@@ -21,6 +21,11 @@ d3d = ["gpu", "skia-safe/d3d", "dep:windows"]
 
 # Skia on every target but the browser's, where `canvas2d` is the page's own canvas
 # (`src/web/canvas2d.rs`).
+[dependencies]
+# A picture in an SVG with no source of its own is written as a PNG `data:` URL.
+base64 = "0.22"
+png = "0.17"
+
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 skia-safe = { workspace = true, features = ["textlayout"] }
 # A bundled face is WOFF2, which Windows' DirectWrite does not read; this unpacks it for Skia.

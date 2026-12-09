@@ -18,4 +18,6 @@ mod parity;
 pub mod ramp;
 pub mod renderer;
 pub mod ruler;
+/// No counterpart: the TypeScript side asks the module for an SVG.
+pub mod svg;
 pub mod viewport;

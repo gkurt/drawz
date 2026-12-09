@@ -1,7 +1,17 @@
 import { describe, it } from 'bun:test';
 import assert from 'node:assert/strict';
 import type { PutOp } from '#src/sync/ops.ts';
-import { documentOps, importMapping, parseDocument, remapActors, SCENE_FORMAT, SceneFormatError, toDocument } from './document.ts';
+import {
+  documentOps,
+  embedDocument,
+  importMapping,
+  parseDocument,
+  remapActors,
+  SCENE_FORMAT,
+  SCENE_NAMESPACE,
+  SceneFormatError,
+  toDocument,
+} from './document.ts';
 import { GROUP_INHERITANCE, type ReferenceFrameFields } from './frames.ts';
 import { Scene } from './scene.ts';
 import { IDENTITY_TRANSFORM, type ShapeFields } from './shapes.ts';
@@ -189,5 +199,45 @@ describe('scene@1 document', () => {
     assert.deepEqual(doc.shapes[0]?.fields, { type: 'rect' });
     assert.deepEqual(doc.assets, {});
     assert.deepEqual(doc.actors, []);
+  });
+});
+
+describe('scene@1 in an SVG', () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><path d="M0 0L1 1"/></svg>';
+  /** A document whose text holds everything XML would otherwise read as markup. */
+  function awkward() {
+    const scene = new Scene();
+    scene.applyBatch([addOp('host:1', 1, 'host', 'a0', { type: 'text', geometry: { w: 1, h: 1, text: 'a < b && c > d ]]> "q"' } })]);
+    return toDocument(scene.snapshot());
+  }
+
+  it('reads back the document it keeps, the picture untouched', () => {
+    const doc = awkward();
+    const kept = embedDocument(svg, doc);
+    assert.deepEqual(parseDocument(kept), doc);
+    assert.ok(kept.includes('<path d="M0 0L1 1"/>'));
+  });
+
+  it('reads it under whatever prefix and declaration another tool rewrote it with', () => {
+    const doc = awkward();
+    const kept = embedDocument(svg, doc)
+      .replace(` xmlns:drawzee="${SCENE_NAMESPACE}"`, '')
+      .replace('<svg ', `<svg xmlns:ns1="${SCENE_NAMESPACE}" `)
+      .replaceAll('<drawzee:scene', '<ns1:scene')
+      .replaceAll('</drawzee:scene', '</ns1:scene');
+    assert.deepEqual(parseDocument(kept), doc);
+    const json = JSON.stringify(doc);
+    const bare = svg.replace(
+      '<path',
+      `<metadata><scene xmlns="${SCENE_NAMESPACE}"><![CDATA[${json.slice(0, 20)}]]>${json.slice(20).replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</scene></metadata><path`,
+    );
+    assert.deepEqual(parseDocument(bare), doc);
+  });
+
+  it('says an SVG without a drawing in it is one', () => {
+    assert.throws(
+      () => parseDocument(svg),
+      (e: Error) => e instanceof SceneFormatError && /no drawing/.test(e.message),
+    );
   });
 });

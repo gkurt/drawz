@@ -3,6 +3,8 @@
 
 use std::sync::OnceLock;
 
+use base64::Engine as _;
+
 pub const TEXT_FONT_FAMILY: &str =
     "\"Patrick Hand\", \"Comic Sans MS\", \"Comic Neue\", \"Chalkboard SE\", \"Comic Relief\", cursive";
 
@@ -22,4 +24,13 @@ const PATRICK_HAND: &[u8] = include_bytes!("../../fonts/PatrickHand-Regular.woff
 pub fn load_text_font() -> bool {
     static LOADED: OnceLock<bool> = OnceLock::new();
     *LOADED.get_or_init(|| drawzee_canvas::canvas2d::register_font(PATRICK_HAND, "Patrick Hand"))
+}
+
+/// The bundled face as a stylesheet rule, for a file read where the face is not installed:
+/// an SVG of the drawing set in it.
+pub fn text_font_face_css() -> String {
+    format!(
+        "@font-face{{font-family:\"Patrick Hand\";src:url(data:font/woff2;base64,{}) format(\"woff2\")}}",
+        base64::engine::general_purpose::STANDARD.encode(PATRICK_HAND)
+    )
 }

@@ -27,7 +27,17 @@ export {
   type Transcript,
 } from './model/threads.ts';
 export type { NewReply, NewThread } from './controller/threads.ts';
-export { ASSET_SCHEME, SceneFormatError, parseDocument, toDocument, type SceneDocument } from './model/document.ts';
+export {
+  type ActorEntry,
+  ASSET_SCHEME,
+  type AssetEntry,
+  embedDocument,
+  parseDocument,
+  SCENE_NAMESPACE,
+  SceneFormatError,
+  toDocument,
+  type SceneDocument,
+} from './model/document.ts';
 export {
   DEFAULT_MARKERS,
   HIGHLIGHT_ALPHA,

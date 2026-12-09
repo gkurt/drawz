@@ -52,7 +52,19 @@ interface InkCanvas {
     guides: boolean,
   ): number;
   paint_live(ctx: Context, viewport: Float64Array, mosaic: number, hooks: Hooks): void;
+  scene_svg(
+    viewport: Float64Array,
+    width: number,
+    height: number,
+    rasterScale: number,
+    clips: string | null,
+    mosaic: number,
+    hooks: Hooks,
+    under: CanvasImageSource | null,
+    paper: string | null,
+  ): string;
   update_scene(handoff: string): void;
+  free(): void;
   update_live(frame: string): void;
 }
 
@@ -304,6 +316,56 @@ export function drawScene(
   );
 }
 
+/** How {@link drawSceneSvg} writes a scene. */
+export interface SceneSvgOptions {
+  /** The file's size in its own units, which the viewport maps the page onto. */
+  width: number;
+  height: number;
+  /** Canvas pixels a file unit for what only pixels show: mosaics, lenses, a finish's cast. */
+  rasterScale: number;
+  images?: ImageCache;
+  mosaic?: MosaicSource;
+  clipOf?: (shape: Shape) => ShapeClip | null;
+  /** The picture the drawing was made over, stretched under it all. */
+  under?: CanvasImageSource | null;
+  /** The ground's colour, under every mark. */
+  paper?: string | null;
+}
+
+/**
+ * `shapes` written as an SVG document by the same renderer {@link drawScene} paints with:
+ * paths and text, with what only pixels show laid in as pictures. `null` before the module
+ * has loaded ({@link loadInk}) or where it cannot.
+ */
+export function drawSceneSvg(v: Viewport, shapes: Shape[], options: SceneSvgOptions): string | null {
+  if (!glue) return null;
+  const { width, height, rasterScale, images, mosaic, clipOf } = options;
+  // What a backdrop is asked to paint for: a page of the raster's size.
+  const page =
+    typeof OffscreenCanvas === 'undefined'
+      ? null
+      : new OffscreenCanvas(Math.max(1, Math.ceil(width * rasterScale)), Math.max(1, Math.ceil(height * rasterScale))).getContext('2d');
+  if (!page) return null;
+  const ink = new glue.InkCanvas();
+  try {
+    const change = new SceneHandoff().next(shapes);
+    if (change) ink.update_scene(JSON.stringify(change));
+    return ink.scene_svg(
+      new Float64Array(v),
+      width,
+      height,
+      rasterScale,
+      clipsOf(shapes, clipOf),
+      mosaicOf(mosaic),
+      hooks(page, shapes, images, mosaic, v, null, null),
+      options.under ?? null,
+      options.paper ?? null,
+    );
+  } finally {
+    ink.free();
+  }
+}
+
 /** A rectangle of the page's clip, in the coordinates the context draws in. */
 export interface PageClip {
   x: number;
@@ -516,3 +578,4 @@ function hooks(
 
 export { inkFrame } from './ink-frame.ts';
 export { exportPicture, pictureFrame, type PictureOptions, type PictureRegion, renderPicture } from './picture.ts';
+export { exportSvg, renderSvg, type SvgOptions } from './svg.ts';

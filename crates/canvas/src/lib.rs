@@ -13,3 +13,7 @@ pub mod canvas2d;
 pub mod css;
 #[cfg(feature = "gpu")]
 pub mod gpu;
+/// The part of Canvas 2D a mark is painted with, over pixels or a file of paths.
+pub mod paint;
+/// Canvas 2D recorded as an SVG document.
+pub mod svg;
