@@ -305,6 +305,8 @@ function DraftPin({ at }: { at: Px }) {
   );
 }
 
+type Placed = { left: number; top: number } | { left: number; bottom: number };
+
 /** Where a card fits beside a pin: to its right, else its left, else under the note or over it,
  *  never on it, nor on the area it is about, and inside the room the page's bars leave. */
 function CardFrame({
@@ -335,11 +337,11 @@ function CardFrame({
   };
   // Beside the pin, level with its top while the card has room to grow down, else with its
   // foot, growing up: a card pushed up by the room it might need ends far from a short thread.
-  const beside = (left: number) =>
+  const beside = (left: number): Placed =>
     room.bottom - note.top >= CARD_ROOM
       ? { left, top: Math.max(room.top, note.top) }
       : { left, bottom: size.height - Math.min(at.y, room.bottom) };
-  const place =
+  const place: Placed =
     note.right + gap + CARD_WIDTH <= room.right
       ? beside(note.right + gap)
       : note.left - gap - CARD_WIDTH >= room.left
