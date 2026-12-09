@@ -7,11 +7,10 @@
     "types": ["vite/client"],
     "paths": {
       "@/components/drawzee/*": ["../../registry/drawzee/*"],
-      "@/components/ui/*": ["./src/components/ui/*"],
       "@/lib/*": ["./src/lib/*"],
       // The registry sits outside this app, so its imports resolve from here.
       "lucide-react": ["./node_modules/lucide-react"]
     }
   },
-  "include": ["src", "../../registry", "vite.config.ts"]
+  "include": ["src", "vite.config.ts"]
 }

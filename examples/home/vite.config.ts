@@ -15,7 +15,6 @@ export default defineConfig({
     // The registry's components, where `shadcn add` would put them.
     alias: {
       '@/components/drawzee': here('../../registry/drawzee'),
-      '@/components/ui': here('src/components/ui'),
       '@/lib': here('src/lib'),
     },
     // The registry lives outside this app, so its imports must resolve from here.
