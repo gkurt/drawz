@@ -44,8 +44,8 @@ never npm or pnpm. `cargo fmt` formats the Rust.
   faces and the palette come from `setLook` and `ControllerHooks.palette`, never a constant
   a renderer or chrome reads directly.
 - **Backwards compatibility is not a constraint** yet: rename APIs and formats freely. The
-  saved format is `drawzee/scene@1`, as JSON or kept inside an SVG of the drawing
-  (`embedDocument`); `parseDocument` reads both.
+  saved format is `drawzee/scene@1`, written by `serializeDocument` as JSON or kept inside an
+  SVG of the drawing (`embedDocument`); `parseDocument` reads both.
 - **Pointers paint natively.** drawzee keeps every pointer's history and draws unknown kinds
   as a dot; an app paints its own through `pointerStyle`, a crate over `drawzee-web` calling
   `paint_pointers_with` (built by the app, handed over with `configureInk({ bindings, wasm })`), and

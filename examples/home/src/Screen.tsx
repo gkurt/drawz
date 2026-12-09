@@ -2,7 +2,7 @@
 // The picture is the backdrop, so a mosaic hides what is under it wherever the window goes;
 // the Highlighter reads the windows' writing, the ruler their pixels; ink drawn on a window or
 // a button hangs off it, follows it when dragged and is orphaned while it is closed.
-import { type Controller, exportAnnotations, instrumentFor, parseDocument, targetFramePose } from 'drawzee';
+import { type Controller, exportAnnotations, instrumentFor, parseDocument, serializeDocument, targetFramePose } from 'drawzee';
 import type { Surface } from 'drawzee/dom';
 import { useDrawing } from 'drawzee/react';
 import { exportPicture } from 'drawzee/web';
@@ -142,10 +142,10 @@ export function Screen() {
             <IconButton icon={Magnet} tip={`setSnapping({ when: '${snapWhen}' })`} pressed={snapWhen !== 'never'} onClick={stepSnap} />
             <IconButton
               icon={Save}
-              tip="toDocument() → .json"
+              tip="serializeDocument(toDocument()) → .json"
               onClick={() =>
                 download(
-                  new Blob([JSON.stringify(controller.toDocument({ savedAt: new Date().toISOString() }), null, 2)], {
+                  new Blob([serializeDocument(controller.toDocument({ savedAt: new Date().toISOString() }))], {
                     type: 'application/json',
                   }),
                   'drawing.drawzee.json',

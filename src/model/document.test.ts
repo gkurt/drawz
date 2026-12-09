@@ -10,6 +10,7 @@ import {
   SCENE_FORMAT,
   SCENE_NAMESPACE,
   SceneFormatError,
+  serializeDocument,
   toDocument,
 } from './document.ts';
 import { GROUP_INHERITANCE, type ReferenceFrameFields } from './frames.ts';
@@ -92,10 +93,37 @@ describe('scene@1 document', () => {
     );
   });
 
-  it('survives a JSON round trip', () => {
+  it('survives a JSON round trip, written compactly or not', () => {
     const doc = toDocument(populated().snapshot());
-    const parsed = parseDocument(JSON.stringify(doc));
-    assert.deepEqual(parsed, doc);
+    assert.deepEqual(parseDocument(serializeDocument(doc)), doc);
+    assert.deepEqual(parseDocument(JSON.stringify(doc)), doc);
+  });
+
+  it('writes a stamp once a record, and again only for a field stamped otherwise', () => {
+    const saved = JSON.parse(serializeDocument(toDocument(populated().snapshot())));
+    const erased = saved.shapes.find((r: { id: string }) => r.id === 'host:1');
+    const actor = (id: string) => saved.actors.findIndex((a: { id: string }) => a.id === id);
+    assert.deepEqual(erased.stamp, [2, actor('host')]);
+    assert.deepEqual(erased.stamps, { deleted: [4, actor('host')] }, 'the erase is the one later edit');
+    assert.equal(erased.fields.deleted, true);
+  });
+
+  it('leaves out a field holding its default, and reads it back under the record stamp', () => {
+    const doc = toDocument(populated().snapshot());
+    const saved = JSON.parse(serializeDocument(doc));
+    const bound = saved.shapes.find((r: { id: string }) => r.id === 'client:1');
+    for (const key of ['transform', 'transformInheritance', 'deleted']) assert.ok(!(key in bound.fields), key);
+    assert.equal(bound.fields.parentId, 'host:frame:1', 'a value other than the default is written');
+    const read = parseDocument(serializeDocument(doc)).shapes.find((r) => r.id === 'client:1')!;
+    assert.deepEqual(read.fields.transform, IDENTITY_TRANSFORM);
+    assert.deepEqual(read.stamps.deleted, { c: 3, a: 'client' });
+  });
+
+  it('invents no default field a record never had', () => {
+    const doc = toDocument(populated().snapshot());
+    assert.ok(!('pivot' in doc.shapes[0]!.fields));
+    const read = parseDocument(serializeDocument(doc));
+    assert.ok(read.shapes.every((r) => !('pivot' in r.fields) && !('anchors' in r.fields)));
   });
 
   it('a snapshot does not alias the live scene', () => {

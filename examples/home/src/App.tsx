@@ -136,7 +136,7 @@ const SYNC = `emitOps          → applyRemoteOps         // reliable, LWW
 emitProvisional  → applyRemoteProvisional // best effort
 emitTransform    → applyRemoteTransform
 emitCursor       → applyRemoteCursor
-toDocument()     ↔ loadDocument(parseDocument(json))`;
+serializeDocument(toDocument()) ↔ loadDocument(parseDocument(text))`;
 
 const VITE = `import { drawzee } from 'drawzee/vite';
 

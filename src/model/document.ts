@@ -19,10 +19,10 @@ import type { OpBatch } from '#src/sync/ops.ts';
  * such as an agent.
  */
 import type { Stamp } from './clock.ts';
-import type { ReferenceFrameFields } from './frames.ts';
+import { GROUP_INHERITANCE, type ReferenceFrameFields } from './frames.ts';
 import { GROUND_ID, type GroundFields } from './ground.ts';
 import type { FrameRecordSnapshot, GroundRecordSnapshot, SceneSnapshot, ShapeRecordSnapshot } from './scene.ts';
-import { LOGICAL_WIDTH, type ShapeFields } from './shapes.ts';
+import { IDENTITY_TRANSFORM, LOGICAL_WIDTH, type ShapeFields } from './shapes.ts';
 import type { MessageFields, MessageRecordSnapshot, ThreadFields, ThreadRecordSnapshot } from './threads.ts';
 
 /** The only format tag this module reads or writes. */
@@ -93,6 +93,97 @@ export function toDocument(
     ...((snapshot.messages?.length ?? 0) > 0 ? { messages: snapshot.messages } : {}),
     ...(snapshot.ground ? { ground: snapshot.ground } : {}),
     assets: options.assets ?? {},
+  };
+}
+
+/** What a shape's field holds unless it says otherwise: written only where it differs. */
+const SHAPE_DEFAULTS: Readonly<Record<string, unknown>> = {
+  transform: IDENTITY_TRANSFORM,
+  parentId: null,
+  transformInheritance: GROUP_INHERITANCE,
+  pivot: null,
+  anchors: null,
+  deleted: false,
+};
+
+/**
+ * `doc` as the text of a file. Most of a record's fields share one stamp and many hold
+ * their default, so each record is written with one `stamp`, a `stamps` entry only for a
+ * field stamped otherwise, and no shape field that holds its default under that stamp;
+ * a stamp names its author by place in `actors`. {@link parseDocument} reads it back whole.
+ */
+export function serializeDocument(doc: SceneDocument, space?: number): string {
+  const actors = [...doc.actors];
+  const places = new Map(actors.map((actor, i) => [actor.id, i]));
+  const place = (id: string): number => {
+    let at = places.get(id);
+    if (at === undefined) {
+      at = actors.push({ id }) - 1;
+      places.set(id, at);
+    }
+    return at;
+  };
+  const write = (record: AnyRecord, defaults?: Readonly<Record<string, unknown>>) => savedRecord(record, place, defaults);
+  const shapes = doc.shapes.map((record) => write(record, SHAPE_DEFAULTS));
+  const frames = doc.frames.map((record) => write(record));
+  const threads = doc.threads?.map((record) => write(record));
+  const messages = doc.messages?.map((record) => write(record));
+  const ground = doc.ground && write({ ...doc.ground, fields: { ...doc.ground.fields } });
+  const saved = {
+    ...doc,
+    actors,
+    shapes,
+    frames,
+    ...(threads ? { threads } : {}),
+    ...(messages ? { messages } : {}),
+    ...(ground ? { ground } : {}),
+  };
+  return JSON.stringify(saved, null, space);
+}
+
+/** One record as a file keeps it (see {@link serializeDocument}). `absent` names a default
+ *  field the record never had, so reading it back does not invent one. */
+/** A record of any kind, as {@link savedRecord} reads it. */
+interface AnyRecord {
+  id: string;
+  fields: Readonly<Record<string, unknown>>;
+  stamps: Readonly<Record<string, Stamp | undefined>>;
+}
+
+function savedRecord(
+  { id, fields, stamps }: AnyRecord,
+  place: (actor: string) => number,
+  defaults: Readonly<Record<string, unknown>> = {},
+): object {
+  const counts = new Map<string, { stamp: Stamp; n: number }>();
+  for (const stamp of Object.values(stamps)) {
+    if (!stamp) continue;
+    const key = `${stamp.c} ${stamp.a}`;
+    const seen = counts.get(key) ?? { stamp, n: 0 };
+    seen.n += 1;
+    counts.set(key, seen);
+  }
+  const common = [...counts.values()].sort((x, y) => y.n - x.n)[0]?.stamp;
+  if (!common) return { id, fields: {} };
+  const tuple = (stamp: Stamp) => [stamp.c, place(stamp.a)];
+  const same = (stamp: Stamp) => stamp.c === common.c && stamp.a === common.a;
+  const typed = fields.type !== undefined && stamps.type !== undefined;
+  const out: Record<string, unknown> = {};
+  const own: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(fields)) {
+    const stamp = stamps[key];
+    if (!stamp) continue;
+    if (typed && same(stamp) && key in defaults && JSON.stringify(value) === JSON.stringify(defaults[key])) continue;
+    out[key] = value;
+    if (!same(stamp)) own[key] = tuple(stamp);
+  }
+  const absent = typed ? Object.keys(defaults).filter((key) => !stamps[key]) : [];
+  return {
+    id,
+    stamp: tuple(common),
+    fields: out,
+    ...(Object.keys(own).length > 0 ? { stamps: own } : {}),
+    ...(absent.length > 0 ? { absent } : {}),
   };
 }
 
@@ -226,7 +317,7 @@ export function embedDocument(svg: string, doc: SceneDocument): string {
   const open = /<svg\b[^>]*>/.exec(svg);
   if (!open) throw new SceneFormatError('not an SVG');
   const at = open.index + open[0].length;
-  const kept = `<metadata><drawzee:scene xmlns:drawzee="${SCENE_NAMESPACE}">${escapeXml(JSON.stringify(doc))}</drawzee:scene></metadata>`;
+  const kept = `<metadata><drawzee:scene xmlns:drawzee="${SCENE_NAMESPACE}">${escapeXml(serializeDocument(doc))}</drawzee:scene></metadata>`;
   return svg.slice(0, at) + kept + svg.slice(at);
 }
 
@@ -250,31 +341,33 @@ export function parseDocument(text: string): SceneDocument {
   const page = raw.page;
   if (!isObject(page) || typeof page.width !== 'number' || !(page.width > 0)) throw new SceneFormatError('missing or invalid page width');
 
+  const actors = parseActors(raw.actors);
   return {
     format: SCENE_FORMAT,
     page: { width: page.width },
     ...(typeof raw.savedAt === 'string' ? { savedAt: raw.savedAt } : {}),
-    actors: parseActors(raw.actors),
-    shapes: parseRecords(raw.shapes, 'shapes'),
-    frames: parseRecords(raw.frames, 'frames'),
-    ...(raw.threads !== undefined ? { threads: parseRecords(raw.threads, 'threads') } : {}),
-    ...(raw.messages !== undefined ? { messages: parseRecords(raw.messages, 'messages') } : {}),
-    ...(raw.ground !== undefined ? { ground: parseGround(raw.ground) } : {}),
+    actors,
+    shapes: parseRecords(raw.shapes, 'shapes', actors, SHAPE_DEFAULTS),
+    frames: parseRecords(raw.frames, 'frames', actors),
+    ...(raw.threads !== undefined ? { threads: parseRecords(raw.threads, 'threads', actors) } : {}),
+    ...(raw.messages !== undefined ? { messages: parseRecords(raw.messages, 'messages', actors) } : {}),
+    ...(raw.ground !== undefined ? { ground: parseGround(raw.ground, actors) } : {}),
     assets: parseAssets(raw.assets),
   };
 }
 
-function parseGround(raw: unknown): GroundRecordSnapshot {
-  const [record] = parseRecords([isObject(raw) ? { id: GROUND_ID, ...raw } : raw], 'ground');
+function parseGround(raw: unknown, actors: ActorEntry[]): GroundRecordSnapshot {
+  const [record] = parseRecords([isObject(raw) ? { id: GROUND_ID, ...raw } : raw], 'ground', actors);
   return { id: GROUND_ID, fields: record?.fields ?? {}, stamps: record?.stamps ?? {} };
 }
 
 function parseActors(raw: unknown): ActorEntry[] {
   if (raw === undefined) return [];
   if (!Array.isArray(raw)) throw new SceneFormatError('actors is not a list');
-  return raw.flatMap((entry) => {
-    if (!isObject(entry) || typeof entry.id !== 'string' || entry.id.length === 0) return [];
-    return [{ id: entry.id, ...(typeof entry.label === 'string' ? { label: entry.label } : {}) }];
+  // An actor's place in the list is what a stamp names it by, so none can be skipped.
+  return raw.map((entry) => {
+    if (!isObject(entry) || typeof entry.id !== 'string' || entry.id.length === 0) throw new SceneFormatError('an actor has no id');
+    return { id: entry.id, ...(typeof entry.label === 'string' ? { label: entry.label } : {}) };
   });
 }
 
@@ -292,31 +385,57 @@ function parseAssets(raw: unknown): Record<string, AssetEntry> {
   return out;
 }
 
-/** Validate a record list. A record with no usable stamp is dropped (it contributes
- *  nothing to a merge); anything structurally wrong is an error, since the file is not what it claims. */
-function parseRecords(raw: unknown, what: string): { id: string; fields: object; stamps: object }[] {
+/** Validate a record list. A field with no usable stamp is dropped (it contributes nothing
+ *  to a merge); anything structurally wrong is an error, since the file is not what it claims.
+ *  A field left out for its default comes back under the record's stamp ({@link savedRecord}). */
+function parseRecords(
+  raw: unknown,
+  what: string,
+  actors: readonly ActorEntry[],
+  defaults: Readonly<Record<string, unknown>> = {},
+): { id: string; fields: object; stamps: object }[] {
   if (raw === undefined) return [];
   if (!Array.isArray(raw)) throw new SceneFormatError(`${what} is not a list`);
   return raw.map((entry) => {
     if (!isObject(entry) || typeof entry.id !== 'string' || entry.id.length === 0)
       throw new SceneFormatError(`a record in ${what} has no id`);
 
-    if (!isObject(entry.fields) || !isObject(entry.stamps)) throw new SceneFormatError(`record ${entry.id} has no fields`);
+    if (!isObject(entry.fields) || (entry.stamps !== undefined && !isObject(entry.stamps)))
+      throw new SceneFormatError(`record ${entry.id} has no fields`);
 
+    const common = readStamp(entry.stamp, actors);
+    const own = entry.stamps ?? {};
     const stamps: Record<string, Stamp> = {};
-    for (const [key, stamp] of Object.entries(entry.stamps)) {
-      if (!isStamp(stamp)) continue;
-      stamps[key] = { c: stamp.c, a: stamp.a };
-    }
     const fields: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(entry.fields)) if (stamps[key] !== undefined) fields[key] = value;
-
+    for (const [key, value] of Object.entries(entry.fields)) {
+      const stamp = readStamp(own[key], actors) ?? common;
+      if (stamp === undefined) continue;
+      fields[key] = value;
+      stamps[key] = stamp;
+    }
+    if (common && fields.type !== undefined) {
+      const absent = new Set(Array.isArray(entry.absent) ? entry.absent : []);
+      for (const [key, value] of Object.entries(defaults)) {
+        if (key in fields || absent.has(key)) continue;
+        fields[key] = structuredClone(value);
+        stamps[key] = common;
+      }
+    }
     return { id: entry.id, fields, stamps };
   });
 }
 
-function isStamp(value: unknown): value is Stamp {
-  return isObject(value) && typeof value.c === 'number' && Number.isFinite(value.c) && typeof value.a === 'string' && value.a.length > 0;
+/** A stamp as a document writes it, `[counter, actor's place in actors]`, or as a
+ *  {@link Stamp}; `undefined` for anything else. */
+function readStamp(value: unknown, actors: readonly ActorEntry[]): Stamp | undefined {
+  if (Array.isArray(value)) {
+    const [c, at] = value as unknown[];
+    const actor = typeof at === 'number' ? actors[at] : undefined;
+    return typeof c === 'number' && Number.isFinite(c) && actor ? { c, a: actor.id } : undefined;
+  }
+  if (isObject(value) && typeof value.c === 'number' && Number.isFinite(value.c) && typeof value.a === 'string' && value.a.length > 0)
+    return { c: value.c, a: value.a };
+  return undefined;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

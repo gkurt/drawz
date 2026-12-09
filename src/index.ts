@@ -35,6 +35,7 @@ export {
   parseDocument,
   SCENE_NAMESPACE,
   SceneFormatError,
+  serializeDocument,
   toDocument,
   type SceneDocument,
 } from './model/document.ts';

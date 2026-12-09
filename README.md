@@ -287,6 +287,11 @@ lowered past `maxPixels`), and `scene: false` writes the picture alone. An edit 
 picture in another app is not read back: the kept document is the drawing. `embedDocument`
 keeps a document in any SVG.
 
+`serializeDocument(doc)` is a document as the text of a file. Each record is written with one
+stamp, `[counter, place in actors]`, and a stamp of its own only for a field changed later;
+a shape's field holding its default is left out. `parseDocument` reads it back whole, and also
+reads a document written with `JSON.stringify`, which is only larger.
+
 A stroke's samples are kept, in documents, ops and live previews alike, as `StrokePoints`:
 `{ xy, p?, t? }`, one flat array per channel, rounded to a hundredth of a unit, a thousandth
 of pressure and a whole millisecond. `fromStrokePoints` reads them back as points and
