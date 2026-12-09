@@ -13,6 +13,7 @@ import { DrawzeeLadder } from '@/components/drawzee/drawzee-ladder';
 import { DrawzeePictureSources } from '@/components/drawzee/drawzee-picture-sources';
 import { DrawzeeSelectionBar } from '@/components/drawzee/drawzee-selection-bar';
 import { SizeKey } from '@/components/drawzee/drawzee-slider-button';
+import { DrawzeeThreads } from '@/components/drawzee/drawzee-threads';
 import { DEFAULT_TOOLS, type StackItem, StackKey, ToolBar, type ToolLayout } from '@/components/drawzee/drawzee-toolbar';
 import { DESK, Desk } from './desk.ts';
 import { Link } from './link.ts';
@@ -49,13 +50,15 @@ function setUp() {
   const peer = createDrawing(link.hooks('peer'));
   link.join('you', local.controller);
   link.join('peer', peer.controller);
+  // A comment is signed by whoever writes it, so the drawing has to know who that is.
+  local.controller.setThreadAuthor({ id: 'you', kind: 'operator', name: 'You' });
   // Both show the same screen, so the ink on either follows its windows.
   desk.subscribe(() => {
     desk.follow(local.controller);
     desk.follow(peer.controller);
   });
   local.controller.setTool('pen');
-  return { desk, local, peer, pointer: windowPresses(desk, local) };
+  return { desk, link, local, peer, pointer: windowPresses(desk, local) };
 }
 
 /**
@@ -95,7 +98,7 @@ function windowPresses(desk: Desk, drawing: Drawing): PointerHooks {
 }
 
 export function Screen() {
-  const [{ desk, local, peer, pointer }] = useState(setUp);
+  const [{ desk, link, local, peer, pointer }] = useState(setUp);
   const [surface, setSurface] = useState<Surface | null>(null);
   return (
     <div className="screen">
@@ -106,13 +109,14 @@ export function Screen() {
             <DrawingCanvas drawing={local} backdrop={desk.backdrop} pointer={pointer} onSurface={setSurface} />
             <DrawzeeLadder surface={surface} inset={INSET} />
             <DrawzeePictureSources surface={surface} />
+            <DrawzeeThreads surface={surface} inset={INSET} />
             <ToolBar tools={TOOLS} className="absolute inset-x-2.5 top-2.5 z-10 mx-auto w-fit flex-wrap justify-center" />
             <DrawzeeSelectionBar surface={surface} inset={INSET} />
           </div>
         </ToolbarProvider>
         <Actions desk={desk} drawing={local} />
       </div>
-      <Mirror desk={desk} drawing={peer} />
+      <Mirror desk={desk} drawing={peer} link={link} />
     </div>
   );
 }
@@ -178,8 +182,9 @@ function Actions({ desk, drawing }: { desk: Desk; drawing: Drawing }) {
 }
 
 /** Another machine on the same drawing. It only watches, so nothing there takes a press. */
-function Mirror({ desk, drawing }: { desk: Desk; drawing: Drawing }) {
+function Mirror({ desk, drawing, link }: { desk: Desk; drawing: Drawing; link: Link }) {
   const picture = useRef<HTMLCanvasElement | null>(null);
+  const [latency, setLatency] = useState(link.latency);
   // The desk's canvas is shown in the stage already, so this screen copies it as it changes.
   useEffect(
     function copyDesk() {
@@ -193,8 +198,24 @@ function Mirror({ desk, drawing }: { desk: Desk; drawing: Drawing }) {
     [desk],
   );
   return (
-    <figure className="device" aria-hidden>
-      <div className="device-screen" style={{ aspectRatio: `${DESK.w} / ${DESK.h}` }}>
+    <figure className="device">
+      <label className="delay">
+        delay
+        <input
+          type="range"
+          min={0}
+          max={1000}
+          step={10}
+          value={latency}
+          onChange={(e) => {
+            const ms = Number(e.target.value);
+            link.setLatency(ms);
+            setLatency(ms);
+          }}
+        />
+        <output>{latency}ms</output>
+      </label>
+      <div aria-hidden className="device-screen" style={{ aspectRatio: `${DESK.w} / ${DESK.h}` }}>
         <canvas ref={picture} width={DESK.w / 2} height={DESK.h / 2} />
         <DrawingCanvas drawing={drawing} backdrop={desk.backdrop} interactive={false} />
       </div>

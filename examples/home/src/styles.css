@@ -293,7 +293,25 @@
 
   .device {
     margin: 0;
+  }
+
+  .device-screen {
     pointer-events: none;
+  }
+
+  .delay {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+    font: 11px var(--mono);
+    color: var(--dim);
+  }
+
+  .delay input {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--ink);
   }
 
   .device-screen {

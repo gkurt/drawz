@@ -2,11 +2,15 @@
 // moment later, as it would over a real connection.
 import type { Controller, ControllerHooks } from 'drawzee';
 
-const LATENCY = 80;
-
 type Emit<K extends 'emitOps' | 'emitProvisional' | 'emitTransform' | 'emitCursor'> = Parameters<NonNullable<ControllerHooks[K]>>;
 
 export class Link {
+  /** How long anything takes to arrive, in ms. */
+  latency = 80;
+
+  setLatency(ms: number): void {
+    this.latency = ms;
+  }
   private readonly ends = new Map<string, Controller>();
 
   join(author: string, controller: Controller): void {
@@ -27,6 +31,6 @@ export class Link {
   private send(from: string, deliver: (to: Controller) => void): void {
     setTimeout(() => {
       for (const [author, to] of this.ends) if (author !== from) deliver(to);
-    }, LATENCY);
+    }, this.latency);
   }
 }
