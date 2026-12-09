@@ -21,7 +21,7 @@ bun run build:wasm # Only the ink module, into wasm/pkg/, for the tests and exam
 bun scripts/consumers/check.ts  # The packed package in bare Vite + webpack apps, in Chromium
 cargo test         # The Rust half
 bun run --cwd examples/basic dev                  # The example, on port 36591
-bun run --cwd examples/home dev                   # The homepage demoing every feature, on port 36592
+bun dev                                           # The homepage demoing every feature, on port 36592
 bun run --cwd examples/shadcn dev                 # The shadcn registry items in a Tailwind app, on port 36593
 ```
 

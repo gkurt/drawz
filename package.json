@@ -82,6 +82,7 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs && tsdown",
+    "dev": "bun run --cwd examples/home dev",
     "build:wasm": "node scripts/build.mjs --dev",
     "prepack": "bun run build",
     "lint": "oxlint && bun fmt --check",
