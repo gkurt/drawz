@@ -97,3 +97,69 @@ fn text_in_the_bundled_face_carries_the_face() {
     assert!(out.contains("@font-face"), "{out}");
     assert!(out.contains(">hello</text>"), "{out}");
 }
+
+fn mosaic_over(x: f64, y: f64) -> Shape {
+    let mut m = shape(
+        "mosaic",
+        serde_json::json!({ "w": 200, "h": 120 }),
+        serde_json::json!({ "color": "#000000", "size": 0 }),
+    );
+    m.id = "m".into();
+    m.transform = [1.0, 0.0, 0.0, 1.0, x, y];
+    m
+}
+
+#[test]
+fn nothing_a_mosaic_hides_is_written_as_paths_or_text() {
+    let ink = shape(
+        "stroke",
+        serde_json::json!({ "points": [{ "x": 10, "y": 10 }, { "x": 90, "y": 40 }] }),
+        serde_json::json!({ "color": "#1A73E8", "size": 6 }),
+    );
+    let mut secret = shape(
+        "text",
+        serde_json::json!({ "w": 120, "h": 30, "text": "secret" }),
+        serde_json::json!({ "color": "#2B8A3E", "size": 2, "fontSize": 24 }),
+    );
+    secret.id = "secret".into();
+    let mut above = shape(
+        "text",
+        serde_json::json!({ "w": 120, "h": 30, "text": "shown" }),
+        serde_json::json!({ "color": "#E8590C", "size": 2, "fontSize": 24 }),
+    );
+    above.id = "above".into();
+    let out = written(&[ink, secret, mosaic_over(20.0, 20.0), above], None);
+    assert!(!out.contains("secret"), "{out}");
+    assert!(!out.to_lowercase().contains("1a73e8"), "{out}");
+    assert!(!out.to_lowercase().contains("2b8a3e"), "{out}");
+    // Painted over the mosaic, so nothing of it is hidden and it stays text.
+    assert!(out.contains(">shown</text>"), "{out}");
+}
+
+#[test]
+fn a_mosaic_is_cut_out_of_a_picture_laid_under_it() {
+    let v = viewport_for_rect(0.0, 0.0, 400.0);
+    let m = mosaic_over(100.0, 100.0);
+    let hider = Hider {
+        at: 0,
+        shape: &m,
+        clip: None,
+    };
+    let mut layer = Canvas2d::new(400, 300);
+    layer.set_fill_color("#ff0000");
+    layer.fill_rect(0.0, 0.0, 400.0, 300.0);
+    punch(&mut layer, &v, &[&hider]);
+    let px = layer.pixels();
+    let alpha = |x: f64, y: f64| px[(y as usize * 400 + x as usize) * 4 + 3];
+    let (cx, cy) = to_screen(&v, 200.0, 160.0);
+    assert_eq!(alpha(cx, cy), 0, "inside the mosaic");
+    assert_eq!(alpha(5.0, 5.0), 255, "outside it");
+}
+
+#[test]
+fn a_mark_beside_a_mosaic_stays_paths() {
+    let mut beside = red_box(None);
+    beside.transform = [1.0, 0.0, 0.0, 1.0, 240.0, 20.0];
+    let out = written(&[beside, mosaic_over(20.0, 20.0)], None);
+    assert!(out.to_lowercase().contains("#c8102e"), "{out}");
+}

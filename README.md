@@ -286,6 +286,11 @@ lowered past `maxPixels`), and `scene: false` writes the picture alone. An edit 
 picture in another app is not read back: the kept document is the drawing. `embedDocument`
 keeps a document in any SVG.
 
+A mosaic is a redaction in the picture: a mark it covers part of is laid in as a picture with
+that part cut out, as is the backdrop, so nothing it hides is in the file's paths, text or
+pictures. The kept document is the whole drawing, hidden marks included, so a file to share
+with what a mosaic hides kept from its reader is written with `scene: false`.
+
 ## Pointers
 
 The engine keeps every pointer's history (`PointerHistory`), and `controller.setPointer(kind)`

@@ -5,21 +5,25 @@
 //! laid into the file as a picture of just that: a mosaic's blocks and a lens's enlargement,
 //! clipped to their own outline, and the edge or shadow a finish casts, under the mark itself
 //! in paths. A spotlight's dim is a mask.
+//!
+//! A mosaic is a redaction, so nothing it hides reaches the file: a mark a later mosaic
+//! overlaps is laid in as a picture rather than paths, and every picture laid in, the one
+//! the drawing was made over included, has every later mosaic's region cut out of it.
 
 use drawzee_canvas::canvas2d::{Canvas2d, Image};
 use drawzee_canvas::paint::Paint;
 use drawzee_canvas::svg::Svg;
 
 use crate::model::shapes::{
-    finish_of, takes_finish, text_face_of, Finish, Shape, ShapeType, TextFont,
+    finish_of, takes_finish, text_face_of, Bounds, Finish, Shape, ShapeType, TextFont,
 };
 use crate::render::fonts::text_font_face_css;
 use crate::render::geometry::bounds;
 use crate::render::look::look;
 use crate::render::mosaic::{lens_path, region_path, MosaicPass, MosaicSource};
 use crate::render::renderer::{
-    draw_shape, draw_spotlights, finished, magnifier_lens, paint_shape, spot_outline, ClipOf,
-    Pictures,
+    draw_shape, draw_spotlights, finished, magnifier_lens, overlaps, paint_shape, reach,
+    spot_outline, ClipOf, Pictures, ShapeClip,
 };
 use crate::render::viewport::{to_screen, viewport_scale, Viewport};
 
@@ -38,6 +42,22 @@ pub struct SvgScene<'a> {
     pub paper: Option<&'a str>,
 }
 
+/// A mosaic as what it hides: where it is in the paint order, and where it may paint.
+struct Hider<'s> {
+    at: usize,
+    shape: &'s Shape,
+    clip: Option<ShapeClip>,
+}
+
+/// Where the file is written: the recorder, the canvas every mark is also painted onto, and
+/// how many of its pixels a file unit is.
+struct Target<'v> {
+    svg: Svg,
+    raster: Option<Canvas2d>,
+    v: &'v Viewport,
+    rs: f64,
+}
+
 /// `shapes`, resolved and in paint order, as an SVG document.
 pub fn scene_svg<'a>(
     v: &Viewport,
@@ -54,25 +74,40 @@ pub fn scene_svg<'a>(
         under,
         paper,
     } = scene;
-    let mut svg = Svg::new(width, height);
+    let hiders: Vec<Hider> = shapes
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| s.kind == ShapeType::Mosaic)
+        .map(|(at, shape)| Hider {
+            at,
+            shape,
+            clip: clip_of.and_then(|f| f(shape)),
+        })
+        .filter(|h| h.clip.as_ref().is_none_or(|c| !c.is_empty()))
+        .collect();
+    let mut t = Target {
+        svg: Svg::new(width, height),
+        // Only where something needs pixels, and then every mark goes onto it too: a mosaic
+        // hides what is under it, and so has to be shown it.
+        raster: shapes.iter().any(needs_pixels).then(|| {
+            let mut c = Canvas2d::new((width * rs).ceil() as i32, (height * rs).ceil() as i32);
+            c.set_transform([rs, 0.0, 0.0, rs, 0.0, 0.0]);
+            c
+        }),
+        v,
+        rs,
+    };
     if shapes.iter().any(set_in_bundled_face) {
-        svg.add_style(&text_font_face_css());
+        t.svg.add_style(&text_font_face_css());
     }
     if let Some(under) = &under {
-        let (w, h) = (f64::from(under.width()), f64::from(under.height()));
-        svg.draw_image(under, 0.0, 0.0, w, h, 0.0, 0.0, width, height);
+        let all: Vec<&Hider> = hiders.iter().collect();
+        lay_under(&mut t, under, (width, height), &all);
     }
     if let Some(color) = paper {
-        svg.set_fill_color(color);
-        svg.fill_rect(0.0, 0.0, width, height);
+        t.svg.set_fill_color(color);
+        t.svg.fill_rect(0.0, 0.0, width, height);
     }
-    // Only where something needs pixels, and then every mark goes onto it too: a mosaic
-    // hides what is under it, and so has to be shown it.
-    let mut raster = shapes.iter().any(needs_pixels).then(|| {
-        let mut c = Canvas2d::new((width * rs).ceil() as i32, (height * rs).ceil() as i32);
-        c.set_transform([rs, 0.0, 0.0, rs, 0.0, 0.0]);
-        c
-    });
     let mut pass = MosaicPass::new(mosaic, None);
     pass.paper = paper.map(String::from);
     pass.ink_under = true;
@@ -83,59 +118,52 @@ pub fn scene_svg<'a>(
                 && clip_of.and_then(|f| f(s)).is_none_or(|c| !c.is_empty())
         })
         .collect();
-    for shape in shapes {
+    for (i, shape) in shapes.iter().enumerate() {
         if shape.kind == ShapeType::Spotlight {
             if spots
                 .first()
                 .is_some_and(|first| std::ptr::eq(*first, shape))
             {
-                dim(&mut svg, raster.as_mut(), v, &spots);
+                dim(&mut t, &spots);
             }
             continue;
         }
         if shape.kind == ShapeType::Image {
-            name_source(&mut svg, shape, &mut images);
+            name_source(&mut t.svg, shape, &mut images);
         }
         let clip = clip_of.and_then(|f| f(shape));
         if clip.as_ref().is_some_and(|c| c.is_empty()) {
             continue;
         }
         if let Some(clip) = &clip {
-            let scale = viewport_scale(v);
-            let clip_to = |ctx: &mut dyn FnMut(f64, f64, f64, f64)| {
-                for r in clip {
-                    let (ox, oy) = to_screen(v, r.x, r.y);
-                    ctx(ox, oy, r.w * scale, r.h * scale);
-                }
-            };
-            svg.save();
-            svg.begin_path();
-            clip_to(&mut |x, y, w, h| svg.rect(x, y, w, h));
-            svg.clip(None);
-            if let Some(r) = raster.as_mut() {
+            t.svg.save();
+            clip_to(&mut t.svg, v, clip);
+            if let Some(r) = t.raster.as_mut() {
                 r.save();
-                r.begin_path();
-                clip_to(&mut |x, y, w, h| r.rect(x, y, w, h));
-                r.clip(None);
+                clip_to(r, v, clip);
             }
         }
-        write_shape(
-            &mut svg,
-            raster.as_mut(),
-            v,
-            shape,
-            &mut pass,
-            &mut images,
-            rs,
-        );
+        let later: Vec<&Hider> = hiders.iter().filter(|h| h.at > i).collect();
+        write_shape(&mut t, shape, &mut pass, &mut images, &later);
         if clip.is_some() {
-            svg.restore();
-            if let Some(r) = raster.as_mut() {
+            t.svg.restore();
+            if let Some(r) = t.raster.as_mut() {
                 r.restore();
             }
         }
     }
-    svg.finish()
+    t.svg.finish()
+}
+
+/// Clip to `clip`, rectangles on the page.
+fn clip_to(ctx: &mut impl Paint, v: &Viewport, clip: &ShapeClip) {
+    let scale = viewport_scale(v);
+    ctx.begin_path();
+    for r in clip {
+        let (x, y) = to_screen(v, r.x, r.y);
+        ctx.rect(x, y, r.w * scale, r.h * scale);
+    }
+    ctx.clip(None);
 }
 
 fn needs_pixels(shape: &Shape) -> bool {
@@ -169,99 +197,212 @@ fn name_source(svg: &mut Svg, shape: &Shape, images: &mut Option<Pictures>) {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
+/// `shape` into the file, `later` the mosaics painted after it.
 fn write_shape(
-    svg: &mut Svg,
-    raster: Option<&mut Canvas2d>,
-    v: &Viewport,
+    t: &mut Target,
     shape: &Shape,
     pass: &mut MosaicPass,
     images: &mut Option<Pictures>,
-    rs: f64,
+    later: &[&Hider],
 ) {
-    let Some(raster) = raster else {
-        paint_shape(svg, v, shape, pass, images);
+    let v = t.v;
+    let Some(raster) = t.raster.as_mut() else {
+        paint_shape(&mut t.svg, v, shape, pass, images);
         return;
     };
     match shape.kind {
         ShapeType::Mosaic => {
             draw_shape(raster, v, shape, pass, images);
-            let b = bounds(shape);
-            let (x0, y0) = to_screen(v, b.min_x, b.min_y);
-            let (x1, y1) = to_screen(v, b.max_x, b.max_y);
-            svg.save();
-            region_path(svg, v, shape);
-            svg.clip(None);
-            patch(svg, raster, [x0, y0, x1 - x0, y1 - y0], rs);
-            svg.restore();
+            t.svg.save();
+            region_path(&mut t.svg, v, shape);
+            t.svg.clip(None);
+            patch(t, file_box(v, &bounds(shape)), later);
+            t.svg.restore();
             return;
         }
         ShapeType::Magnifier => {
             draw_shape(raster, v, shape, pass, images);
             if let Some(lens) = magnifier_lens(shape, v) {
-                svg.save();
-                svg.begin_path();
-                lens_path(svg, lens.pb, lens.bx, lens.by, lens.corner);
-                svg.clip(None);
+                t.svg.save();
+                t.svg.begin_path();
+                lens_path(&mut t.svg, lens.pb, lens.bx, lens.by, lens.corner);
+                t.svg.clip(None);
                 let (bx, by) = (lens.bx, lens.by);
-                patch(
-                    svg,
-                    raster,
-                    [lens.pb.0 - bx, lens.pb.1 - by, bx * 2.0, by * 2.0],
-                    rs,
-                );
-                svg.restore();
+                let area = [lens.pb.0 - bx, lens.pb.1 - by, bx * 2.0, by * 2.0];
+                patch(t, area, later);
+                t.svg.restore();
             }
             // The rims and the line back, which are paths.
-            paint_shape(svg, v, shape, pass, images);
+            paint_shape(&mut t.svg, v, shape, pass, images);
             return;
         }
         _ => {}
     }
+    let area = reach(shape);
+    let over: Vec<&Hider> = later
+        .iter()
+        .copied()
+        .filter(|h| overlaps(&area, &bounds(h.shape)))
+        .collect();
+    let cut = cut_out(t, shape, pass, images, &over);
+    let rs = t.rs;
+    let Some(raster) = t.raster.as_mut() else {
+        return;
+    };
+    if let Some((cut, x, y)) = cut {
+        draw_shape(raster, v, shape, pass, images);
+        lay(&mut t.svg, &cut, x / rs, y / rs, rs);
+        return;
+    }
     if finish_of(&shape.style) != Finish::None && takes_finish(shape.kind) {
         if let Some(laid) = finished(raster, v, shape, pass, images) {
-            if let Some((under, (x, y))) = &laid.under {
-                lay(svg, under, x / rs, y / rs, rs);
-            }
             laid.lay(raster);
+            if let Some((under, (x, y))) = &laid.under {
+                lay(&mut t.svg, under, x / rs, y / rs, rs);
+            }
         }
-        paint_shape(svg, v, shape, pass, images);
+        paint_shape(&mut t.svg, v, shape, pass, images);
         return;
     }
     draw_shape(raster, v, shape, pass, images);
-    paint_shape(svg, v, shape, pass, images);
+    paint_shape(&mut t.svg, v, shape, pass, images);
+}
+
+/// A mark that later mosaics hide part of, as a picture of it alone with that part cut out,
+/// and where it goes in the raster's pixels; `None` where they hide none of it. As paths, all
+/// of it would be in the file under the mosaic's blocks.
+fn cut_out(
+    t: &mut Target,
+    shape: &Shape,
+    pass: &mut MosaicPass,
+    images: &mut Option<Pictures>,
+    over: &[&Hider],
+) -> Option<(Image, f64, f64)> {
+    if over.is_empty() {
+        return None;
+    }
+    let (v, rs) = (t.v, t.rs);
+    let (mut layer, x0, y0) = pixel_box(t.raster.as_ref()?, file_box(v, &reach(shape)), rs)?;
+    draw_shape(&mut layer, v, shape, pass, images);
+    // Whether the mosaics took any of it: a box near one is not a mark under one.
+    let painted = alpha_sum(&mut layer);
+    punch(&mut layer, v, over);
+    (alpha_sum(&mut layer) != painted).then(|| (layer.snapshot(), x0, y0))
+}
+
+fn alpha_sum(layer: &mut Canvas2d) -> u64 {
+    layer
+        .pixels()
+        .chunks_exact(4)
+        .map(|p| u64::from(p[3]))
+        .sum()
 }
 
 /// The spotlights' dim: everything but what they open, in the colour of the last of them.
-fn dim(svg: &mut Svg, raster: Option<&mut Canvas2d>, v: &Viewport, spots: &[&Shape]) {
+fn dim(t: &mut Target, spots: &[&Shape]) {
     let Some(last) = spots.last() else {
         return;
     };
-    if let Some(raster) = raster {
-        draw_spotlights(raster, v, spots);
+    if let Some(raster) = t.raster.as_mut() {
+        draw_spotlights(raster, t.v, spots);
     }
-    svg.begin_path();
+    t.svg.begin_path();
     for spot in spots {
-        spot_outline(svg, v, spot);
+        spot_outline(&mut t.svg, t.v, spot);
     }
-    svg.fill_outside_path(&last.style.color);
+    t.svg.fill_outside_path(&last.style.color);
 }
 
-/// The part of `raster` over `[x, y, w, h]` in file units, laid into the file where it is.
-fn patch(svg: &mut Svg, raster: &mut Canvas2d, [x, y, w, h]: [f64; 4], rs: f64) {
+/// A box on the page in file units: `[x, y, w, h]`.
+fn file_box(v: &Viewport, b: &Bounds) -> [f64; 4] {
+    let corners = [
+        to_screen(v, b.min_x, b.min_y),
+        to_screen(v, b.max_x, b.min_y),
+        to_screen(v, b.max_x, b.max_y),
+        to_screen(v, b.min_x, b.max_y),
+    ];
+    let x0 = corners.iter().map(|c| c.0).fold(f64::INFINITY, f64::min);
+    let y0 = corners.iter().map(|c| c.1).fold(f64::INFINITY, f64::min);
+    let x1 = corners
+        .iter()
+        .map(|c| c.0)
+        .fold(f64::NEG_INFINITY, f64::max);
+    let y1 = corners
+        .iter()
+        .map(|c| c.1)
+        .fold(f64::NEG_INFINITY, f64::max);
+    [x0, y0, x1 - x0, y1 - y0]
+}
+
+/// A canvas over `[x, y, w, h]` in file units, in whole pixels of `raster` and held to it,
+/// drawing in file units as `raster` does; with its origin in `raster`'s pixels.
+fn pixel_box(raster: &Canvas2d, [x, y, w, h]: [f64; 4], rs: f64) -> Option<(Canvas2d, f64, f64)> {
     let (cw, ch) = raster.size();
     let x0 = (x * rs).floor().max(0.0);
     let y0 = (y * rs).floor().max(0.0);
     let x1 = ((x + w) * rs).ceil().min(f64::from(cw));
     let y1 = ((y + h) * rs).ceil().min(f64::from(ch));
     if !(x1 > x0 && y1 > y0) {
+        return None;
+    }
+    let mut layer = Canvas2d::new((x1 - x0) as i32, (y1 - y0) as i32);
+    layer.set_transform([rs, 0.0, 0.0, rs, -x0, -y0]);
+    Some((layer, x0, y0))
+}
+
+/// The part of the raster over `area` in file units, with what `later` hides cut out, laid
+/// into the file where it is.
+fn patch(t: &mut Target, area: [f64; 4], later: &[&Hider]) {
+    let (v, rs) = (t.v, t.rs);
+    let Some(raster) = t.raster.as_mut() else {
+        return;
+    };
+    let Some((mut part, x0, y0)) = pixel_box(raster, area, rs) else {
+        return;
+    };
+    let (pw, ph) = part.size();
+    let (pw, ph) = (f64::from(pw), f64::from(ph));
+    let whole = raster.snapshot();
+    part.save();
+    part.set_transform(IDENTITY);
+    part.draw_image(&whole, x0, y0, pw, ph, 0.0, 0.0, pw, ph);
+    part.restore();
+    punch(&mut part, v, later);
+    lay(&mut t.svg, &part.snapshot(), x0 / rs, y0 / rs, rs);
+}
+
+/// The picture the drawing was made over, stretched over the file, with what every mosaic
+/// hides cut out of it.
+fn lay_under(t: &mut Target, under: &Image, (width, height): (f64, f64), hiders: &[&Hider]) {
+    let (w, h) = (f64::from(under.width()), f64::from(under.height()));
+    if hiders.is_empty() {
+        t.svg
+            .draw_image(under, 0.0, 0.0, w, h, 0.0, 0.0, width, height);
         return;
     }
-    let (pw, ph) = (x1 - x0, y1 - y0);
-    let mut part = Canvas2d::new(pw as i32, ph as i32);
-    let whole = raster.snapshot();
-    part.draw_image(&whole, x0, y0, pw, ph, 0.0, 0.0, pw, ph);
-    lay(svg, &part.snapshot(), x0 / rs, y0 / rs, rs);
+    let rs = t.rs;
+    let (pw, ph) = ((width * rs).ceil(), (height * rs).ceil());
+    let mut cut = Canvas2d::new(pw as i32, ph as i32);
+    cut.draw_image(under, 0.0, 0.0, w, h, 0.0, 0.0, pw, ph);
+    cut.set_transform([rs, 0.0, 0.0, rs, 0.0, 0.0]);
+    punch(&mut cut, t.v, hiders);
+    lay(&mut t.svg, &cut.snapshot(), 0.0, 0.0, rs);
+}
+
+/// Clear what each of `hiders` covers out of `layer`, which draws in file units.
+fn punch(layer: &mut Canvas2d, v: &Viewport, hiders: &[&Hider]) {
+    for h in hiders {
+        layer.save();
+        if let Some(clip) = &h.clip {
+            clip_to(layer, v, clip);
+        }
+        region_path(layer, v, h.shape);
+        layer.set_composite("destination-out");
+        layer.set_fill_color("#000000");
+        layer.fill(None);
+        layer.restore();
+        layer.set_composite("source-over");
+    }
 }
 
 /// A picture of canvas pixels laid into the file at `(x, y)`, `rs` of its pixels a unit.

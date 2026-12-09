@@ -274,7 +274,7 @@ pub(crate) fn reach(shape: &Shape) -> Bounds {
 /// overhang and a callout's tail with room to spare.
 const REACH_SLACK: f64 = 160.0;
 
-fn overlaps(a: &Bounds, b: &Bounds) -> bool {
+pub(crate) fn overlaps(a: &Bounds, b: &Bounds) -> bool {
     a.min_x <= b.max_x && b.min_x <= a.max_x && a.min_y <= b.max_y && b.min_y <= a.max_y
 }
 
