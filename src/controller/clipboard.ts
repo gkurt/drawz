@@ -5,11 +5,12 @@ import { GROUP_INHERITANCE } from '#src/model/frames.ts';
 import { multiply, translation } from '#src/model/matrix.ts';
 import { Scene } from '#src/model/scene.ts';
 import { comparePaint, type CounterGeometry, type Point, type Shape } from '#src/model/shapes.ts';
-import { bounds } from '#src/render/geometry.ts';
+import { bounds, obbCorners } from '#src/render/geometry.ts';
 import type { OpBatch } from '#src/sync/ops.ts';
 import { union } from './arrange.ts';
 import { commit, documentPuts, nextId, nextZs, putOf } from './commit.ts';
-import { record } from './history.ts';
+import { type HeldUnit, newGroup, unitHomeOps } from './frames.ts';
+import { record, tag } from './history.ts';
 import { type CopiedParam, lookOf, wearLook } from './params.ts';
 import { nextCounterN } from './place.ts';
 import { setTool } from './pointer.ts';
@@ -101,12 +102,31 @@ export function insertDocument(ctl: ControllerState, doc: SceneDocument, at: Poi
   );
 }
 
-/** Put drafted marks down, in the order given, centred on `at` and held as a paste is, as one
- *  undo: what a picture read into marks lands as. */
-export function insertMarks(ctl: ControllerState, drafts: MarkDraft[], at: Point): string[] {
-  return land(
+/** Marks to put down together: a mark, or a group of them, which lands as one. */
+export type MarkItem = MarkDraft | MarkGroup;
+
+/** Marks that land grouped, as a group drawn and grouped by hand would be. */
+export interface MarkGroup {
+  group: MarkItem[];
+}
+
+/**
+ * Put drafted marks down, in the order given, centred on `at` and held as a paste is, each
+ * {@link MarkGroup} a group, nested as given; all of it one undo: what a picture read into
+ * marks lands as. A group of fewer than two things is no group.
+ */
+export function insertMarks(ctl: ControllerState, items: MarkItem[], at: Point): string[] {
+  const leaves: MarkDraft[] = [];
+  const flatten = (list: MarkItem[]): void => {
+    for (const item of list) {
+      if ('group' in item) flatten(item.group);
+      else leaves.push(item);
+    }
+  };
+  flatten(items);
+  const ids = land(
     ctl,
-    drafts.map((d, i) => ({
+    leaves.map((d, i) => ({
       id: `draft:${i}`,
       type: d.type,
       transform: d.transform,
@@ -119,6 +139,32 @@ export function insertMarks(ctl: ControllerState, drafts: MarkDraft[], at: Point
     })),
     at,
   );
+  if (ids.length === 0) return ids;
+  // The groups go into the entry the marks made, so one undo takes back the lot.
+  const entry = ctl.undoStack.at(-1);
+  let next = 0;
+  const grouped = (list: MarkItem[]): HeldUnit[] =>
+    list.flatMap((item): HeldUnit[] => {
+      if (!('group' in item)) return [{ kind: 'shape', id: ids[next++]!, parent: null }];
+      const units = grouped(item.group);
+      if (units.length < 2) return units;
+      const corners = units
+        .flatMap((u) => (u.kind === 'frame' ? ctl.scene.shapesUnder(u.id) : [u.id]))
+        .flatMap((id) => {
+          const shape = ctl.scene.resolvedShape(id);
+          return shape ? obbCorners(shape) : [];
+        });
+      const id = newGroup(ctl, corners, null);
+      const { ops, undo } = unitHomeOps(ctl, units, id, GROUP_INHERITANCE);
+      commit(ctl, ops);
+      for (const patch of undo) if (patch.kind !== 'app') tag(ctl, patch, patch.next);
+      entry?.push(...undo);
+      return [{ kind: 'frame', id, parent: null }];
+    });
+  grouped(items);
+  setSelection(ctl, ids);
+  ctl.hooks.onChange();
+  return ids;
 }
 
 /** Page-space `shapes` put down as new ones, centred on `at`. */

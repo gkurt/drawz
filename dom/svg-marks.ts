@@ -2,8 +2,10 @@
  * Any SVG read into marks: the page's own SVG engine lays it out, off screen, and each thing
  * it draws becomes the mark that draws the same: a rectangle a `rect`, a circle an `ellipse`,
  * a line an `arrow`, an open path `stroke` ink, words `text`, an embedded picture an `image`.
- * What no mark can draw (a filled path, a gradient, a filter, a mask, a clip) is a picture of
- * just that part, so the whole still looks as the file does.
+ * What no mark can draw is a picture of only that: the fill of a filled path or of a box
+ * painted with a gradient, under the outline still drawn as a mark; and a part with a filter,
+ * a mask or a clip, which acts on everything in it at once. Pictures that touch, one after
+ * the other, are one. A group is a group, and so is a part that lands as more than one mark.
  */
 import {
   DEFAULT_STYLE,
@@ -12,6 +14,7 @@ import {
   isFault,
   type MarkDraft,
   type MarkInput,
+  type MarkItem,
   PLACED_IMAGE_LOGICAL,
   type Style,
 } from '#src/index.ts';
@@ -87,7 +90,7 @@ const INHERITED = [
  * small one, an icon, grown to the size a placed picture is). `null` for a file that is no
  * SVG, has nothing a mark draws, or so many parts it is a picture.
  */
-export async function svgMarks(svg: string): Promise<MarkDraft[] | null> {
+export async function svgMarks(svg: string): Promise<MarkItem[] | null> {
   const doc = new DOMParser().parseFromString(svg, SVG_TYPE);
   const root = doc.documentElement;
   if (root.localName !== 'svg' || root.namespaceURI !== SVG_NS || doc.getElementsByTagName('parsererror').length > 0) return null;
@@ -107,56 +110,54 @@ export async function svgMarks(svg: string): Promise<MarkDraft[] | null> {
   shadow.append(laid);
   document.body.append(host);
   try {
-    const reader = new Reader(laid, resources(laid));
-    reader.walk(laid, 1);
-    if (reader.parts.length > MOST_MARKS || !reader.parts.some((p) => p.kind !== 'picture')) return null;
-    const drafts: MarkDraft[] = [];
-    for (const part of reader.parts) {
-      const draft = part.kind === 'picture' ? await picturePart(part.svg, part.box) : part.draft;
-      if (draft) drafts.push(draft);
-    }
-    return drafts;
+    const parts = new Reader(laid).walk(laid, 1);
+    const marks = count(parts, 'mark');
+    if (marks === 0 || marks + count(parts, 'picture') > MOST_MARKS) return null;
+    return await itemsOf(parts, resources(laid));
   } finally {
     host.remove();
   }
 }
 
-type Part = { kind: 'mark'; draft: MarkDraft } | { kind: 'picture'; svg: string; box: [number, number, number, number] };
+type Box = [number, number, number, number];
+
+/** What a part of the file lands as: a mark, a picture of what no mark draws (its drawing,
+ *  ready to be laid in a file of its own), or a group of them. */
+type Part = { kind: 'mark'; draft: MarkDraft } | { kind: 'picture'; content: string; box: Box } | { kind: 'group'; parts: Part[] };
 
 class Reader {
-  readonly parts: Part[] = [];
   private readonly origin: DOMMatrix;
   private readonly root: SVGSVGElement;
-  private readonly defs: string;
 
-  constructor(root: SVGSVGElement, defs: string) {
+  constructor(root: SVGSVGElement) {
     this.root = root;
-    this.defs = defs;
     const r = root.getBoundingClientRect();
     this.origin = new DOMMatrix().translate(-r.left, -r.top);
   }
 
   /** `el` and what is in it, `opacity` the product of every group's round it. */
-  walk(el: Element, opacity: number): void {
-    if (!(el instanceof SVGElement) || UNDRAWN.has(el.localName)) return;
+  walk(el: Element, opacity: number): Part[] {
+    if (!(el instanceof SVGElement) || UNDRAWN.has(el.localName)) return [];
     const css = getComputedStyle(el);
-    if (css.display === 'none') return;
+    if (css.display === 'none') return [];
     const own = opacity * num(css.opacity, 1);
-    if (own <= 0) return;
-    if (needsPixels(el, css)) {
-      this.picture(el, css, opacity);
-      return;
-    }
+    if (own <= 0) return [];
+    if (needsPixels(el, css)) return this.picture(el, css, opacity);
     if (GROUPS.has(el.localName)) {
-      for (const child of el.children) this.walk(child, el === this.root ? 1 : own);
-      return;
+      const parts = Array.from(el.children).flatMap((child) => this.walk(child, el === this.root ? 1 : own));
+      return el === this.root ? parts : together(parts);
     }
-    if (css.visibility !== 'visible' || !(el instanceof SVGGraphicsElement)) return;
+    if (css.visibility !== 'visible' || !(el instanceof SVGGraphicsElement)) return [];
     const m = this.matrixOf(el);
-    if (!m) return;
-    const drafts = marksOf(el, css, m, own);
-    if (drafts === null) this.picture(el, css, opacity);
-    else for (const draft of drafts) this.parts.push({ kind: 'mark', draft });
+    if (!m) return [];
+    const read = marksOf(el, css, m, own);
+    if (read === null) return this.picture(el, css, opacity);
+    // The fill under the outline, and what is left of the outline over both.
+    return together([
+      ...(read.fillLeft ? this.picture(el, css, opacity, 'stroke:none;') : []),
+      ...read.drafts.map((draft): Part => ({ kind: 'mark', draft })),
+      ...(read.strokeLeft ? this.picture(el, css, opacity, 'fill:none;') : []),
+    ]);
   }
 
   /** Where `el`'s own units land on the page. */
@@ -165,38 +166,84 @@ class Reader {
     return screen ? this.origin.multiply(screen) : null;
   }
 
-  /** `el` as a picture of itself alone, in its place. */
-  private picture(el: SVGElement, css: CSSStyleDeclaration, opacity: number): void {
-    if (!(el instanceof SVGGraphicsElement)) return;
+  /** `el` as a picture of itself alone, in its place, `only` the declarations that leave out
+   *  what is drawn as marks. */
+  private picture(el: SVGElement, css: CSSStyleDeclaration, opacity: number, only = ''): Part[] {
+    if (!(el instanceof SVGGraphicsElement)) return [];
     const m = this.matrixOf(el);
-    if (!m) return;
+    if (!m) return [];
     let bb: DOMRect;
     try {
       bb = el.getBBox();
     } catch {
-      return;
+      return [];
     }
-    if (!(bb.width > 0 || bb.height > 0)) return;
+    if (!(bb.width > 0 || bb.height > 0)) return [];
     // What the box leaves out: the line's width, a marker, a filter's reach.
     const reach = num(css.strokeWidth, 0) + (css.filter !== 'none' ? 0.2 * Math.max(bb.width, bb.height) : 0) + 1;
     const box = cover(m, bb.x - reach, bb.y - reach, bb.width + reach * 2, bb.height + reach * 2);
     const parent = el.parentElement ? getComputedStyle(el.parentElement) : null;
     const clone = el.cloneNode(true) as SVGElement;
     // Its own look comes with it, rules that matched it where it stood included.
-    clone.setAttribute('style', `${declarations(css)}${clone.getAttribute('style') ?? ''}`);
-    const [x, y, w, h] = box;
-    const svg =
-      `<svg xmlns="${SVG_NS}" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">` +
-      `${this.defs}<g transform="matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})" opacity="${opacity}" style="${parent ? attrEscape(declarations(parent)) : ''}">` +
-      `${new XMLSerializer().serializeToString(clone)}</g></svg>`;
-    this.parts.push({ kind: 'picture', svg, box });
+    clone.setAttribute('style', `${declarations(css)}opacity:${css.opacity};${clone.getAttribute('style') ?? ''}${only}`);
+    const content =
+      `<g transform="matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})" opacity="${opacity}" style="${parent ? attrEscape(declarations(parent)) : ''}">` +
+      `${new XMLSerializer().serializeToString(clone)}</g>`;
+    return [{ kind: 'picture', content, box }];
   }
+}
+
+/** `parts` as one thing where there is more than one. */
+function together(parts: Part[]): Part[] {
+  return parts.length > 1 ? [{ kind: 'group', parts }] : parts;
+}
+
+function count(parts: Part[], kind: 'mark' | 'picture'): number {
+  return parts.reduce((n, p) => n + (p.kind === 'group' ? count(p.parts, kind) : p.kind === kind ? 1 : 0), 0);
+}
+
+/** `parts` as what lands: pictures drawn, and each run of pictures that touch drawn as one. */
+async function itemsOf(parts: Part[], defs: string): Promise<MarkItem[]> {
+  const merged: Part[] = [];
+  for (const part of parts) {
+    const last = merged.at(-1);
+    if (part.kind === 'picture' && last?.kind === 'picture' && touch(last.box, part.box))
+      merged[merged.length - 1] = { kind: 'picture', content: last.content + part.content, box: union(last.box, part.box) };
+    else merged.push(part);
+  }
+  const items: MarkItem[] = [];
+  for (const part of merged) {
+    if (part.kind === 'mark') {
+      items.push(part.draft);
+      continue;
+    }
+    if (part.kind === 'group') {
+      const group = await itemsOf(part.parts, defs);
+      if (group.length > 0) items.push(group.length === 1 ? group[0]! : { group });
+      continue;
+    }
+    const [x, y, w, h] = part.box;
+    const svg = `<svg xmlns="${SVG_NS}" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${defs}${part.content}</svg>`;
+    const picture = await picturePart(svg, part.box);
+    if (picture) items.push(picture);
+  }
+  return items;
+}
+
+/** Whether two boxes overlap or meet. */
+export function touch([ax, ay, aw, ah]: Box, [bx, by, bw, bh]: Box): boolean {
+  return ax <= bx + bw && bx <= ax + aw && ay <= by + bh && by <= ay + ah;
+}
+
+function union([ax, ay, aw, ah]: Box, [bx, by, bw, bh]: Box): Box {
+  const x = Math.min(ax, bx);
+  const y = Math.min(ay, by);
+  return [x, y, Math.max(ax + aw, bx + bw) - x, Math.max(ay + ah, by + bh) - y];
 }
 
 /** What no mark can draw, on `el` itself: it is a picture, and what is in it with it. */
 function needsPixels(el: SVGElement, css: CSSStyleDeclaration): boolean {
   if (css.filter !== 'none' || css.mask !== 'none' || css.clipPath !== 'none' || css.mixBlendMode !== 'normal') return true;
-  if (isPaintServer(css.fill) || isPaintServer(css.stroke)) return true;
   return ['use', 'foreignObject'].includes(el.localName);
 }
 
@@ -204,10 +251,21 @@ function isPaintServer(paint: string): boolean {
   return paint.includes('url(');
 }
 
-/** `el` as marks, or `null` where no mark draws it. */
-function marksOf(el: SVGGraphicsElement, css: CSSStyleDeclaration, m: Matrix, opacity: number): MarkDraft[] | null {
-  const fill = paintOf(css.fill, num(css.fillOpacity, 1) * opacity);
-  const stroke = paintOf(css.stroke, num(css.strokeOpacity, 1) * opacity);
+/** What of a part marks draw, and whether its fill or its outline is left for a picture. */
+interface Read {
+  drafts: MarkDraft[];
+  fillLeft: boolean;
+  strokeLeft: boolean;
+}
+
+/** `el` as marks, and what of it they leave; `null` where no mark draws any of it. */
+function marksOf(el: SVGGraphicsElement, css: CSSStyleDeclaration, m: Matrix, opacity: number): Read | null {
+  const fillServer = isPaintServer(css.fill);
+  const strokeServer = isPaintServer(css.stroke);
+  const fill = fillServer ? null : paintOf(css.fill, num(css.fillOpacity, 1) * opacity);
+  const stroke = strokeServer ? null : paintOf(css.stroke, num(css.strokeOpacity, 1) * opacity);
+  const read = (drafts: MarkDraft[] | null, fillLeft = fillServer): Read | null =>
+    drafts === null ? null : { drafts, fillLeft, strokeLeft: strokeServer };
   const scale = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c));
   const size = num(css.strokeWidth, 1) * scale;
   const line = stroke && size > 0 ? { color: stroke, size } : null;
@@ -223,7 +281,7 @@ function marksOf(el: SVGGraphicsElement, css: CSSStyleDeclaration, m: Matrix, op
       const box = boxOf(m, r.x.baseVal.value, r.y.baseVal.value, r.width.baseVal.value, r.height.baseVal.value);
       if (!box) return null;
       const rx = r.rx.baseVal.value > 0 ? r.rx.baseVal.value : r.ry.baseVal.value;
-      return look(boxMark('rect', box, fill, line, rx > 0 ? rx * scale : undefined));
+      return read(look(boxMark('rect', box, fill, line, rx > 0 ? rx * scale : undefined)) ?? []);
     }
     case 'circle':
     case 'ellipse': {
@@ -233,22 +291,25 @@ function marksOf(el: SVGGraphicsElement, css: CSSStyleDeclaration, m: Matrix, op
       const rx = el.localName === 'circle' ? e.r.baseVal.value : e.rx.baseVal.value;
       const ry = el.localName === 'circle' ? e.r.baseVal.value : e.ry.baseVal.value;
       const box = boxOf(m, cx - rx, cy - ry, rx * 2, ry * 2);
-      return box ? look(boxMark('ellipse', box, fill, line)) : null;
+      return box ? read(look(boxMark('ellipse', box, fill, line)) ?? []) : null;
     }
     case 'line': {
-      if (!line) return [];
+      if (strokeServer) return null;
+      if (!line) return read([]);
       const l = el as SVGLineElement;
       const from = at(m, l.x1.baseVal.value, l.y1.baseVal.value);
       const to = at(m, l.x2.baseVal.value, l.y2.baseVal.value);
       const ends = (marker: string) => (marker === 'none' || marker === '' ? 'none' : 'arrow');
-      return look(draft({ kind: 'arrow', from, to, tail: ends(css.markerStart), head: ends(css.markerEnd), mid: 'none', ...line }));
+      return read(look(draft({ kind: 'arrow', from, to, tail: ends(css.markerStart), head: ends(css.markerEnd), mid: 'none', ...line })));
     }
     case 'polyline':
     case 'polygon':
     case 'path': {
-      // Ink is a line: a filled outline has no mark that draws it.
-      if (fill) return null;
-      if (!line) return [];
+      // Ink is a line: a filled outline has no mark that draws it, so its fill is a picture
+      // under the line. A marker is drawn with the line, and no ink wears one.
+      if (css.markerStart !== 'none' || css.markerMid !== 'none' || css.markerEnd !== 'none') return null;
+      const filled = fillServer || fill !== null;
+      if (!line) return filled ? null : read([]);
       const runs = el.localName === 'path' ? pathRuns(el as SVGPathElement, m) : [pointsOf(el as SVGPolylineElement, m)];
       const drafts: MarkDraft[] = [];
       for (const run of runs) {
@@ -256,14 +317,16 @@ function marksOf(el: SVGGraphicsElement, css: CSSStyleDeclaration, m: Matrix, op
         if (!made) return null;
         drafts.push(...made);
       }
-      return drafts;
+      return read(drafts, filled);
     }
     case 'text':
-      return textMark(el as SVGTextElement, css, m, fill);
+      // Words are one thing: a fill or outline no mark draws makes all of them a picture.
+      if (fillServer || strokeServer || stroke !== null) return null;
+      return read(textMark(el as SVGTextElement, css, m, fill));
     case 'image':
-      return imageMark(el as SVGImageElement, m, opacity);
+      return read(imageMark(el as SVGImageElement, m, opacity));
     default:
-      return [];
+      return read([]);
   }
 }
 
@@ -422,9 +485,74 @@ function dense(run: [number, number][]): [number, number][] {
   return out;
 }
 
-/** A path's subpaths as runs of points on the page, followed closely enough that a curve
- *  stays one. A jump along the path is where it lifted. */
+/**
+ * The subpaths of path data drawn only in straight lines (`M`, `L`, `H`, `V`, `Z`, either
+ * case), as their corners in the path's own units; `null` for one with a curve or an arc,
+ * whose corners are not in its words.
+ */
+export function straightPath(d: string): [number, number][][] | null {
+  const tokens = d.match(/[a-z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) ?? [];
+  const runs: [number, number][][] = [];
+  let run: [number, number][] = [];
+  let [x, y, sx, sy] = [0, 0, 0, 0];
+  let command = '';
+  let i = 0;
+  const number = (): number | null => {
+    const t = tokens[i];
+    if (t === undefined || /[a-z]/i.test(t)) return null;
+    i += 1;
+    return Number(t);
+  };
+  while (i < tokens.length) {
+    if (/[a-z]/i.test(tokens[i]!)) command = tokens[i++]!;
+    const rel = command === command.toLowerCase();
+    switch (command.toUpperCase()) {
+      case 'M':
+      case 'L': {
+        const nx = number();
+        const ny = number();
+        if (nx === null || ny === null) return null;
+        [x, y] = rel ? [x + nx, y + ny] : [nx, ny];
+        if (command.toUpperCase() === 'M') {
+          if (run.length > 1) runs.push(run);
+          run = [[x, y]];
+          [sx, sy] = [x, y];
+          // Pairs after a move are lines.
+          command = rel ? 'l' : 'L';
+        } else {
+          run.push([x, y]);
+        }
+        break;
+      }
+      case 'H':
+      case 'V': {
+        const n = number();
+        if (n === null) return null;
+        if (command.toUpperCase() === 'H') x = rel ? x + n : n;
+        else y = rel ? y + n : n;
+        run.push([x, y]);
+        break;
+      }
+      case 'Z':
+        run.push([sx, sy]);
+        [x, y] = [sx, sy];
+        if (run.length > 1) runs.push(run);
+        run = [[x, y]];
+        command = '';
+        break;
+      default:
+        return null;
+    }
+  }
+  if (run.length > 1) runs.push(run);
+  return runs;
+}
+
+/** A path's subpaths as runs of points on the page: its corners where it is drawn in straight
+ *  lines, else followed closely enough that a curve stays one, a jump along it where it lifted. */
 function pathRuns(el: SVGPathElement, m: Matrix): [number, number][][] {
+  const straight = straightPath(el.getAttribute('d') ?? '');
+  if (straight) return straight.map((run) => run.map(([x, y]) => at(m, x, y)));
   const total = el.getTotalLength();
   if (!(total > 0)) return [];
   const scale = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));

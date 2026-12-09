@@ -1,6 +1,6 @@
 import { describe, it } from 'bun:test';
 import assert from 'node:assert/strict';
-import { boxOf, faceOf, inert, paintOf, straightened } from './svg-marks.ts';
+import { boxOf, faceOf, inert, paintOf, straightened, straightPath, touch } from './svg-marks.ts';
 
 const identity = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
 
@@ -70,5 +70,47 @@ describe("an SVG's stylesheet laid out on the page", () => {
     assert.ok(!css.includes('x.test'), css);
     assert.ok(css.includes('url(#g)'));
     assert.ok(css.includes('url(data:image/png;base64,AA)'));
+  });
+});
+
+describe('path data drawn in straight lines', () => {
+  it('is its corners, each subpath a run, closed back to where it began', () => {
+    assert.deepEqual(straightPath('M0 0 L10 0 l0 10 z m20 0 h5 v-5 H40'), [
+      [
+        [0, 0],
+        [10, 0],
+        [10, 10],
+        [0, 0],
+      ],
+      [
+        [20, 0],
+        [25, 0],
+        [25, -5],
+        [40, -5],
+      ],
+    ]);
+  });
+
+  it('reads pairs after a move as lines', () => {
+    assert.deepEqual(straightPath('M0,0 10,0 10,10'), [
+      [
+        [0, 0],
+        [10, 0],
+        [10, 10],
+      ],
+    ]);
+  });
+
+  it('is nothing for a path with a curve or an arc', () => {
+    assert.equal(straightPath('M0 0 C1 1 2 2 3 3'), null);
+    assert.equal(straightPath('M0 0 a5 5 0 1 0 10 0'), null);
+  });
+});
+
+describe('pictures one after the other', () => {
+  it('are one where their boxes overlap or meet, and apart otherwise', () => {
+    assert.equal(touch([0, 0, 10, 10], [10, 0, 5, 5]), true);
+    assert.equal(touch([0, 0, 10, 10], [5, 5, 2, 2]), true);
+    assert.equal(touch([0, 0, 10, 10], [11, 0, 5, 5]), false);
   });
 });

@@ -2,8 +2,10 @@
 import { describe, it } from 'bun:test';
 import assert from 'node:assert/strict';
 import { Controller } from '#src/controller.ts';
+import { draftFromMark, isFault, type MarkDraft } from '#src/mark.ts';
 import { GROUP_INHERITANCE } from '#src/model/frames.ts';
 import type { CounterGeometry, Shape } from '#src/model/shapes.ts';
+import { DEFAULT_STYLE } from '#src/model/shapes.ts';
 import type { OpBatch } from '#src/sync/ops.ts';
 import { COPY_NUDGE } from './clipboard.ts';
 
@@ -275,5 +277,30 @@ describe('a drawing put into another', () => {
   it('puts nothing down for a drawing with no marks', () => {
     const c = solo();
     assert.deepEqual(c.insertDocument(solo().toDocument(), { x: 0, y: 0 }), []);
+  });
+});
+
+describe('marks put down in groups', () => {
+  const box = (x: number): MarkDraft => {
+    const d = draftFromMark({ kind: 'rect', box: [x, 0, 10, 10] }, { ...DEFAULT_STYLE });
+    assert.ok(!isFault(d));
+    return d;
+  };
+
+  it('groups each group, nested as given, and one undo takes back the lot', () => {
+    const c = solo();
+    const ids = c.insertMarks([box(0), { group: [box(20), { group: [box(40), box(60)] }] }, { group: [box(80)] }], { x: 0, y: 0 });
+    assert.equal(ids.length, 5);
+    const home = (id: string) => c.scene.bindingOf(id)?.id ?? null;
+    const [loose, outer, inner1, inner2, single] = ids as [string, string, string, string, string];
+    assert.equal(home(loose), null);
+    assert.equal(home(single), null, 'a group of one is no group');
+    assert.ok(home(outer));
+    assert.ok(home(inner1) && home(inner1) === home(inner2));
+    assert.notEqual(home(inner1), home(outer));
+    assert.equal(c.scene.frameParentOf(home(inner1)!)?.id, home(outer), 'the inner group sits in the outer one');
+    assert.deepEqual(c.getSelectedIds(), ids);
+    c.undo();
+    assert.equal(c.scene.shapes().length, 0);
   });
 });

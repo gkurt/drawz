@@ -248,6 +248,7 @@ export {
   SNAP_DEFAULTS,
   type SnapSettings,
 } from './controller.ts';
+export { type MarkGroup, type MarkItem } from './controller/clipboard.ts';
 export type { Axis } from './controller/arrange.ts';
 export { isCarvePreview } from './controller/carve.ts';
 export type { CursorIntent } from './controller/cursor.ts';

@@ -291,16 +291,22 @@ Dropped or pasted on a surface, an SVG that keeps a drawing adds its marks to th
 centred where it lands and held, as `controller.insertDocument(doc, at)` does.
 
 Any other SVG is read into marks by `svgMarks(svg)` (`drawzee/dom`) and put down as one undo
-with `controller.insertMarks(drafts, at)`. The page's own SVG engine lays the file out off
-screen, so its CSS, transforms and units resolve as a browser draws them, and each part
-becomes the mark that draws it: `rect` and `circle`/`ellipse` boxes, filled and outlined, a
-`line` an arrow with its markers, a path or polyline of a few straight pieces that many lines
-(dashes kept), a curved one even ink, `text` text in the nearest face, an embedded picture a
-picture. What no mark draws (a filled path, a gradient, a filter, a mask, a clip, a `use`) is
-a picture of just that part, so the whole still looks as the file does; a file with nothing a
-mark draws, an icon of filled paths, is one picture. Groups are not kept: what lands is held
-together. Before it is laid out, a file loses its scripts, embedded pages, handlers, animation
-and every address pointing out of it, so it runs nothing and fetches nothing.
+with `controller.insertMarks(items, at)`, where `{ group: [...] }` lands as a group, nested as
+given. The page's own SVG engine lays the file out off screen, so its CSS, transforms and
+units resolve as a browser draws them, and each part becomes the mark that draws it: `rect`
+and `circle`/`ellipse` boxes, filled and outlined, a `line` an arrow with its markers, a
+path or polyline of straight pieces that many lines (dashes kept), a curved one even ink,
+`text` text in the nearest face, an embedded picture a picture. Every `<g>` is a group, and so
+is a part that lands as more than one mark.
+
+Only what no mark draws becomes a picture, and only that much of the part: a gradient fill
+under its outline, still a mark, and the fill of a filled path under its outline as lines or
+ink. A part with a filter, a mask or a clip is a picture whole, since that acts on all of it;
+so is text painted with a gradient or outlined. Pictures that touch, one after the other, are
+one, so an icon in a diagram is one picture rather than a picture for each of its paths, and a
+file with nothing a mark draws is one picture. Before it is laid out, a file loses its scripts,
+embedded pages, handlers, animation and every address pointing out of it, so it runs nothing
+and fetches nothing.
 
 A mosaic is a redaction in the picture: a mark it covers part of is laid in as a picture with
 that part cut out, as is the backdrop, so nothing it hides is in the file's paths, text or

@@ -1,4 +1,4 @@
-import { type Controller, type MarkDraft, parseDocument, type Point, type SceneDocument } from '#src/index.ts';
+import { type Controller, type MarkItem, parseDocument, type Point, type SceneDocument } from '#src/index.ts';
 
 const SVG_TYPE = 'image/svg+xml';
 
@@ -28,7 +28,7 @@ export interface ArrivalOptions {
 }
 
 /** Reads an SVG into marks, `null` where it is better a picture: {@link svgMarks}. */
-export type ReadSvg = (svg: string) => Promise<MarkDraft[] | null>;
+export type ReadSvg = (svg: string) => Promise<MarkItem[] | null>;
 
 /** The attribute the container wears while something droppable is held over the drawing,
  *  for the page's stylesheet to show where it would land. */
