@@ -1,3 +1,69 @@
+## drawz@0.6.0
+
+### A pointer is held like a tool: picking up a tool puts it away
+
+### A stroke's points are stored and sent as rounded columns
+
+`StrokeGeometry.points` and `StrokeProvisional.points` are now `StrokePoints`: `{ xy, p?, t? }`, one flat array per channel, rounded to a hundredth of a unit, a thousandth of pressure and a whole millisecond (`toStrokePoints`, `fromStrokePoints`). A drawing's document and its ops are about a quarter of the size, and documents saved with points as objects no longer load.
+
+### Closing a thread's card keeps its pin selected
+
+`Controller.closeThread` and `ThreadsSource.closeThread` close the open card and leave its note held.
+
+### A hint's shortcut takes the hint's colour, whatever the app's `kbd` rule says
+
+### No tool is a hand, the Arrow tool wears a solid head and the Mosaic a square gone to blocks
+
+### An open thread's card sits beside its pin, near the bottom too, and the selection bar stays away while it is open
+
+### The toolbar's colour key keeps the bar's square size
+
+### A word written by hand and read as text is outlined, as typed text is
+
+### A saved drawing is about a quarter smaller
+
+`serializeDocument` writes a `drawz/scene@1` document with one stamp per record, `[counter, place in actors]`, a stamp of its own only for a field changed later, and no shape field that holds its default. `parseDocument` reads it back whole, and `embedDocument` keeps it in an SVG.
+
+### A drawing exports as SVG and opens again from it
+
+`exportSvg` and `renderSvg` (`drawz/web`) write the drawing as paths and text, painted by the ink renderer through the new `Paint` trait (`drawz-canvas`), with the `drawz/scene@1` document kept inside, which `parseDocument` reads back from an SVG as from JSON.
+
+Nothing a mosaic hides is in the file's paths, text or pictures; the kept document holds the whole drawing, and `scene: false` leaves it out.
+
+An SVG dropped or pasted on a surface adds the drawing it keeps (`controller.insertDocument`); any other is read into editable marks, its groups kept as groups (`svgMarks`, `controller.insertMarks`), with a picture of only the paint no mark draws, or lands as one picture with `arrivals.svg: 'picture'`.
+
+### Selection actions and undo, redo and clear act under a tooltip
+
+`SelectionBar.Action` and `DrawingToolbar.History` run a caller's `onClick` beside their own rather than in place of it, so a key wrapped in a tooltip trigger still acts.
+
+### A tap past an open selection bar only closes it
+
+With a selection bar, what the Counter, Stamp, Text, Callout and Image tools place is held without opening its bar, so a run is still a tap each; a press on it opens the bar, and a tap past a selection whose bar is open puts it away and places nothing.
+
+### Text sits plain unless it wears the new Outline effect, which the Text tool starts with
+
+`Finish` gains `'outline'`, an edge in the mark's contrasting colour unless one is chosen; writing with no effect is no longer haloed.
+
+### `DEFAULT_TOOLS` offers the Ruler, behind the Mosaic
+
+### A selection handle drags while a popover of the selection bar is open
+
+`Controller.takesSelectionAt` says whether a press would take hold of the selection, and a press that would, on a handle or the held ink, goes through an open popover of the selection bar rather than only closing it.
+
+### A text box being written in shows one dashed edge, not two
+
+### A click on an open thread's pin closes its card, keeping the pin selected
+
+### drawzee is now drawz
+
+The npm package is `drawz` (`drawz/web`, `drawz/dom`, `drawz/react`, …), the crates are `drawz`, `drawz-canvas`, `drawz-pointer` and `drawz-web`, the registry's items are `drawz-*` under `components/drawz/`, and a saved drawing is a `drawz/scene@1` document. Exported `Drawzee*` names are now `Drawz*`.
+
+### A hold popover opens in place, fading in
+
+It is centred by `translate` until measured, so a popup that transitions its transform no longer slides sideways as it opens, and it says `data-starting-style` and `--transform-origin` as a Base UI popup does.
+
+### The Line tool is a segment between two set-down ends
+
 ## drawzee@0.5.0
 
 ### A tool bar laid out in groups, stacks and the app's own keys
