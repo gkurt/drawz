@@ -4,12 +4,12 @@
 [package]
 name = "drawz-pointer"
 description = "drawz's pointers, drawn natively: a dot, a laser, an arrowhead, and the gestures around them."
-version = "0.6.0"
+version = "0.6.1"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 
 [dependencies]
-drawz = { path = "../draw", version = "0.6.0" }
-drawz-canvas = { path = "../canvas", version = "0.6.0" }
+drawz = { path = "../draw", version = "0.6.1" }
+drawz-canvas = { path = "../canvas", version = "0.6.1" }
