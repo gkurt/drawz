@@ -1,86 +1,10 @@
 core:changelogs:
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### A pointer is held like a tool: picking up a tool puts it away\n"
-    filename: pointer-is-a-tool.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### A stroke's points are stored and sent as rounded columns\n\n`StrokeGeometry.points` and `StrokeProvisional.points` are now `StrokePoints`: `{ xy, p?, t? }`, one flat array per channel, rounded to a hundredth of a unit, a thousandth of pressure and a whole millisecond (`toStrokePoints`, `fromStrokePoints`). A drawing's document and its ops are about a quarter of the size, and documents saved with points as objects no longer load.\n"
-    filename: stroke-columns.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### Closing a thread's card keeps its pin selected\n\n`Controller.closeThread` and `ThreadsSource.closeThread` close the open card and leave its note held.\n"
-    filename: close-thread-keeps-selection.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: patch\n---\n\n### A hint's shortcut takes the hint's colour, whatever the app's `kbd` rule says\n"
-    filename: hint-kbd-colour.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: patch\n---\n\n### No tool is a hand, the Arrow tool wears a solid head and the Mosaic a square gone to blocks\n"
-    filename: tool-icons.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: patch\n---\n\n### An open thread's card sits beside its pin, near the bottom too, and the selection bar stays away while it is open\n"
-    filename: thread-card-placement.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: patch\n---\n\n### The toolbar's colour key keeps the bar's square size\n"
-    filename: colour-key-square.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: patch\n---\n\n### A word written by hand and read as text is outlined, as typed text is\n"
-    filename: handwritten-word-outline.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### A saved drawing is about a quarter smaller\n\n`serializeDocument` writes a `drawz/scene@1` document with one stamp per record, `[counter, place in actors]`, a stamp of its own only for a field changed later, and no shape field that holds its default. `parseDocument` reads it back whole, and `embedDocument` keeps it in an SVG.\n"
-    filename: compact-documents.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### A drawing exports as SVG and opens again from it\n\n`exportSvg` and `renderSvg` (`drawz/web`) write the drawing as paths and text, painted by the ink renderer through the new `Paint` trait (`drawz-canvas`), with the `drawz/scene@1` document kept inside, which `parseDocument` reads back from an SVG as from JSON.\n\nNothing a mosaic hides is in the file's paths, text or pictures; the kept document holds the whole drawing, and `scene: false` leaves it out.\n\nAn SVG dropped or pasted on a surface adds the drawing it keeps (`controller.insertDocument`); any other is read into editable marks, its groups kept as groups (`svgMarks`, `controller.insertMarks`), with a picture of only the paint no mark draws, or lands as one picture with `arrivals.svg: 'picture'`.\n"
-    filename: svg-export.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: patch\n---\n\n### Selection actions and undo, redo and clear act under a tooltip\n\n`SelectionBar.Action` and `DrawingToolbar.History` run a caller's `onClick` beside their own rather than in place of it, so a key wrapped in a tooltip trigger still acts.\n"
-    filename: actions-under-tooltip.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### A tap past an open selection bar only closes it\n\nWith a selection bar, what the Counter, Stamp, Text, Callout and Image tools place is held without opening its bar, so a run is still a tap each; a press on it opens the bar, and a tap past a selection whose bar is open puts it away and places nothing.\n"
-    filename: tap-past-open-bar.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### Text sits plain unless it wears the new Outline effect, which the Text tool starts with\n\n`Finish` gains `'outline'`, an edge in the mark's contrasting colour unless one is chosen; writing with no effect is no longer haloed.\n"
-    filename: outline-effect.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: patch\n---\n\n### `DEFAULT_TOOLS` offers the Ruler, behind the Mosaic\n"
-    filename: default-tools-ruler.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: patch\n---\n\n### A selection handle drags while a popover of the selection bar is open\n\n`Controller.takesSelectionAt` says whether a press would take hold of the selection, and a press that would, on a handle or the held ink, goes through an open popover of the selection bar rather than only closing it.\n"
-    filename: press-through-popover.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: patch\n---\n\n### A text box being written in shows one dashed edge, not two\n"
-    filename: one-text-edge.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: patch\n---\n\n### A click on an open thread's pin closes its card, keeping the pin selected\n"
-    filename: pin-click-closes.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### drawzee is now drawz\n\nThe npm package is `drawz` (`drawz/web`, `drawz/dom`, `drawz/react`, …), the crates are `drawz`, `drawz-canvas`, `drawz-pointer` and `drawz-web`, the registry's items are `drawz-*` under `components/drawz/`, and a saved drawing is a `drawz/scene@1` document. Exported `Drawzee*` names are now `Drawz*`.\n"
-    filename: rename-to-drawz.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: patch\n---\n\n### A hold popover opens in place, fading in\n\nIt is centred by `translate` until measured, so a popup that transitions its transform no longer slides sideways as it opens, and it says `data-starting-style` and `--transform-origin` as a Base UI popup does.\n"
-    filename: hold-popover-opening.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: patch\n---\n\n### The Line tool is a segment between two set-down ends\n"
-    filename: line-icon.md
+  - content: "---\npackages:\n  drawz:\n    type: patch\n---\n\n### `useDrawing` and `DrawingCanvas` call the latest render's callbacks\n\nA rerender or a hot reload no longer leaves the drawing calling stale hooks or options; a new `viewport` refits the page, `pictureSources` follows the prop, and `configureInk` with the same source again is ignored rather than throwing.\n"
+    filename: react-follows-latest-render.md
     v: 0.0.0
 core:packages:
   - changelogIds:
-      - pointer-is-a-tool.md
-      - stroke-columns.md
-      - close-thread-keeps-selection.md
-      - hint-kbd-colour.md
-      - tool-icons.md
-      - thread-card-placement.md
-      - colour-key-square.md
-      - handwritten-word-outline.md
-      - compact-documents.md
-      - svg-export.md
-      - actions-under-tooltip.md
-      - tap-past-open-bar.md
-      - outline-effect.md
-      - default-tools-ruler.md
-      - press-through-popover.md
-      - one-text-edge.md
-      - pin-click-closes.md
-      - rename-to-drawz.md
-      - hold-popover-opening.md
-      - line-icon.md
+      - react-follows-latest-render.md
     id: npm:drawz
     updated: true
   - id: cargo:drawz-web
@@ -88,32 +12,13 @@ core:packages:
   - id: cargo:drawz-canvas
     updated: true
   - changelogIds:
-      - pointer-is-a-tool.md
-      - stroke-columns.md
-      - close-thread-keeps-selection.md
-      - hint-kbd-colour.md
-      - tool-icons.md
-      - thread-card-placement.md
-      - colour-key-square.md
-      - handwritten-word-outline.md
-      - compact-documents.md
-      - svg-export.md
-      - actions-under-tooltip.md
-      - tap-past-open-bar.md
-      - outline-effect.md
-      - default-tools-ruler.md
-      - press-through-popover.md
-      - one-text-edge.md
-      - pin-click-closes.md
-      - rename-to-drawz.md
-      - hold-popover-opening.md
-      - line-icon.md
+      - react-follows-latest-render.md
     id: cargo:drawz
     updated: true
   - id: cargo:drawz-pointer
     updated: true
 npm:packages:
   - id: npm:drawz
-  - id: npm:drawz-example-home
   - id: npm:drawz-example-basic
   - id: npm:drawz-example-shadcn
+  - id: npm:drawz-example-home

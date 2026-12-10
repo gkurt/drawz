@@ -139,7 +139,7 @@ dependencies = [
 
 [[package]]
 name = "drawz"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "base64",
  "drawz-canvas",
@@ -150,7 +150,7 @@ dependencies = [
 
 [[package]]
 name = "drawz-canvas"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "base64",
  "js-sys",
@@ -168,7 +168,7 @@ dependencies = [
 
 [[package]]
 name = "drawz-pointer"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "drawz",
  "drawz-canvas",
@@ -176,7 +176,7 @@ dependencies = [
 
 [[package]]
 name = "drawz-web"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "drawz",
  "drawz-canvas",

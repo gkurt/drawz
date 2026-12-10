@@ -5,7 +5,7 @@
 [package]
 name = "drawz-web"
 description = "The drawz ink renderer for a web page: crates/draw on the browser's canvas."
-version = "0.6.0"
+version = "0.6.1"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
@@ -15,9 +15,9 @@ homepage.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-drawz-canvas = { path = "../crates/canvas", version = "0.6.0" }
-drawz = { path = "../crates/draw", version = "0.6.0" }
-drawz-pointer = { path = "../crates/pointer", version = "0.6.0" }
+drawz-canvas = { path = "../crates/canvas", version = "0.6.1" }
+drawz = { path = "../crates/draw", version = "0.6.1" }
+drawz-pointer = { path = "../crates/pointer", version = "0.6.1" }
 serde_json = { workspace = true }
 # Pinned to the CLI that binds it (`scripts/build.mjs`): the two must agree exactly.
 wasm-bindgen = "=0.2.121"

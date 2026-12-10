@@ -1,6 +1,6 @@
 {
   "name": "drawz",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "type": "module",
   "description": "A collaborative drawing engine and its renderer: the ops, the controller, and ink painted by Rust natively or as wasm on a page's canvas.",
   "homepage": "https://github.com/gkurt/drawz",
