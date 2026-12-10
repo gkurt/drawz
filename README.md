@@ -53,7 +53,8 @@ configureInk({ bindings: () => import('./ink/pkg/my_ink.js'), wasm: myInkWasmUrl
 ```
 
 The module must be built from the same drawz release as the package; `loadInk()` refuses
-another one, naming both.
+another one, naming both. Once it is loading, the same source handed over again (a hot reload
+running the setup again) is ignored, and another one throws.
 
 ## A surface
 
@@ -110,6 +111,12 @@ const drawing = useDrawing({});
 const tool = useDrawingState(drawing, (c) => c.getTool());
 return <DrawingCanvas drawing={drawing} style={{ height: 400 }} />;
 ```
+
+The drawing lives as long as the component, through rerenders and hot reloads. The callbacks
+handed to `useDrawing` and `DrawingCanvas` (`emitOps`, `viewport`, `pointer`, `onSurface`, ...)
+are always the latest render's, so they may read state; a new `viewport` refits the page.
+`interactive`, `backdrop` and `pictureSources` follow their props; other values, and which
+callbacks are given at all, are read once.
 
 ## A toolbar
 

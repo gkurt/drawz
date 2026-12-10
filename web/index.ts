@@ -105,11 +105,20 @@ export interface InkOptions {
 
 let options: InkOptions = {};
 
+/** Whether two sources name the same module: a URL by what it spells, since a page running
+ *  its setup again makes a new one; bindings by being there, since each run makes a new loader. */
+function sameInk(a: InkOptions, b: InkOptions): boolean {
+  const spelled = (wasm: InkOptions['wasm']) => (typeof wasm === 'string' ? wasm : wasm instanceof URL ? wasm.href : wasm);
+  return spelled(a.wasm) === spelled(b.wasm) && (a.bindings === undefined) === (b.bindings === undefined);
+}
+
 /**
  * Where the module comes from, for the load that has not happened yet: call it before the
- * first paint or {@link loadInk}. Throws once the module is loading.
+ * first paint or {@link loadInk}. Once the module is loading, the same source again is
+ * nothing (a hot reload running the page's setup again) and another one throws.
  */
 export function configureInk(next: InkOptions): void {
+  if (loading && sameInk(options, next)) return;
   if (loading) throw new Error('drawz: configureInk() after the ink module started loading; call it before the first paint');
   if (next.bindings !== undefined && next.wasm === undefined)
     throw new Error("drawz: configureInk({ bindings }) needs the build's `wasm` too");
