@@ -49,7 +49,7 @@ export function App() {
         </Section>
       </main>
       <footer>
-        MIT · <a href="https://github.com/gkurt/drawzee">github.com/gkurt/drawzee</a>
+        MIT · <a href="https://github.com/gkurt/drawz">github.com/gkurt/drawz</a>
       </footer>
     </>
   );

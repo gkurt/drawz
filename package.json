@@ -3,13 +3,13 @@
   "version": "0.5.0",
   "type": "module",
   "description": "A collaborative drawing engine and its renderer: the ops, the controller, and ink painted by Rust natively or as wasm on a page's canvas.",
-  "homepage": "https://github.com/gkurt/drawzee",
+  "homepage": "https://github.com/gkurt/drawz",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gkurt/drawzee.git"
+    "url": "git+https://github.com/gkurt/drawz.git"
   },
   "bugs": {
-    "url": "https://github.com/gkurt/drawzee/issues"
+    "url": "https://github.com/gkurt/drawz/issues"
   },
   "license": "MIT",
   "author": {

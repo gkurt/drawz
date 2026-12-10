@@ -25,7 +25,7 @@ const paper = tegami({
   plugins: [
     cargo(),
     github({
-      repo: 'gkurt/drawzee',
+      repo: 'gkurt/drawz',
       versionPr: {
         base: 'main',
         // Put the release version in the PR title ("chore: release v0.20.0") instead of

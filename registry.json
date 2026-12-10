@@ -1,7 +1,7 @@
 {
   "$schema": "https://ui.shadcn.com/schema/registry.json",
   "name": "drawz",
-  "homepage": "https://github.com/gkurt/drawzee",
+  "homepage": "https://github.com/gkurt/drawz",
   "items": [
     {
       "name": "drawz-icons",

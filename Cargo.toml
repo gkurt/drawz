@@ -15,8 +15,8 @@ default-members = ["crates/canvas", "crates/draw", "crates/pointer"]
 [workspace.package]
 edition = "2021"
 license = "MIT"
-repository = "https://github.com/gkurt/drawzee"
-homepage = "https://github.com/gkurt/drawzee"
+repository = "https://github.com/gkurt/drawz"
+homepage = "https://github.com/gkurt/drawz"
 
 # A sibling crate is named in each member's own manifest, its version beside its path (crates.io
 # resolves the version, a checkout the path), not here: Tegami rewrites a version only there.
