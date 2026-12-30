@@ -7,24 +7,13 @@
 //! stroked, under that transform, so the pen is the shape a canvas draws it. A picture no
 //! one gave a source for is written as a PNG of its pixels.
 
-use std::f64::consts::{FRAC_PI_2, PI, TAU};
 use std::fmt::Write as _;
 
 use base64::Engine as _;
 
 use crate::canvas2d::{same_image, Canvas2d, Image, TextMetrics};
 use crate::paint::Paint;
-
-const IDENTITY: [f64; 6] = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Seg {
-    Move(f64, f64),
-    Line(f64, f64),
-    Quad(f64, f64, f64, f64),
-    Cubic(f64, f64, f64, f64, f64, f64),
-    Close,
-}
+use crate::path::{invert, multiply, num, path_data, rect_path, Path, Seg, IDENTITY};
 
 #[derive(Clone, Debug)]
 struct State {
@@ -75,10 +64,8 @@ pub struct Svg {
     next_id: u32,
     state: State,
     saved: Vec<State>,
-    path: Vec<Seg>,
-    /// The path's current point and the start of its subpath, in file coordinates.
-    current: Option<(f64, f64)>,
-    start: (f64, f64),
+    /// The current path, in file coordinates.
+    path: Path,
     /// Where text is measured: a canvas with the same font set, so text is laid out as it
     /// is on a canvas.
     measure: Canvas2d,
@@ -97,9 +84,7 @@ impl Svg {
             next_id: 0,
             state: State::default(),
             saved: Vec::new(),
-            path: Vec::new(),
-            current: None,
-            start: (0.0, 0.0),
+            path: Path::default(),
             measure: Canvas2d::new(1, 1),
             sources: Vec::new(),
         }
@@ -120,7 +105,7 @@ impl Svg {
     /// Cover the whole drawing in `color`, but for the current path: a dim with holes. The
     /// holes are the path's union, however they overlap.
     pub fn fill_outside_path(&mut self, color: &str) {
-        let d = path_data(&self.path, None);
+        let d = path_data(&self.path.segs, None);
         if d.is_empty() {
             return;
         }
@@ -168,71 +153,6 @@ impl Svg {
     fn close_groups(&mut self, n: usize) {
         for _ in 0..n {
             self.body.push_str("</g>");
-        }
-    }
-
-    fn to_file(&self, x: f64, y: f64) -> (f64, f64) {
-        apply(&self.state.m, x, y)
-    }
-
-    fn push(&mut self, seg: Seg) {
-        self.path.push(seg);
-    }
-
-    /// A subpath to add to, starting at `(x, y)` in user space where there is none: what a
-    /// canvas does before a line or a curve with no point to start from.
-    fn ensure(&mut self, x: f64, y: f64) {
-        if self.current.is_none() {
-            self.move_to(x, y);
-        }
-    }
-
-    /// An arc of the ellipse at `(x, y)`, radii `rx`, `ry`, turned by `rotation`, from angle
-    /// `start` through `sweep` (negative anticlockwise), joined to the path by a line.
-    #[allow(clippy::too_many_arguments)]
-    fn arc_path(
-        &mut self,
-        x: f64,
-        y: f64,
-        rx: f64,
-        ry: f64,
-        rotation: f64,
-        start: f64,
-        sweep: f64,
-    ) {
-        let (cos, sin) = (rotation.cos(), rotation.sin());
-        let at = |t: f64| {
-            let (px, py) = (rx * t.cos(), ry * t.sin());
-            (x + px * cos - py * sin, y + px * sin + py * cos)
-        };
-        let towards = |t: f64| {
-            let (dx, dy) = (-rx * t.sin(), ry * t.cos());
-            (dx * cos - dy * sin, dx * sin + dy * cos)
-        };
-        let (sx, sy) = at(start);
-        let (fx, fy) = self.to_file(sx, sy);
-        if self.current.is_some() {
-            self.push(Seg::Line(fx, fy));
-            self.current = Some((fx, fy));
-        } else {
-            self.move_to(sx, sy);
-        }
-        if sweep == 0.0 {
-            return;
-        }
-        let pieces = (sweep.abs() / FRAC_PI_2).ceil().max(1.0) as usize;
-        let step = sweep / pieces as f64;
-        let k = 4.0 / 3.0 * (step / 4.0).tan();
-        let mut t = start;
-        for _ in 0..pieces {
-            let (p0, d0) = (at(t), towards(t));
-            let (p1, d1) = (at(t + step), towards(t + step));
-            let c1 = self.to_file(p0.0 + d0.0 * k, p0.1 + d0.1 * k);
-            let c2 = self.to_file(p1.0 - d1.0 * k, p1.1 - d1.1 * k);
-            let end = self.to_file(p1.0, p1.1);
-            self.push(Seg::Cubic(c1.0, c1.1, c2.0, c2.1, end.0, end.1));
-            self.current = Some(end);
-            t += step;
         }
     }
 
@@ -295,18 +215,6 @@ impl Svg {
             ""
         };
         let _ = write!(self.body, r#"<path d="{d}" {attrs}{rule}/>"#);
-    }
-
-    fn rect_path(&self, x: f64, y: f64, w: f64, h: f64) -> Vec<Seg> {
-        let p = |x: f64, y: f64| self.to_file(x, y);
-        let (a, b, c, d) = (p(x, y), p(x + w, y), p(x + w, y + h), p(x, y + h));
-        vec![
-            Seg::Move(a.0, a.1),
-            Seg::Line(b.0, b.1),
-            Seg::Line(c.0, c.1),
-            Seg::Line(d.0, d.1),
-            Seg::Close,
-        ]
     }
 
     fn text(&mut self, text: &str, x: f64, y: f64, paint: &str) {
@@ -469,147 +377,65 @@ impl Paint for Svg {
     }
 
     fn begin_path(&mut self) {
-        self.path.clear();
-        self.current = None;
+        self.path.begin();
     }
 
     fn close_path(&mut self) {
-        if self.current.is_none() {
-            return;
-        }
-        self.push(Seg::Close);
-        self.current = Some(self.start);
+        self.path.close();
     }
 
     fn move_to(&mut self, x: f64, y: f64) {
-        let p = self.to_file(x, y);
-        self.push(Seg::Move(p.0, p.1));
-        self.current = Some(p);
-        self.start = p;
+        self.path.move_to(&self.state.m, x, y);
     }
 
     fn line_to(&mut self, x: f64, y: f64) {
-        if self.current.is_none() {
-            self.move_to(x, y);
-            return;
-        }
-        let p = self.to_file(x, y);
-        self.push(Seg::Line(p.0, p.1));
-        self.current = Some(p);
+        self.path.line_to(&self.state.m, x, y);
     }
 
     fn quadratic_curve_to(&mut self, cx: f64, cy: f64, x: f64, y: f64) {
-        self.ensure(cx, cy);
-        let c = self.to_file(cx, cy);
-        let p = self.to_file(x, y);
-        self.push(Seg::Quad(c.0, c.1, p.0, p.1));
-        self.current = Some(p);
+        self.path.quadratic_curve_to(&self.state.m, cx, cy, x, y);
     }
 
     fn rect(&mut self, x: f64, y: f64, w: f64, h: f64) {
-        let segs = self.rect_path(x, y, w, h);
-        self.path.extend(segs);
-        let p = self.to_file(x, y);
-        self.current = Some(p);
-        self.start = p;
+        self.path.rect(&self.state.m, x, y, w, h);
     }
 
     fn arc_to(&mut self, x1: f64, y1: f64, x2: f64, y2: f64, r: f64) {
-        self.ensure(x1, y1);
-        let Some(back) = invert(&self.state.m) else {
-            return;
-        };
-        let current = self.current.unwrap_or(self.start);
-        let (x0, y0) = apply(&back, current.0, current.1);
-        let (ax, ay) = (x0 - x1, y0 - y1);
-        let (bx, by) = (x2 - x1, y2 - y1);
-        let (la, lb) = (ax.hypot(ay), bx.hypot(by));
-        let cross = ax * by - ay * bx;
-        if r <= 0.0 || la == 0.0 || lb == 0.0 || cross.abs() < 1e-12 {
-            self.line_to(x1, y1);
-            return;
-        }
-        let angle = ((ax * bx + ay * by) / (la * lb)).clamp(-1.0, 1.0).acos();
-        let reach = r / (angle / 2.0).tan();
-        let (ua, ub) = ((ax / la, ay / la), (bx / lb, by / lb));
-        let t1 = (x1 + ua.0 * reach, y1 + ua.1 * reach);
-        let t2 = (x1 + ub.0 * reach, y1 + ub.1 * reach);
-        // The centre is `r` off the first tangent point, on the side the corner turns to.
-        let turn = if cross > 0.0 { -1.0 } else { 1.0 };
-        let (cx, cy) = (t1.0 - ua.1 * r * turn, t1.1 + ua.0 * r * turn);
-        let from = (t1.1 - cy).atan2(t1.0 - cx);
-        let to = (t2.1 - cy).atan2(t2.0 - cx);
-        let mut sweep = to - from;
-        if turn > 0.0 {
-            if sweep > 0.0 {
-                sweep -= TAU;
-            }
-        } else if sweep < 0.0 {
-            sweep += TAU;
-        }
-        self.arc_path(cx, cy, r, r, 0.0, from, sweep);
+        self.path.arc_to(&self.state.m, x1, y1, x2, y2, r);
     }
 
     fn arc(&mut self, x: f64, y: f64, r: f64, start: f64, end: f64) {
-        let sweep = if end - start >= TAU {
-            TAU
-        } else {
-            (end - start).rem_euclid(TAU)
-        };
-        self.arc_path(x, y, r.max(0.0), r.max(0.0), 0.0, start, sweep);
+        self.path.arc(&self.state.m, x, y, r, start, end);
     }
 
     fn arc_anticlockwise(&mut self, x: f64, y: f64, r: f64, start: f64, end: f64) {
-        let sweep = if start - end >= TAU {
-            -TAU
-        } else {
-            -(start - end).rem_euclid(TAU)
-        };
-        self.arc_path(x, y, r.max(0.0), r.max(0.0), 0.0, start, sweep);
+        self.path
+            .arc_anticlockwise(&self.state.m, x, y, r, start, end);
     }
 
     fn ellipse(&mut self, x: f64, y: f64, rx: f64, ry: f64, rotation: f64, start: f64, end: f64) {
-        let sweep = if end - start >= TAU {
-            TAU
-        } else {
-            (end - start).rem_euclid(TAU)
-        };
-        self.arc_path(x, y, rx.max(0.0), ry.max(0.0), rotation, start, sweep);
+        self.path
+            .ellipse(&self.state.m, x, y, rx, ry, rotation, start, end);
     }
 
-    /// Built from arcs, as both canvases build it.
     fn round_rect(&mut self, x: f64, y: f64, w: f64, h: f64, r: f64) {
-        let mut r = r.max(0.0);
-        if r > 0.0 {
-            r *= (w / (2.0 * r)).min(h / (2.0 * r)).min(1.0);
-        }
-        self.move_to(x + r, y);
-        self.line_to(x + w - r, y);
-        self.arc(x + w - r, y + r, r, -FRAC_PI_2, 0.0);
-        self.line_to(x + w, y + h - r);
-        self.arc(x + w - r, y + h - r, r, 0.0, FRAC_PI_2);
-        self.line_to(x + r, y + h);
-        self.arc(x + r, y + h - r, r, FRAC_PI_2, PI);
-        self.line_to(x, y + r);
-        self.arc(x + r, y + r, r, PI, PI + FRAC_PI_2);
-        self.close_path();
-        self.move_to(x, y);
+        self.path.round_rect(&self.state.m, x, y, w, h, r);
     }
 
     fn fill(&mut self, rule: Option<&str>) {
-        let path = std::mem::take(&mut self.path);
+        let path = std::mem::take(&mut self.path.segs);
         self.fill_path(&path, rule);
-        self.path = path;
+        self.path.segs = path;
     }
 
     fn stroke(&mut self) {
-        let path = std::mem::take(&mut self.path);
+        let path = std::mem::take(&mut self.path.segs);
         self.stroke_path(&path);
-        self.path = path;
+        self.path.segs = path;
     }
 
     fn clip(&mut self, rule: Option<&str>) {
-        let d = path_data(&self.path, None);
+        let d = path_data(&self.path.segs, None);
         let id = self.id("c");
         let rule = if rule == Some("evenodd") {
             r#" clip-rule="evenodd""#
@@ -627,12 +453,12 @@ impl Paint for Svg {
     }
 
     fn fill_rect(&mut self, x: f64, y: f64, w: f64, h: f64) {
-        let path = self.rect_path(x, y, w, h);
+        let path = rect_path(&self.state.m, x, y, w, h);
         self.fill_path(&path, None);
     }
 
     fn stroke_rect(&mut self, x: f64, y: f64, w: f64, h: f64) {
-        let path = self.rect_path(x, y, w, h);
+        let path = rect_path(&self.state.m, x, y, w, h);
         self.stroke_path(&path);
     }
 
@@ -702,86 +528,6 @@ impl Paint for Svg {
             num(iw),
             num(ih)
         );
-    }
-}
-
-fn apply(m: &[f64; 6], x: f64, y: f64) -> (f64, f64) {
-    (m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5])
-}
-
-fn multiply(a: &[f64; 6], b: &[f64; 6]) -> [f64; 6] {
-    [
-        a[0] * b[0] + a[2] * b[1],
-        a[1] * b[0] + a[3] * b[1],
-        a[0] * b[2] + a[2] * b[3],
-        a[1] * b[2] + a[3] * b[3],
-        a[0] * b[4] + a[2] * b[5] + a[4],
-        a[1] * b[4] + a[3] * b[5] + a[5],
-    ]
-}
-
-fn invert(m: &[f64; 6]) -> Option<[f64; 6]> {
-    let det = m[0] * m[3] - m[1] * m[2];
-    if !det.is_finite() || det.abs() < 1e-12 {
-        return None;
-    }
-    let [a, b, c, d, e, f] = *m;
-    Some([
-        d / det,
-        -b / det,
-        -c / det,
-        a / det,
-        (c * f - d * e) / det,
-        (b * e - a * f) / det,
-    ])
-}
-
-/// A number as short as it can be written and still place a point within a thousandth.
-fn num(v: f64) -> String {
-    if !v.is_finite() {
-        return "0".into();
-    }
-    let s = format!("{:.3}", v);
-    let s = s.trim_end_matches('0').trim_end_matches('.');
-    if s == "-0" {
-        "0".into()
-    } else {
-        s.into()
-    }
-}
-
-/// `path` as SVG path data, its points taken through `m` first where one is given.
-fn path_data(path: &[Seg], m: Option<&[f64; 6]>) -> String {
-    let p = |x: f64, y: f64| -> String {
-        let (x, y) = m.map_or((x, y), |m| apply(m, x, y));
-        format!("{} {}", num(x), num(y))
-    };
-    let mut d = String::new();
-    let mut drawn = false;
-    for seg in path {
-        match *seg {
-            Seg::Move(x, y) => {
-                let _ = write!(d, "M{}", p(x, y));
-            }
-            Seg::Line(x, y) => {
-                drawn = true;
-                let _ = write!(d, "L{}", p(x, y));
-            }
-            Seg::Quad(cx, cy, x, y) => {
-                drawn = true;
-                let _ = write!(d, "Q{} {}", p(cx, cy), p(x, y));
-            }
-            Seg::Cubic(ax, ay, bx, by, x, y) => {
-                drawn = true;
-                let _ = write!(d, "C{} {} {}", p(ax, ay), p(bx, by), p(x, y));
-            }
-            Seg::Close => d.push('Z'),
-        }
-    }
-    if drawn {
-        d
-    } else {
-        String::new()
     }
 }
 

@@ -15,5 +15,7 @@ pub mod css;
 pub mod gpu;
 /// The part of Canvas 2D a mark is painted with, over pixels or a file of paths.
 pub mod paint;
+/// A path as moves, lines and curves, and as SVG path data.
+pub mod path;
 /// Canvas 2D recorded as an SVG document.
 pub mod svg;

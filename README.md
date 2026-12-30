@@ -342,6 +342,12 @@ that part cut out, as is the backdrop, so nothing it hides is in the file's path
 pictures. The kept document is the whole drawing, hidden marks included, so a file to share
 with what a mosaic hides kept from its reader is written with `scene: false`.
 
+A native surface that draws marks itself (onto a PDF's page, say) takes them as plain geometry:
+`drawz::render::paths::mark_paths(&shape)` is the paths a stroke, a line or an arrow with its
+heads, a rectangle or an ellipse is painted with, in page units and in order, each filled or
+stroked (`Pen`) in its colour, recorded from the same painter with no canvas. `path_data`
+writes one as SVG path data.
+
 ## Pointers
 
 The engine keeps every pointer's history (`PointerHistory`), and `controller.setPointer(kind)`

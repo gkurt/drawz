@@ -64,8 +64,8 @@ fn a_colour_with_alpha_is_an_opaque_colour_and_an_opacity() {
 fn an_arc_ends_where_a_canvas_arc_ends() {
     let mut svg = Svg::new(10.0, 10.0);
     svg.begin_path();
-    svg.arc(0.0, 0.0, 5.0, 0.0, FRAC_PI_2);
-    let Some(Seg::Cubic(.., x, y)) = svg.path.last().copied() else {
+    svg.arc(0.0, 0.0, 5.0, 0.0, std::f64::consts::FRAC_PI_2);
+    let Some(Seg::Cubic(.., x, y)) = svg.path.segs.last().copied() else {
         panic!("an arc is cubic pieces");
     };
     assert!((x - 0.0).abs() < 1e-9 && (y - 5.0).abs() < 1e-9);

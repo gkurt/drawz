@@ -15,6 +15,8 @@ pub mod measure;
 pub mod mosaic;
 #[cfg(test)]
 mod parity;
+/// No counterpart: a mark as plain paths, for a surface with no canvas.
+pub mod paths;
 pub mod ramp;
 pub mod renderer;
 pub mod ruler;
