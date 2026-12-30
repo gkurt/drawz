@@ -511,3 +511,33 @@ describe('a comment draft with no app to ask', () => {
     assert.equal(c.commentDraft(), null);
   });
 });
+
+describe('ink baked into the picture under it', () => {
+  it('goes and comes back with the edit of the app, and a thread moves with what it is about', () => {
+    const c = solo();
+    c.setTool('rect');
+    c.pointerDown({ x: 10, y: 10 });
+    c.pointerMove({ x: 90, y: 60 });
+    c.pointerUp({ x: 90, y: 60 });
+    const pin = c.addThread({ at: { x: 10, y: 20 }, author: ana, parts: say('here') })!.thread;
+    const area = c.addThread({ at: { x: 130, y: 50 }, area: { x: 100, y: 50, w: 30, h: 10 }, author: ana, parts: say('this') })!.thread;
+    let picture = 'before';
+    // The app's edit is made, then told: a quarter turn of a page 200 high.
+    picture = 'turned';
+    c.bakeInk({ undo: () => (picture = 'before'), redo: () => (picture = 'turned') }, (b) => ({
+      x: 200 - b.y - b.h,
+      y: b.x,
+      w: b.h,
+      h: b.w,
+    }));
+    const now = () => ({ marks: c.scene.resolvedShapes().length, pin: c.thread(pin)!.at, area: c.thread(area)!.area, picture });
+    const baked = now();
+    assert.equal(baked.marks, 0);
+    assert.deepEqual(baked.pin, { x: 180, y: 10 });
+    assert.deepEqual(baked.area, { x: 140, y: 100, w: 10, h: 30 });
+    c.undo();
+    assert.deepEqual(now(), { marks: 1, pin: { x: 10, y: 20 }, area: { x: 100, y: 50, w: 30, h: 10 }, picture: 'before' });
+    c.redo();
+    assert.deepEqual(now(), baked, 'one action each way');
+  });
+});

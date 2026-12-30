@@ -63,7 +63,7 @@ import {
   updateReferenceFrame,
 } from './controller/frames.ts';
 import { groundNow, setGround } from './controller/ground.ts';
-import { clear, erase, recordEdit, redo, threadsOfNotes, undo } from './controller/history.ts';
+import { bakeInk, clear, erase, recordEdit, redo, threadsOfNotes, undo } from './controller/history.ts';
 import {
   advanceTransient,
   applyRemoteCursor,
@@ -925,6 +925,23 @@ export class Controller {
    */
   recordEdit(edit: { undo: () => void; redo: () => void }, fold?: string): void {
     recordEdit(this.ctl, edit, fold);
+  }
+
+  /**
+   * Take every mark away as part of an edit the app has made, as one action with it: the
+   * marks are in the app's picture now, and Undo gives them back as they were. A comment
+   * thread stays, moved to where `place` puts the box it is about (page units).
+   */
+  bakeInk(edit: { undo: () => void; redo: () => void }, place?: (box: FrameRect) => FrameRect): void {
+    bakeInk(this.ctl, edit, place);
+  }
+
+  /** End what the hand is in the middle of, before the app acts on the drawing as it stands:
+   *  an open text box is submitted, a gesture is dropped and the selection let go. */
+  settle(): void {
+    if (this.ctl.textEditing) this.ctl.hooks.closeTextEditor?.();
+    cancelStroke(this.ctl);
+    deselect(this.ctl);
   }
 
   /** Whether there's an action to undo. */

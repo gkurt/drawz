@@ -258,7 +258,8 @@ surface.camera?.fit();
   with a pinch. `surface.camera` has `fit()`, `actualSize()`, `zoomBy()`, `panBy()`, `set()` and
   `subscribe()`. It opens on the drawing at actual size, or whole where that is too big, once
   its container has a size; `camera: { view }` or a `set()` before then is where it opens
-  instead, and `camera: { view: 'fit' }` or an early `fit()` opens it on the whole drawing.
+  instead, and `camera: { view: 'fit' }` or an early `fit()` opens it on the whole drawing. `extent` answers
+  what a fit shows where that is not the drawing's own.
 - **`CanvasPicker`** (`drawz-canvas` in the registry) offers the background from
   `palette.backgrounds`, the patterns drawn small, and three spacings, in the chrome's words.
 - **`DrawzMinimap`** (`drawz-map` in the registry) shows the drawing small in a corner while
@@ -286,6 +287,32 @@ const shot = await exportPicture(controller, { size: { width: 2880, height: 1800
 `region` keeps another part of the page, `pictures` resolves blob pictures at full size, and
 `maxPixels` (4096² by default, iOS Safari's limit) lowers the scale rather than fail.
 `pictureFrame` says what would be kept, and at what scale, before anything is painted.
+
+## Editing the picture under a drawing
+
+`PictureEditor` (`drawz/web`) crops, turns, flips and resizes the picture a drawing is over,
+each step in the drawing's own history, so Undo walks through marks and steps as they were made:
+
+```ts
+const editor = new PictureEditor(drawing.controller, image); // loaded: an image, a canvas, a bitmap
+let surface: Surface | null = null;
+surface = drawing.mount(container, {
+  camera: { view: 'fit', extent: () => editor.region },
+  backdrop: editor.backdrop(() => surface?.viewport ?? null),
+});
+await editor.crop({ x: 40, y: 0, width: 640, height: 480 }); // pixels of the picture as it stands
+await editor.rotate(90); // clockwise; also flip('x' | 'y') and resize({ width, height })
+const file = await editor.render(); // the picture and its marks, a canvas at its own size
+```
+
+A crop only moves the part of the page that is kept (`region`), so the marks stay marks. The
+other steps make them part of the picture and start the page afresh; a comment thread stays and
+moves with what it is about, and Undo gives the marks back. The page paints the picture under
+the ink with `editor.paint(ctx, surface.viewport)`, on `surface.onPaint` and `editor.subscribe`.
+A step leaves the camera where it was; `surface.camera?.fit()` shows the new whole.
+`stages()` is every picture on the way with the ink laid on it and the step then taken, for an
+app that does the same to a file of its own. An app with another kind of edit that swallows the
+marks makes it with `controller.bakeInk(edit)`, and keeps one that does not with `recordEdit`.
 
 ## A drawing to keep as SVG
 

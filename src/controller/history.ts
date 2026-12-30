@@ -1,6 +1,7 @@
 import type { Stamp } from '#src/model/clock.ts';
-import type { ReferenceFrameFields } from '#src/model/frames.ts';
+import type { FrameRect, ReferenceFrameFields } from '#src/model/frames.ts';
 import type { GroundFields } from '#src/model/ground.ts';
+import { translation } from '#src/model/matrix.ts';
 import type { CounterGeometry, NoteGeometry, Point, Shape, ShapeFields } from '#src/model/shapes.ts';
 import type { ThreadFields } from '#src/model/threads.ts';
 import { hitTest } from '#src/render/geometry.ts';
@@ -151,6 +152,29 @@ export function recordEdit(ctl: ControllerState, edit: { undo: () => void; redo:
   const patch: AppPatch = { kind: 'app', id: fold ?? '', undo: edit.undo, redo: edit.redo };
   if (fold === undefined) record(ctl, [patch]);
   else recordOrFold(ctl, [patch], `app ${fold}`);
+}
+
+/**
+ * Take every mark away as part of an edit the app made: the picture under the drawing now has
+ * them in it. One action, so Undo brings the marks and the app's own state back together.
+ * Comment threads are no part of a picture and stay, each moved to where `place` says what it
+ * is about went. Aids stay as they are.
+ */
+export function bakeInk(ctl: ControllerState, edit: { undo: () => void; redo: () => void }, place?: (box: FrameRect) => FrameRect): void {
+  setSelection(ctl, []);
+  const patches: FieldPatch[] = ctl.scene.shapes().map((s) => ({ id: s.id, prev: { deleted: false }, next: { deleted: true } }));
+  const batch: PutOp[] = patches.map((p) => deletePut(ctl, p.id, true));
+  for (const note of place ? ctl.scene.notes() : []) {
+    // One on a frame goes where its frame goes, which is the app's to say.
+    if (note.parentId !== null || !place) continue;
+    const g = note.geometry as NoteGeometry;
+    const box = place({ x: note.transform[4], y: note.transform[5], w: g.w, h: g.h });
+    const next: ShapeFields = { transform: translation(box.x, box.y), geometry: { ...g, w: box.w, h: box.h } };
+    batch.push({ id: note.id, stamp: ctl.clock.tick(), fields: next });
+    patches.push({ id: note.id, prev: { transform: note.transform, geometry: g }, next });
+  }
+  if (batch.length > 0) commit(ctl, batch);
+  record(ctl, [...patches, { kind: 'app', id: '', undo: edit.undo, redo: edit.redo }]);
 }
 
 /** Note the stamp the scene now holds for each field group `fields` names. */

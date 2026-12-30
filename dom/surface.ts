@@ -198,7 +198,7 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
   const painted = new Set<(viewport: Viewport) => void>();
 
   const cameraOptions = options.camera === true ? {} : typeof options.camera === 'object' ? options.camera : null;
-  const cameraHost: CameraHost = { size: () => size, extent: () => controller.extent(), moved: () => refit() };
+  const cameraHost: CameraHost = { size: () => size, extent: () => cameraOptions?.extent?.() ?? controller.extent(), moved: () => refit() };
   const camera = cameraOptions ? createCamera(cameraHost, cameraOptions) : null;
   /** A drag panning the view, by the pointer that holds it. */
   let pan: { id: number; x: number; y: number } | null = null;

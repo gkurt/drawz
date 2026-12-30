@@ -587,4 +587,11 @@ function hooks(
 
 export { inkFrame } from './ink-frame.ts';
 export { exportPicture, pictureFrame, type PictureOptions, type PictureRegion, renderPicture } from './picture.ts';
+export {
+  PictureEditor,
+  type PictureEditorOptions,
+  type PictureSourceImage,
+  type PictureStage,
+  type PictureStep,
+} from './picture-editor.ts';
 export { exportSvg, renderSvg, type SvgOptions } from './svg.ts';

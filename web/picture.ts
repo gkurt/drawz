@@ -163,7 +163,7 @@ export async function decoded(shapes: Shape[], options: Pick<PictureOptions, 'pi
   return images;
 }
 
-function canvas(width: number, height: number): HTMLCanvasElement | null {
+export function canvas(width: number, height: number): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   const el = document.createElement('canvas');
   el.width = width;

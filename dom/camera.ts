@@ -19,6 +19,9 @@ export interface CameraOptions {
    *  {@link Camera.fit} shows. Absent, the drawing's extent at actual size where it fits, else
    *  fitted, in the middle. A view set before then stays. */
   view?: View | 'fit';
+  /** What {@link Camera.fit} and the opening show, in page units; absent, or answering `null`,
+   *  the drawing's own extent. A drawing over a picture answers the picture's part of the page. */
+  extent?: () => { x: number; y: number; w: number; h: number } | null;
 }
 
 /** A surface's own view of an edgeless page: panned and zoomed by the user, or by the page. */
