@@ -1,3 +1,59 @@
+## drawz@0.7.0
+
+### Crop, turn, flip and resize the picture under a drawing, in the drawing's own undo history
+
+`PictureEditor` in `drawz/web`: `crop` keeps the marks editable, `rotate`, `flip` and `resize` make them part of the picture, and Undo gives them back. `paint` and `backdrop` show the picture under a surface, `render` is the whole at its own size, and `stages` lists the steps with the ink laid before each.
+
+### `controller.bakeInk(edit, place?)` and `controller.settle()`
+
+The first takes every mark away as one action with an edit of the app's; the second submits an open text box, drops a gesture and lets go of the selection.
+
+### `camera: { extent }` says what a camera fits
+
+### The Highlighter's ink can be multiplied with what is under it
+
+`controller.setStyle({ blend: 'multiply' })` keeps writing under a marker as dark as it was: over ink, the ground and the surface's `backdrop`, in an exported picture, and in an SVG as `mix-blend-mode`. Laid over stays the default. In Rust it is `Style::blend`, and `MarkPath::multiply` for a surface drawing the paths itself.
+
+### `useDrawing` and `DrawingCanvas` call the latest render's callbacks
+
+A rerender or a hot reload no longer leaves the drawing calling stale hooks or options; a new `viewport` refits the page, `pictureSources` follows the prop, and `configureInk` with the same source again is ignored rather than throwing.
+
+### The tools as data for a native toolbar
+
+`drawz::toolbar::tools` in Rust: `TOOLS` with each tool's id, name, default keys, SVG icon, colour role and size meaning, `ColorRole::presets`, `SizeMeaning::range` and `font_size_for`; `COLORS` and `BACKGROUNDS` in `model::palette`, and the parameter ranges in `model::shapes`. All are held to the TypeScript by the parity fixtures.
+
+### Every tool's icon as SVG
+
+`TOOL_GLYPHS` and `toolSvg(tool, color)` in `drawz/toolbar`.
+
+### A toolbar shows and changes the zoom
+
+`ToolbarModel.state.zoom` is the camera's level and whether it is at an end, and `model.zoom('in' | 'out' | 'actual' | 'fit')` changes it. A toolbar in another window sends `{ kind: 'zoom', to }`, run with `applyCommand(controller, command, drawing.camera)`.
+
+### The size control prints the font size of held text
+
+`sizeShown` was a stroke's width for selected text; `sizeMeaning` is now `font` for it, as for the Text tool, and `selectionStyle().fontSize` is the size itself.
+
+### A camera keeps the view it was set to before its surface had a size
+
+The opening view no longer replaces it. `camera: { view: 'fit' }` opens on the whole drawing, as `surface.camera.fit()` does when called that early.
+
+### The number keys can colour the selection, and Escape can return to Select
+
+`keys: { colors: 'selection', escape: 'select' }`. The defaults stay: the keys colour the next mark, and Escape puts the tool down.
+
+### A swatch keeps see-through ink see-through
+
+Picking a toolbar swatch for a held highlighter stroke no longer lays it on opaque (`swatchChange`).
+
+### An arrow's head is the same size at every zoom and when exported
+
+A thin line's head has a least size in page units, not in screen pixels, so it no longer changes against its line with the scale it is painted at.
+
+### A mark as plain paths in Rust
+
+`drawz::render::paths::mark_paths(&shape)` gives the fills and strokes a freehand stroke, a line, an arrow with its heads, a rectangle or an ellipse is painted with, in page units, with no canvas. `drawz_canvas::path` has the path builder and `path_data`.
+
 ## drawz@0.6.0
 
 ### A pointer is held like a tool: picking up a tool puts it away
