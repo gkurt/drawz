@@ -413,6 +413,248 @@
       ]
     }
   ],
+  "blends": [
+    {
+      "type": "stroke",
+      "marker": true,
+      "blend": "multiply",
+      "multiplies": true
+    },
+    {
+      "type": "stroke",
+      "marker": true,
+      "blend": "over",
+      "multiplies": false
+    },
+    {
+      "type": "stroke",
+      "marker": true,
+      "blend": "screen",
+      "multiplies": false
+    },
+    {
+      "type": "stroke",
+      "marker": true,
+      "blend": null,
+      "multiplies": false
+    },
+    {
+      "type": "stroke",
+      "marker": false,
+      "blend": "multiply",
+      "multiplies": false
+    },
+    {
+      "type": "stroke",
+      "marker": false,
+      "blend": "over",
+      "multiplies": false
+    },
+    {
+      "type": "stroke",
+      "marker": false,
+      "blend": "screen",
+      "multiplies": false
+    },
+    {
+      "type": "stroke",
+      "marker": false,
+      "blend": null,
+      "multiplies": false
+    },
+    {
+      "type": "highlight",
+      "marker": true,
+      "blend": "multiply",
+      "multiplies": true
+    },
+    {
+      "type": "highlight",
+      "marker": true,
+      "blend": "over",
+      "multiplies": false
+    },
+    {
+      "type": "highlight",
+      "marker": true,
+      "blend": "screen",
+      "multiplies": false
+    },
+    {
+      "type": "highlight",
+      "marker": true,
+      "blend": null,
+      "multiplies": false
+    },
+    {
+      "type": "highlight",
+      "marker": false,
+      "blend": "multiply",
+      "multiplies": true
+    },
+    {
+      "type": "highlight",
+      "marker": false,
+      "blend": "over",
+      "multiplies": false
+    },
+    {
+      "type": "highlight",
+      "marker": false,
+      "blend": "screen",
+      "multiplies": false
+    },
+    {
+      "type": "highlight",
+      "marker": false,
+      "blend": null,
+      "multiplies": false
+    },
+    {
+      "type": "rect",
+      "marker": true,
+      "blend": "multiply",
+      "multiplies": false
+    },
+    {
+      "type": "rect",
+      "marker": true,
+      "blend": "over",
+      "multiplies": false
+    },
+    {
+      "type": "rect",
+      "marker": true,
+      "blend": "screen",
+      "multiplies": false
+    },
+    {
+      "type": "rect",
+      "marker": true,
+      "blend": null,
+      "multiplies": false
+    },
+    {
+      "type": "rect",
+      "marker": false,
+      "blend": "multiply",
+      "multiplies": false
+    },
+    {
+      "type": "rect",
+      "marker": false,
+      "blend": "over",
+      "multiplies": false
+    },
+    {
+      "type": "rect",
+      "marker": false,
+      "blend": "screen",
+      "multiplies": false
+    },
+    {
+      "type": "rect",
+      "marker": false,
+      "blend": null,
+      "multiplies": false
+    },
+    {
+      "type": "text",
+      "marker": true,
+      "blend": "multiply",
+      "multiplies": false
+    },
+    {
+      "type": "text",
+      "marker": true,
+      "blend": "over",
+      "multiplies": false
+    },
+    {
+      "type": "text",
+      "marker": true,
+      "blend": "screen",
+      "multiplies": false
+    },
+    {
+      "type": "text",
+      "marker": true,
+      "blend": null,
+      "multiplies": false
+    },
+    {
+      "type": "text",
+      "marker": false,
+      "blend": "multiply",
+      "multiplies": false
+    },
+    {
+      "type": "text",
+      "marker": false,
+      "blend": "over",
+      "multiplies": false
+    },
+    {
+      "type": "text",
+      "marker": false,
+      "blend": "screen",
+      "multiplies": false
+    },
+    {
+      "type": "text",
+      "marker": false,
+      "blend": null,
+      "multiplies": false
+    },
+    {
+      "type": "image",
+      "marker": true,
+      "blend": "multiply",
+      "multiplies": false
+    },
+    {
+      "type": "image",
+      "marker": true,
+      "blend": "over",
+      "multiplies": false
+    },
+    {
+      "type": "image",
+      "marker": true,
+      "blend": "screen",
+      "multiplies": false
+    },
+    {
+      "type": "image",
+      "marker": true,
+      "blend": null,
+      "multiplies": false
+    },
+    {
+      "type": "image",
+      "marker": false,
+      "blend": "multiply",
+      "multiplies": false
+    },
+    {
+      "type": "image",
+      "marker": false,
+      "blend": "over",
+      "multiplies": false
+    },
+    {
+      "type": "image",
+      "marker": false,
+      "blend": "screen",
+      "multiplies": false
+    },
+    {
+      "type": "image",
+      "marker": false,
+      "blend": null,
+      "multiplies": false
+    }
+  ],
   "viewports": [
     {
       "why": "a window at the origin, unscaled",

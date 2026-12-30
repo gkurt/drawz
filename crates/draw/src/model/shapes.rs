@@ -225,6 +225,9 @@ pub struct Style {
     /// A magnifier's lens: `ellipse` or `rect`. Read through [`lens_is_rect`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lens_shape: Option<String>,
+    /// How a marker's ink lies on what is under it. Read through [`multiplies`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blend: Option<String>,
 }
 
 /// Where a callout's tail points when nobody has aimed it.
@@ -608,6 +611,16 @@ pub const BORDER_MAX: f64 = 24.0;
 
 /// How see-through a marker is when nobody has said otherwise.
 pub const HIGHLIGHT_ALPHA: f64 = 0.35;
+
+/// Whether a mark is multiplied with what is under it: a marker's stroke or a highlight set to.
+pub fn multiplies(shape: &Shape) -> bool {
+    shape.style.blend.as_deref() == Some("multiply")
+        && match shape.kind {
+            ShapeType::Highlight => true,
+            ShapeType::Stroke => shape.style.marker == Some(true),
+            _ => false,
+        }
+}
 
 /// The Highlighter's ink: what was chosen for it, or the pen's colour worn thin.
 pub fn highlight_of(style: &Style) -> String {

@@ -14,7 +14,7 @@ use drawz_canvas::canvas2d::{Canvas2d, Image};
 use drawz_canvas::paint::Paint;
 use drawz_canvas::svg::Svg;
 
-use crate::model::shapes::{text_face_of, Bounds, Shape, ShapeType, TextFont};
+use crate::model::shapes::{multiplies, text_face_of, Bounds, Shape, ShapeType, TextFont};
 use crate::render::fonts::text_font_face_css;
 use crate::render::geometry::bounds;
 use crate::render::look::look;
@@ -204,6 +204,13 @@ fn write_shape(
     later: &[&Hider],
 ) {
     let v = t.v;
+    if multiplies(shape) && !layered_finish(shape) {
+        t.svg.save();
+        t.svg.multiply();
+        write_marker(t, shape, pass, images, later);
+        t.svg.restore();
+        return;
+    }
     let Some(raster) = t.raster.as_mut() else {
         paint_shape(&mut t.svg, v, shape, pass, images);
         return;
@@ -264,6 +271,33 @@ fn write_shape(
     }
     draw_shape(raster, v, shape, pass, images);
     paint_shape(&mut t.svg, v, shape, pass, images);
+}
+
+/// A marker multiplied with what is under it, written as ink alone: the file multiplies it.
+fn write_marker(
+    t: &mut Target,
+    shape: &Shape,
+    pass: &mut MosaicPass,
+    images: &mut Option<Pictures>,
+    later: &[&Hider],
+) {
+    let v = t.v;
+    let mut plain = shape.clone();
+    plain.style.blend = None;
+    let area = reach(shape);
+    let over: Vec<&Hider> = later
+        .iter()
+        .copied()
+        .filter(|h| overlaps(&area, &bounds(h.shape)))
+        .collect();
+    let cut = cut_out(t, &plain, pass, images, &over);
+    if let Some(raster) = t.raster.as_mut() {
+        draw_shape(raster, v, shape, pass, images);
+    }
+    match cut {
+        Some((cut, x, y)) => lay(&mut t.svg, &cut, x / t.rs, y / t.rs, t.rs),
+        None => paint_shape(&mut t.svg, v, &plain, pass, images),
+    }
 }
 
 /// A mark that later mosaics hide part of, as a picture of it alone with that part cut out,

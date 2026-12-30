@@ -591,6 +591,29 @@ describe('a marker taken to opaque', () => {
     assert.equal(markedText({ ...band, style: { ...band.style, color: '#ffd54f' } }), null);
   });
 
+  it('hides nothing when its ink is multiplied, and keeps its words', async () => {
+    const { c } = reading();
+    c.setStyle({ highlight: '#ffd54f', blend: 'multiply' });
+    await sweep(c, { x: 150, y: 110 }, { x: 320, y: 110 });
+    const band = bands(c)[0]!;
+    assert.equal(isRedaction(band), false);
+    assert.equal(markedText(band), 'the quick brown fox');
+  });
+
+  it('is drawn with the scene while it multiplies, which holds what it multiplies with', () => {
+    const drawing = (blend: 'over' | 'multiply') => {
+      const c = new Controller({ author: 'a', emitOps: () => {}, onChange: () => {} });
+      c.setStyle({ blend });
+      c.setTool('highlighter');
+      c.pointerDown({ x: 10, y: 10 });
+      c.pointerMove({ x: 60, y: 40 });
+      c.pointerMove({ x: 120, y: 90 });
+      return { live: c.liveLayer().draft != null, scene: c.shapesForRender().length };
+    };
+    assert.deepEqual(drawing('over'), { live: true, scene: 0 });
+    assert.deepEqual(drawing('multiply'), { live: false, scene: 1 });
+  });
+
   it("takes the marker's colour, not the pen's", async () => {
     const { c } = reading();
     c.setStyle({ color: '#ff0000', highlight: '#00ff0080' });

@@ -18,7 +18,9 @@ use super::ruler::{
     RulerUnitTag, SourcePixels,
 };
 use super::viewport::{to_logical, to_screen, viewport_for_rect, viewport_scale};
-use crate::model::shapes::{Geometry, Point, RulerUnit, Shape, ShapeType, Style, RULER_UNITS};
+use crate::model::shapes::{
+    multiplies, Geometry, Point, RulerUnit, Shape, ShapeType, Style, RULER_UNITS,
+};
 
 /// Tighter than any difference that would matter on a screen, looser than the last bit.
 const EPSILON: f64 = 1e-9;
@@ -122,6 +124,25 @@ fn a_shrinking_wake_wipes_the_rectangles_the_typescript_twin_wipes() {
         for (ours, theirs) in ours.iter().zip(theirs) {
             assert_eq!(*ours, box_of(theirs), "{why}");
         }
+    }
+}
+
+#[test]
+fn every_mark_is_multiplied_that_the_typescript_twin_multiplies() {
+    for case in fixtures()["blends"].as_array().expect("cases") {
+        let shape: Shape = serde_json::from_value(serde_json::json!({
+            "id": "s", "type": case["type"], "transform": [1, 0, 0, 1, 0, 0], "geometry": {},
+            "style": { "color": "#000000", "size": 4, "marker": case["marker"], "blend": case["blend"] },
+            "z": "a0", "parentId": null,
+            "transformInheritance": { "translate": true, "rotate": true, "scale": true },
+            "deleted": false
+        }))
+        .expect("a shape");
+        assert_eq!(
+            Some(multiplies(&shape)),
+            case["multiplies"].as_bool(),
+            "{case}"
+        );
     }
 }
 

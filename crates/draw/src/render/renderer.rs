@@ -14,16 +14,16 @@ use drawz_canvas::canvas2d::{decode_image, fallbacks, same_image, Canvas2d, Imag
 use drawz_canvas::paint::Paint;
 use serde::Deserialize;
 
-use crate::model::color::with_opacity;
+use crate::model::color::{opaque_of, with_opacity};
 use crate::model::cuts::{in_cut, kept_spans, OutlineCut};
 use crate::model::matrix::multiply;
 use crate::model::shapes::{
     badge_of, band_of, border_of, corner_radius, counter_digit_size, counter_label, crop_of,
     dash_of, default_tail, finish_color_of, finish_of, finish_size_of, ink_of, lens_corner,
-    lens_half, markers_of, plate_of, ruler_unit, spot_is_ellipse, stamp_of, takes_finish,
-    text_align_of, text_face_of, zoom_of, BandStyle, Bounds, Finish, Geometry, Ink, LineDash,
-    Marker, Point, RulerUnit, SegmentCurve, Shape, ShapeType, StampGlyph, Style, TextPlate,
-    Transform,
+    lens_half, markers_of, multiplies, plate_of, ruler_unit, spot_is_ellipse, stamp_of,
+    takes_finish, text_align_of, text_face_of, zoom_of, BandStyle, Bounds, Finish, Geometry, Ink,
+    LineDash, Marker, Point, RulerUnit, SegmentCurve, Shape, ShapeType, StampGlyph, Style,
+    TextPlate, Transform,
 };
 use crate::render::erase::{outline_slice, param_outline, segment_outline, ParamOutline};
 use crate::render::freehand::{get_stroke, StrokeOptions};
@@ -220,11 +220,11 @@ fn paint_scene(
             }
             continue;
         }
-        if matches!(shape.kind, ShapeType::Mosaic | ShapeType::Magnifier) {
+        if matches!(shape.kind, ShapeType::Mosaic | ShapeType::Magnifier) || multiplies(shape) {
             // A lens reads from a point away from its own box, so any ink at all may be it.
             pass.ink_under = dimmed
                 || match shape.kind {
-                    ShapeType::Mosaic => {
+                    ShapeType::Mosaic | ShapeType::Stroke | ShapeType::Highlight => {
                         let b = reach(shape);
                         inked.iter().any(|i| overlaps(i, &b))
                     }
@@ -301,7 +301,94 @@ pub(crate) fn draw_shape(
         }
         return;
     }
+    if multiplies(shape) {
+        multiply_onto(ctx, v, shape, mosaic);
+        return;
+    }
     paint_shape(ctx, v, shape, mosaic, images);
+}
+
+/// Lay a marker multiplied with what is under it. Where that is more than the canvas's own ink
+/// (the picture the page shows through it, a ground painted behind it later) the canvas cannot
+/// composite with it, so the colours it comes to are worked out here and laid opaque.
+fn multiply_onto(ctx: &mut Canvas2d, v: &Viewport, shape: &Shape, mosaic: &mut MosaicPass) {
+    let user = ctx.get_transform();
+    let area = marker_area(ctx, v, shape);
+    let under = area.and_then(|area| mosaic.behind(ctx, area));
+    let (Some([x, y, w, h]), Some(under)) = (area, under) else {
+        ctx.save();
+        ctx.set_composite("multiply");
+        paint_shape(ctx, v, shape, mosaic, &mut None);
+        ctx.restore();
+        return;
+    };
+    let shift = [1.0, 0.0, 0.0, 1.0, -x, -y];
+    let mut mask = Canvas2d::new(w as i32, h as i32);
+    mask.set_transform(multiply(&shift, &user));
+    let mut solid = shape.clone();
+    solid.style.color = opaque_of(&shape.style.color);
+    paint_shape(&mut mask, v, &solid, mosaic, &mut None);
+    let mask = mask.snapshot();
+
+    let mut layer = Canvas2d::new(w as i32, h as i32);
+    layer.draw_image(&under, 0.0, 0.0, w, h, 0.0, 0.0, w, h);
+    layer.set_composite("multiply");
+    // A line under or round the words is drawn at the ink's hue in full.
+    let line = shape.kind == ShapeType::Highlight && band_of(&shape.style) != BandStyle::Marker;
+    layer.set_fill_color(if line {
+        &solid.style.color
+    } else {
+        &shape.style.color
+    });
+    layer.fill_rect(0.0, 0.0, w, h);
+    layer.set_composite("destination-in");
+    layer.draw_image(&mask, 0.0, 0.0, w, h, 0.0, 0.0, w, h);
+    let image = layer.snapshot();
+
+    ctx.save();
+    ctx.set_transform([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
+    ctx.draw_image(&image, 0.0, 0.0, w, h, x, y, w, h);
+    ctx.restore();
+}
+
+/// The whole device pixels of `ctx` a marker may paint, `[x, y, w, h]`; `None` for none.
+fn marker_area(ctx: &Canvas2d, v: &Viewport, shape: &Shape) -> Option<[f64; 4]> {
+    let user = ctx.get_transform();
+    let b = bounds(shape);
+    let grow = shape.style.size + 2.0;
+    let corners = [
+        (b.min_x - grow, b.min_y - grow),
+        (b.max_x + grow, b.min_y - grow),
+        (b.max_x + grow, b.max_y + grow),
+        (b.min_x - grow, b.max_y + grow),
+    ]
+    .map(|(x, y)| {
+        let (sx, sy) = to_screen(v, x, y);
+        (
+            user[0] * sx + user[2] * sy + user[4],
+            user[1] * sx + user[3] * sy + user[5],
+        )
+    });
+    let (ex, ey, ew, eh) = ctx.extent();
+    let low = |pick: fn(&(f64, f64)) -> f64, from: f64| {
+        corners
+            .iter()
+            .map(pick)
+            .fold(f64::INFINITY, f64::min)
+            .max(from)
+            .floor()
+    };
+    let high = |pick: fn(&(f64, f64)) -> f64, to: f64| {
+        corners
+            .iter()
+            .map(pick)
+            .fold(f64::NEG_INFINITY, f64::max)
+            .min(to)
+            .ceil()
+    };
+    let (x0, y0) = (low(|p| p.0, ex), low(|p| p.1, ey));
+    let (x1, y1) = (high(|p| p.0, ex + ew), high(|p| p.1, ey + eh));
+    (x1 > x0 && y1 > y0).then_some([x0, y0, x1 - x0, y1 - y0])
 }
 
 /// How far a soft shadow of `blur` drops: 3 for every 10 it blurs. Divided last, so the

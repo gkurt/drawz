@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 import { GROUP_INHERITANCE } from "#src/model/frames.ts";
 import { fromTRS } from "#src/model/matrix.ts";
-import { RULER_DEPTH, RULER_UNITS, type RulerUnit, type Shape } from "#src/model/shapes.ts";
+import { DEFAULT_STYLE, multiplies,  RULER_DEPTH, RULER_UNITS, type RulerUnit, type Shape } from "#src/model/shapes.ts";
 import { GRID_CONSTANTS, gridPlan, minus, type GridPlan, type GridScope } from "./grid.ts";
 import { lineRuns, lineWidth } from "./measure.ts";
 import {
@@ -462,6 +462,16 @@ const tabs = TABS.map((c) => ({
   width: lineWidth(c.line, advance),
 }));
 
+/** Marks by kind, some a highlighter's, each asked to multiply and not. */
+const blends = (["stroke", "highlight", "rect", "text", "image"] as const).flatMap((type) =>
+  [true, false].flatMap((marker) =>
+    (["multiply", "over", "screen", undefined] as (string | undefined)[]).map((blend) => {
+      const style = { ...DEFAULT_STYLE, marker, ...(blend ? { blend } : {}) } as typeof DEFAULT_STYLE;
+      return { type, marker, blend: blend ?? null, multiplies: multiplies({ type, style }) };
+    }),
+  ),
+);
+
 const out = {
   comment: [
     "Cross-language parity for the drawing renderer, shared by",
@@ -473,6 +483,7 @@ const out = {
   constants: GRID_CONSTANTS,
   gridPlan: plans,
   minus: wipes,
+  blends,
   viewports,
   advance: ADVANCE,
   tabs,

@@ -11,9 +11,10 @@
 //! order: the picture, and the ink painted before it, read back from the canvas being painted.
 //! A magnifier's lens enlarges the same, so a lens over a mosaic shows the mosaic.
 
-use drawz_canvas::canvas2d::Canvas2d;
+use drawz_canvas::canvas2d::{Canvas2d, Image};
 use drawz_canvas::paint::Paint;
 
+use crate::model::color::{alpha_of, opaque_of};
 use crate::model::erased::ErasedTrail;
 use crate::model::matrix::multiply;
 use crate::model::shapes::{
@@ -467,6 +468,27 @@ impl<'a> MosaicPass<'a> {
             col += 1.0;
         }
         ctx.fill_polygons(6, &xy, &rgba);
+    }
+
+    /// What shows under `area` of `ctx`, opaque, for ink multiplied with it. `None` where that is
+    /// the canvas's own ink over nothing known, or over white, which multiplies to itself: the
+    /// canvas's own compositing is then right, and keeps the ground's guides showing through.
+    pub(crate) fn behind(&mut self, ctx: &mut Canvas2d, area: Area) -> Option<Image> {
+        let user = ctx.get_transform();
+        let paper = self.paper.as_deref().filter(|p| alpha_of(p) >= 1.0);
+        let white = paper.is_some_and(|p| opaque_of(p).eq_ignore_ascii_case("#ffffff"));
+        let (w, h) = ctx.size();
+        let known = match paper {
+            Some(_) => !white,
+            // Not where mosaics are left for the picture's owner: read there, the picture would
+            // show through the ink what they hide.
+            None => {
+                matches!(self.source, MosaicSource::Backdrop(_))
+                    && self.snapshot((f64::from(w), f64::from(h)), user)
+            }
+        };
+        (known && self.under(ctx, user, area, Ground::Picture))
+            .then(|| self.region.as_mut().expect("under built it").snapshot())
     }
 
     /// What is under `area` of `ctx` as a mosaic sees it, into [`Self::region`]: the ink painted

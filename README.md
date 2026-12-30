@@ -95,6 +95,11 @@ What only the app knows, each with a web default:
 - `createDrawing({ palette: { colors, backgrounds } })`: the colours the drawing offers. The
   toolbar's swatches, the number keys and the selection bar all read `controller.palette()`,
   and the first ink is the one the drawing starts with.
+- `controller.setStyle({ blend: 'multiply' })`: the Highlighter's ink multiplied with what is
+  under it, as a real marker's is, so writing stays as dark as it was, whatever the ink's
+  opacity (`highlight`). Marks already made keep the way they were laid. Over a picture the
+  page shows under the drawing, the surface needs that picture as its `backdrop` to blend with
+  it. An SVG says it as `mix-blend-mode`, which a reader that knows none of it lays over.
 - `setLook({ accent, handle, hover, dot, fonts })` (`drawz`): the accent the selection, caret
   and grid wear, and the font stack for each face (`hand`, `sans`, `mono`), for both renderers.
   One per page; every surface repaints, so a theme switch sets it again. Peers wrap the same

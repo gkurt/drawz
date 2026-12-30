@@ -2,6 +2,7 @@ import {
   comparePaint,
   type Geometry,
   type ImageGeometry,
+  multiplies,
   paintBand,
   type Shape,
   strokeLength,
@@ -245,11 +246,11 @@ export function withSceneDrafts(ctl: ControllerState, shapes: Shape[]): Shape[] 
 /**
  * Whether a draft paints with the scene rather than on the live layer over it: a spotlight
  * belongs under the ink ({@link paintBand}), and a mosaic hides the ink under it and a lens
- * enlarges it, which only the scene's canvas holds. On the live layer a spotlight's dim lay over every mark, and over
+ * enlarges it, which only the scene's canvas holds, as a marker multiplied with it needs. On the live layer a spotlight's dim lay over every mark, and over
  * the dim the scene's spotlights already paint.
  */
 export function paintsWithScene(draft: Shape): boolean {
-  return draft.type === 'mosaic' || draft.type === 'magnifier' || paintBand(draft) < 2;
+  return draft.type === 'mosaic' || draft.type === 'magnifier' || paintBand(draft) < 2 || multiplies(draft);
 }
 
 /** In-flight drafts that paint with the scene, local first; see {@link shapesForRender}. */

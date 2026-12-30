@@ -8,7 +8,7 @@ pub use drawz_canvas::path::{path_data, Seg};
 use drawz_canvas::path::{rect_path, Path};
 
 use crate::model::matrix::multiply;
-use crate::model::shapes::{Shape, ShapeType, Transform};
+use crate::model::shapes::{multiplies, Shape, ShapeType, Transform};
 use crate::render::mosaic::{MosaicPass, MosaicSource};
 use crate::render::renderer::paint_shape;
 
@@ -21,6 +21,8 @@ pub struct MarkPath {
     /// `#rrggbb`, or `#rrggbbaa` for see-through ink.
     pub color: String,
     pub pen: Pen,
+    /// Multiplied with what is under it, rather than laid over: a highlighter's, set to.
+    pub multiply: bool,
 }
 
 /// How a path is painted.
@@ -70,7 +72,10 @@ pub fn mark_paths(shape: &Shape) -> Option<Vec<MarkPath>> {
     ) {
         return None;
     }
-    let mut recorder = Recorder::default();
+    let mut recorder = Recorder {
+        multiply: multiplies(shape),
+        ..Recorder::default()
+    };
     let mut pass = MosaicPass::new(MosaicSource::Neutral, None);
     paint_shape(&mut recorder, &IDENTITY, shape, &mut pass, &mut None);
     Some(recorder.done)
@@ -108,6 +113,7 @@ struct Recorder {
     state: State,
     saved: Vec<State>,
     path: Path,
+    multiply: bool,
     done: Vec<MarkPath>,
 }
 
@@ -118,7 +124,12 @@ impl Recorder {
             .iter()
             .any(|s| !matches!(s, Seg::Move(..) | Seg::Close))
         {
-            self.done.push(MarkPath { segs, color, pen });
+            self.done.push(MarkPath {
+                segs,
+                color,
+                pen,
+                multiply: self.multiply,
+            });
         }
     }
 

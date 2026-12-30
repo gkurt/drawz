@@ -163,3 +163,22 @@ fn a_mark_beside_a_mosaic_stays_paths() {
     let out = written(&[beside, mosaic_over(20.0, 20.0)], None);
     assert!(out.to_lowercase().contains("#c8102e"), "{out}");
 }
+
+#[test]
+fn a_multiplied_highlight_is_multiplied_by_the_file_and_stays_a_path() {
+    let style = serde_json::json!({ "color": "#FFD400", "size": 4, "blend": "multiply" });
+    let band = shape("highlight", serde_json::json!({ "w": 120, "h": 30 }), style);
+    let blended = "mix-blend-mode:multiply";
+    // Beside a mosaic too, where every mark is also painted onto pixels.
+    for shapes in [
+        vec![red_box(None), band.clone()],
+        vec![band.clone(), mosaic_over(240.0, 150.0)],
+    ] {
+        let out = written(&shapes, Some("#ffffff"));
+        assert_eq!(out.matches(blended).count(), 1, "{out}");
+        assert!(out.to_lowercase().contains("#ffd400"), "{out}");
+        assert_eq!(out.matches("<g").count(), out.matches("</g>").count());
+    }
+    let plain = written(&[red_box(None)], None);
+    assert!(!plain.contains(blended));
+}

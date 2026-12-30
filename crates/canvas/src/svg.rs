@@ -102,6 +102,13 @@ impl Svg {
         self.style.push_str(css);
     }
 
+    /// Paint what follows, until the state saved now is restored, multiplied with what is under
+    /// it. A reader that knows no `mix-blend-mode` lays it over instead.
+    pub fn multiply(&mut self) {
+        self.body.push_str(r#"<g style="mix-blend-mode:multiply">"#);
+        self.state.open += 1;
+    }
+
     /// Cover the whole drawing in `color`, but for the current path: a dim with holes. The
     /// holes are the path's union, however they overlap.
     pub fn fill_outside_path(&mut self, color: &str) {

@@ -177,7 +177,14 @@ export interface Style {
    * never continues a run, where the pen's does both.
    */
   marker?: boolean;
+  /** How the Highlighter's ink lies on what is under it: over it, or multiplied with it as a
+   *  real marker's is, so writing under it stays as dark as it was. Absent is over. Read through
+   *  {@link multiplies}. */
+  blend?: InkBlend;
 }
+
+/** How a marker's ink lies on what is under it. */
+export type InkBlend = 'over' | 'multiply';
 
 /** How an outline or a segment is drawn. */
 export type LineDash = 'solid' | 'dashed' | 'dotted';
@@ -772,14 +779,22 @@ export interface HighlightGeometry extends BoxGeometry {
   marked?: string;
 }
 
+/** Whether a mark is multiplied with what is under it: a marker's stroke or a highlight set to
+ *  ({@link Style.blend}). No other mark is, whatever its style carries from the palette. */
+export function multiplies(shape: Pick<Shape, 'type' | 'style'>): boolean {
+  if (shape.style.blend !== 'multiply') return false;
+  return shape.type === 'highlight' || (shape.type === 'stroke' && shape.style.marker === true);
+}
+
 /**
  * Whether this band hides the writing rather than marking it: a highlight taken all the
  * way to opaque covers the words instead of colouring them, and is a redaction. A line
- * under, through or round them hides nothing, however opaque. The one
+ * under, through or round them hides nothing, however opaque, nor does one multiplied with
+ * them. The one
  * predicate, because it decides both how it reads and whether it may carry text.
  */
 export function isRedaction(shape: Shape): boolean {
-  return shape.type === 'highlight' && bandOf(shape.style) === 'marker' && alphaOf(shape.style.color) >= 1;
+  return shape.type === 'highlight' && bandOf(shape.style) === 'marker' && alphaOf(shape.style.color) >= 1 && !multiplies(shape);
 }
 
 /**

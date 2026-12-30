@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { GROUP_INHERITANCE } from '#src/model/frames.ts';
-import { RULER_UNITS, type RulerUnit, type Shape, type Transform } from '#src/model/shapes.ts';
+import { DEFAULT_STYLE, type InkBlend, multiplies, RULER_UNITS, type RulerUnit, type Shape, type Transform } from '#src/model/shapes.ts';
 import { GRID_CONSTANTS, type GridPlan, gridPlan, type GridScope, minus } from './grid.ts';
 import { type LineRun, lineRuns, lineWidth } from './measure.ts';
 import {
@@ -47,6 +47,7 @@ interface Fixtures {
     canvas: { w: number; h: number };
     plan: GridPlan | null;
   }[];
+  blends: { type: Shape['type']; marker: boolean; blend: InkBlend | null; multiplies: boolean }[];
   minus: { why: string; outer: Box; inner: Box; out: Box[] }[];
   viewports: {
     why: string;
@@ -124,6 +125,13 @@ describe('parity fixtures', () => {
 
   it('wipes the same rectangles when the wake shrinks', () => {
     for (const c of fixtures.minus) assert.deepEqual(minus(c.outer, c.inner), c.out, c.why);
+  });
+
+  it('multiplies the marks the fixture says are multiplied', () => {
+    for (const { type, marker, blend, multiplies: theirs } of fixtures.blends) {
+      const style = { ...DEFAULT_STYLE, marker, ...(blend ? { blend } : {}) };
+      assert.equal(multiplies({ type, style }), theirs, `${type} ${marker} ${blend}`);
+    }
   });
 
   it('maps every point through every viewport the same way', () => {

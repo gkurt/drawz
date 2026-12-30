@@ -742,3 +742,109 @@ fn a_marker_is_the_same_size_on_the_page_at_every_zoom() {
         );
     }
 }
+
+/// A backdrop of one colour.
+struct Plain(&'static str);
+
+impl crate::render::mosaic::Backdrop for Plain {
+    fn paint(&mut self, ctx: &mut Canvas2d) -> bool {
+        ctx.set_fill_color(self.0);
+        ctx.fill_rect(0.0, 0.0, 100.0, 100.0);
+        true
+    }
+}
+
+fn boxed(kind: &str, at: [f64; 4], z: &str, style: serde_json::Value) -> Shape {
+    serde_json::from_value(serde_json::json!({
+        "id": z, "type": kind, "transform": [1, 0, 0, 1, at[0], at[1]],
+        "geometry": { "w": at[2], "h": at[3] }, "style": style,
+        "z": z, "parentId": null,
+        "transformInheritance": { "translate": true, "rotate": true, "scale": true },
+        "deleted": false
+    }))
+    .expect("a shape")
+}
+
+/// A yellow highlight across the middle of a page 100 units square, over a black box on the
+/// left of it, and the RGBA of what is painted `at` two places: over the box, and beside it.
+fn highlighted(
+    blend: Option<&str>,
+    first: Shape,
+    source: MosaicSource,
+    paper: Option<&str>,
+) -> [Vec<u8>; 2] {
+    let mut style = serde_json::json!({ "color": "#FFD400", "size": 4 });
+    if let Some(blend) = blend {
+        style["blend"] = blend.into();
+    }
+    let shapes = [
+        first,
+        boxed("highlight", [0.0, 30.0, 100.0, 40.0], "b", style),
+    ];
+    let ground = Ground {
+        color: paper.map(String::from),
+        pattern: "none".into(),
+        spacing: 20.0,
+        sheet: None,
+    };
+    let mut ctx = Canvas2d::new(100, 100);
+    let v = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+    let paint = GroundPaint {
+        ground: &ground,
+        guides: false,
+        custom: None,
+    };
+    draw_scene(&mut ctx, &v, &shapes, None, source, None, None, Some(paint));
+    let px = ctx.pixels();
+    // Rows are BGRA.
+    [25, 75].map(|x| {
+        let p = &px[(50 * 100 + x) * 4..][..4];
+        vec![p[2], p[1], p[0], p[3]]
+    })
+}
+
+fn black_box() -> Shape {
+    let style = serde_json::json!({ "color": "#000000", "fill": "#000000", "size": 1 });
+    boxed("rect", [5.0, 5.0, 40.0, 90.0], "a", style)
+}
+
+#[test]
+fn a_multiplied_highlight_leaves_what_is_under_it_as_dark_as_it_was() {
+    let yellow = vec![255, 212, 0, 255];
+    let black = vec![0, 0, 0, 255];
+    let over = highlighted(None, black_box(), MosaicSource::Neutral, Some("#ffffff"));
+    assert_eq!(
+        over,
+        [yellow.clone(), yellow.clone()],
+        "laid over by default"
+    );
+    for paper in [Some("#ffffff"), None] {
+        let [on, beside] = highlighted(Some("multiply"), black_box(), MosaicSource::Neutral, paper);
+        assert_eq!((on, beside), (black.clone(), yellow.clone()), "{paper:?}");
+    }
+    let cyan = Some("#00ffff");
+    let [on, beside] = highlighted(Some("multiply"), black_box(), MosaicSource::Neutral, cyan);
+    assert_eq!(
+        (on, beside),
+        (black.clone(), vec![0, 212, 0, 255]),
+        "a ground too"
+    );
+    let mut picture = Plain("#00ffff");
+    let source = MosaicSource::Backdrop(&mut picture);
+    let [on, beside] = highlighted(Some("multiply"), black_box(), source, None);
+    assert_eq!(
+        (on, beside),
+        (black, vec![0, 212, 0, 255]),
+        "and the page's picture"
+    );
+}
+
+#[test]
+fn a_multiplied_highlight_over_a_mosaic_left_to_its_owner_shows_none_of_the_picture() {
+    let style = serde_json::json!({ "color": "#000000", "size": 4 });
+    let mosaic = boxed("mosaic", [5.0, 5.0, 40.0, 90.0], "a", style);
+    let mut picture = Plain("#00ffff");
+    let source = MosaicSource::PunchOver(&mut picture);
+    let [on, _] = highlighted(Some("multiply"), mosaic, source, None);
+    assert_eq!(on, [255, 212, 0, 255], "the ink alone");
+}
