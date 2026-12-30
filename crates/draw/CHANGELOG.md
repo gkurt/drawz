@@ -1,3 +1,29 @@
+## drawz@0.8.0
+
+### A picker's colour maths in Rust
+
+`drawz::toolbar::color`: `Hsv` and hex both ways, `shade_corners`, `shade_at`, `shade_point`, `working_hue`, the nudges, `contrast_on`, `parse_color` and `format_color`, answering as `drawz/toolbar` does.
+
+### A colour's tones in Rust
+
+`drawz::model::palette::tones_of` and `shade`.
+
+### The Rust crate without Skia
+
+`drawz` paints behind a `render` feature, on by default. With `default-features = false`, `drawz::model`, `drawz::sync`, `drawz::pointer` and `drawz::toolbar` build with no Skia and no C++ toolchain; `drawz::render` and `drawz::export` need the feature.
+
+### The size and history keys as data
+
+`SIZE_GLYPHS`, `HISTORY_GLYPHS` and `glyphSvg` in `drawz/toolbar`; in Rust `SizeMeaning::glyph`, `HISTORY_KEYS` and `glyph_svg`.
+
+### What a tool's colour and size start as, in Rust
+
+`ColorRole::default_color` and `SizeMeaning::default_size`, as `brushDefaults` answers.
+
+### `DEFAULT_TOOLS` is in `drawz/toolbar`
+
+It moved out of the registry's `drawz-toolbar` item, so a bar of any kind lays out the same tools; import it from `drawz/toolbar`. `wornTool` is the tool a stack's key wears. Both are in Rust as `drawz::toolbar::layout`.
+
 ## drawz@0.7.0
 
 ### Crop, turn, flip and resize the picture under a drawing, in the drawing's own undo history

@@ -1,64 +1,39 @@
 core:changelogs:
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### Crop, turn, flip and resize the picture under a drawing, in the drawing's own undo history\n\n`PictureEditor` in `drawz/web`: `crop` keeps the marks editable, `rotate`, `flip` and `resize` make them part of the picture, and Undo gives them back. `paint` and `backdrop` show the picture under a surface, `render` is the whole at its own size, and `stages` lists the steps with the ink laid before each.\n\n### `controller.bakeInk(edit, place?)` and `controller.settle()`\n\nThe first takes every mark away as one action with an edit of the app's; the second submits an open text box, drops a gesture and lets go of the selection.\n\n### `camera: { extent }` says what a camera fits\n"
-    filename: picture-editor.md
+  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### A picker's colour maths in Rust\n\n`drawz::toolbar::color`: `Hsv` and hex both ways, `shade_corners`, `shade_at`, `shade_point`, `working_hue`, the nudges, `contrast_on`, `parse_color` and `format_color`, answering as `drawz/toolbar` does.\n\n### A colour's tones in Rust\n\n`drawz::model::palette::tones_of` and `shade`.\n"
+    filename: colour-maths-in-rust.md
     v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### The Highlighter's ink can be multiplied with what is under it\n\n`controller.setStyle({ blend: 'multiply' })` keeps writing under a marker as dark as it was: over ink, the ground and the surface's `backdrop`, in an exported picture, and in an SVG as `mix-blend-mode`. Laid over stays the default. In Rust it is `Style::blend`, and `MarkPath::multiply` for a surface drawing the paths itself.\n"
-    filename: highlighter-multiply.md
+  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### The Rust crate without Skia\n\n`drawz` paints behind a `render` feature, on by default. With `default-features = false`, `drawz::model`, `drawz::sync`, `drawz::pointer` and `drawz::toolbar` build with no Skia and no C++ toolchain; `drawz::render` and `drawz::export` need the feature.\n"
+    filename: crate-without-skia.md
     v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: patch\n---\n\n### `useDrawing` and `DrawingCanvas` call the latest render's callbacks\n\nA rerender or a hot reload no longer leaves the drawing calling stale hooks or options; a new `viewport` refits the page, `pictureSources` follows the prop, and `configureInk` with the same source again is ignored rather than throwing.\n"
-    filename: react-follows-latest-render.md
+  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### The size and history keys as data\n\n`SIZE_GLYPHS`, `HISTORY_GLYPHS` and `glyphSvg` in `drawz/toolbar`; in Rust `SizeMeaning::glyph`, `HISTORY_KEYS` and `glyph_svg`.\n\n### What a tool's colour and size start as, in Rust\n\n`ColorRole::default_color` and `SizeMeaning::default_size`, as `brushDefaults` answers.\n"
+    filename: size-and-history-keys.md
     v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### The tools as data for a native toolbar\n\n`drawz::toolbar::tools` in Rust: `TOOLS` with each tool's id, name, default keys, SVG icon, colour role and size meaning, `ColorRole::presets`, `SizeMeaning::range` and `font_size_for`; `COLORS` and `BACKGROUNDS` in `model::palette`, and the parameter ranges in `model::shapes`. All are held to the TypeScript by the parity fixtures.\n\n### Every tool's icon as SVG\n\n`TOOL_GLYPHS` and `toolSvg(tool, color)` in `drawz/toolbar`.\n"
-    filename: tools-as-data.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### A toolbar shows and changes the zoom\n\n`ToolbarModel.state.zoom` is the camera's level and whether it is at an end, and `model.zoom('in' | 'out' | 'actual' | 'fit')` changes it. A toolbar in another window sends `{ kind: 'zoom', to }`, run with `applyCommand(controller, command, drawing.camera)`.\n\n### The size control prints the font size of held text\n\n`sizeShown` was a stroke's width for selected text; `sizeMeaning` is now `font` for it, as for the Text tool, and `selectionStyle().fontSize` is the size itself.\n"
-    filename: toolbar-zoom.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### A camera keeps the view it was set to before its surface had a size\n\nThe opening view no longer replaces it. `camera: { view: 'fit' }` opens on the whole drawing, as `surface.camera.fit()` does when called that early.\n"
-    filename: camera-keeps-the-view.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### The number keys can colour the selection, and Escape can return to Select\n\n`keys: { colors: 'selection', escape: 'select' }`. The defaults stay: the keys colour the next mark, and Escape puts the tool down.\n\n### A swatch keeps see-through ink see-through\n\nPicking a toolbar swatch for a held highlighter stroke no longer lays it on opaque (`swatchChange`).\n"
-    filename: keys-follow-the-selection.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### An arrow's head is the same size at every zoom and when exported\n\nA thin line's head has a least size in page units, not in screen pixels, so it no longer changes against its line with the scale it is painted at.\n"
-    filename: arrow-heads-in-page-units.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### A mark as plain paths in Rust\n\n`drawz::render::paths::mark_paths(&shape)` gives the fills and strokes a freehand stroke, a line, an arrow with its heads, a rectangle or an ellipse is painted with, in page units, with no canvas. `drawz_canvas::path` has the path builder and `path_data`.\n"
-    filename: marks-as-paths.md
+  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### `DEFAULT_TOOLS` is in `drawz/toolbar`\n\nIt moved out of the registry's `drawz-toolbar` item, so a bar of any kind lays out the same tools; import it from `drawz/toolbar`. `wornTool` is the tool a stack's key wears. Both are in Rust as `drawz::toolbar::layout`.\n"
+    filename: default-layout.md
     v: 0.0.0
 core:packages:
   - changelogIds:
-      - picture-editor.md
-      - highlighter-multiply.md
-      - react-follows-latest-render.md
-      - tools-as-data.md
-      - toolbar-zoom.md
-      - camera-keeps-the-view.md
-      - keys-follow-the-selection.md
-      - arrow-heads-in-page-units.md
-      - marks-as-paths.md
+      - colour-maths-in-rust.md
+      - crate-without-skia.md
+      - size-and-history-keys.md
+      - default-layout.md
     id: npm:drawz
     updated: true
   - id: cargo:drawz-web
     updated: true
   - id: cargo:drawz-canvas
     updated: true
-  - id: cargo:drawz-pointer
-    updated: true
   - changelogIds:
-      - picture-editor.md
-      - highlighter-multiply.md
-      - react-follows-latest-render.md
-      - tools-as-data.md
-      - toolbar-zoom.md
-      - camera-keeps-the-view.md
-      - keys-follow-the-selection.md
-      - arrow-heads-in-page-units.md
-      - marks-as-paths.md
+      - colour-maths-in-rust.md
+      - crate-without-skia.md
+      - size-and-history-keys.md
+      - default-layout.md
     id: cargo:drawz
+    updated: true
+  - id: cargo:drawz-pointer
     updated: true
 npm:packages:
   - id: npm:drawz
-  - id: npm:drawz-example-basic
   - id: npm:drawz-example-shadcn
   - id: npm:drawz-example-home
+  - id: npm:drawz-example-basic
