@@ -33,6 +33,7 @@ export {
   storedPick,
   workingHue,
 } from './color.ts';
+export { TOOL_GLYPHS, toolSvg } from './glyphs.ts';
 export {
   ACTION_LABELS,
   actionOf,

@@ -255,11 +255,16 @@ pub fn spot_is_ellipse(style: &Style) -> bool {
     style.spot.as_deref() == Some("ellipse")
 }
 
+/// How far a magnifier enlarges, its ends and what it opens at.
+pub const ZOOM_MIN: f64 = 1.5;
+pub const ZOOM_MAX: f64 = 6.0;
+pub const DEFAULT_ZOOM: f64 = 2.5;
+
 /// How far a magnifier enlarges, held to its range.
 pub fn zoom_of(style: &Style) -> f64 {
     match style.zoom {
-        Some(z) if z.is_finite() => z.clamp(1.5, 6.0),
-        _ => 2.5,
+        Some(z) if z.is_finite() => z.clamp(ZOOM_MIN, ZOOM_MAX),
+        _ => DEFAULT_ZOOM,
     }
 }
 
@@ -584,6 +589,23 @@ pub fn background_of(style: &Style) -> &str {
     style.background.as_deref().unwrap_or(BONE)
 }
 
+/// What the size control can be set to, in logical units: a hairline to a broad marker.
+pub const SIZE_MIN: f64 = 1.0;
+pub const SIZE_MAX: f64 = 32.0;
+
+/// The ink and the size the next mark has until someone picks another.
+pub const DEFAULT_COLOR: &str = "#C8102E";
+pub const DEFAULT_SIZE: f64 = 4.0;
+
+/// The strength dial's ends, and what a mosaic opens at.
+pub const MOSAIC_STRENGTH_MIN: f64 = 1.0;
+pub const MOSAIC_STRENGTH_MAX: f64 = 12.0;
+pub const DEFAULT_MOSAIC_STRENGTH: f64 = 4.0;
+
+/// How far a corner can be rounded, and the widest a picture's frame is set.
+pub const RADIUS_MAX: f64 = 160.0;
+pub const BORDER_MAX: f64 = 24.0;
+
 /// How see-through a marker is when nobody has said otherwise.
 pub const HIGHLIGHT_ALPHA: f64 = 0.35;
 
@@ -778,6 +800,11 @@ pub fn is_constrained_text(shape: &Shape) -> bool {
 /// Whether a picture wears a box the user drew rather than one its own pixels gave it.
 pub fn is_constrained_image(shape: &Shape) -> bool {
     shape.kind == ShapeType::Image && shape.geometry.constrained == Some(true)
+}
+
+/// A counter's radius for a brush size.
+pub fn counter_radius(size: f64) -> f64 {
+    size.max(7.0)
 }
 
 /// How tall the digits in a badge of radius `r` are drawn.

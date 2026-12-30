@@ -1,4 +1,5 @@
 import type { CursorIntent } from '#src/index.ts';
+import { TOOL_GLYPHS } from '#toolbar/glyphs.ts';
 
 /**
  * A tool's mark in a cursor: SVG markup in a `box`-unit square, drawn as strokes (an outline
@@ -16,26 +17,20 @@ export interface CursorGlyph {
  */
 export const LUCIDE_CURSOR_GLYPHS: Readonly<Record<string, CursorGlyph>> = Object.fromEntries(
   Object.entries({
+    rect: TOOL_GLYPHS.rect,
+    ellipse: TOOL_GLYPHS.ellipse,
+    image: TOOL_GLYPHS.image,
+    counter: TOOL_GLYPHS.counter,
+    ruler: TOOL_GLYPHS.ruler,
+    spotlight: TOOL_GLYPHS.spotlight,
+    magnifier: TOOL_GLYPHS.magnifier,
+    stamp: TOOL_GLYPHS.stamp,
+    comment: TOOL_GLYPHS.comment,
+    // Outlines where the toolbar's are solid, which blots at a cursor's size.
     line: '<path d="M5 12h14"/>',
     arrow: '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
-    rect: '<rect width="18" height="18" x="3" y="3" rx="2"/>',
-    ellipse: '<circle cx="12" cy="12" r="10"/>',
-    image:
-      '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
-    counter:
-      '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
     mosaic:
       '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>',
-    ruler:
-      '<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/>',
-    spotlight:
-      '<path d="M12 13v1"/><path d="M17 2a1 1 0 0 1 1 1v4a3 3 0 0 1-.6 1.8l-.6.8A4 4 0 0 0 16 12v8a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2v-8a4 4 0 0 0-.8-2.4l-.6-.8A3 3 0 0 1 6 7V3a1 1 0 0 1 1-1z"/><path d="M6 6h12"/>',
-    magnifier:
-      '<circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/>',
-    stamp:
-      '<path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-6 0c0 2 1 2 1 3.5V13"/><path d="M20 15.5a2.5 2.5 0 0 0-2.5-2.5h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1z"/><path d="M5 22h14"/>',
-    comment:
-      '<path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/>',
     rotate: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
   }).map(([tool, body]) => [tool, { body, box: 24 }]),
 );

@@ -138,7 +138,10 @@ Three layers, each usable without the next:
   `applyCommand(controller, command, drawing.camera)`; `shownParams` is the selection's parameters as they
   cross, and `selectionBarAt` stands that window's bar beside the selection. How a selection bar lays out
   (`layoutParams`, `layoutActions`, `placeSelectionBar`, `popoverSide`), colour maths for a
-  picker, and the English labels are here too.
+  picker, and the English labels are here too, with each tool's icon as SVG (`TOOL_GLYPHS`,
+  `toolSvg`). A toolbar drawn natively reads the same from the `drawz` crate:
+  `drawz::toolbar::tools::TOOLS` has each tool's id, name, default keys, icon and what the
+  colour and size controls stand for, with their presets and ranges, and `font_size_for`.
 - `drawz/react/toolbar`: the model as Base UI parts with no look of their own:
   `DrawingToolbar` (`Tool`, `History`, `Swatches`, `Swatch`), `Size`, `SelectionBar`
   (fixed beside the selection, in a portal), `Param` and `HoldPopover` (a button whose
