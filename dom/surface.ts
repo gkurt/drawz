@@ -21,7 +21,7 @@ import {
 import { drawLive, forgetScene, keepScene, type PageClip } from '#web/index.ts';
 import { arrivalOf, type ArrivalOptions, DROP_ATTR, droppable, editable, land, type PlaceImage } from './arrive.ts';
 import { DRAWZ_ATTR } from './attr.ts';
-import { type Camera, type CameraHost, type CameraOptions, createCamera, opening, viewportOf, wheelZoom } from './camera.ts';
+import { type Camera, type CameraHost, type CameraOptions, createCamera, viewportOf, wheelZoom } from './camera.ts';
 import { toolCursor } from './cursor.ts';
 import { backdropEdges, type EdgeSnapOptions } from './edges.ts';
 import { placePicture } from './pick.ts';
@@ -200,8 +200,6 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
   const cameraOptions = options.camera === true ? {} : typeof options.camera === 'object' ? options.camera : null;
   const cameraHost: CameraHost = { size: () => size, extent: () => controller.extent(), moved: () => refit() };
   const camera = cameraOptions ? createCamera(cameraHost, cameraOptions) : null;
-  /** Whether the camera has had a size to open on. */
-  let opened = !!cameraOptions?.view;
   /** A drag panning the view, by the pointer that holds it. */
   let pan: { id: number; x: number; y: number } | null = null;
   let spaceHeld = false;
@@ -292,10 +290,7 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
       ctx?.setTransform(size.width > 0 ? canvas.width / size.width : 1, 0, 0, size.height > 0 ? canvas.height / size.height : 1, 0, 0);
       if (ctx) forgetScene(ctx);
     }
-    if (camera && !opened && size.width > 0 && size.height > 0) {
-      opened = true;
-      camera.set(opening(cameraHost, cameraOptions ?? {}));
-    }
+    camera?.open();
     refit();
   };
   // A new picture behind the ink: what the scene canvas kept from the old one is stale.

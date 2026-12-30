@@ -15,9 +15,10 @@ export interface CameraOptions {
   max?: number;
   /** Room left round what {@link Camera.fit} fits, in px. 32 by default. */
   margin?: number;
-  /** Where the view starts; absent, the drawing's extent at actual size where it fits, else
-   *  fitted, in the middle. */
-  view?: View;
+  /** Where the view starts once the surface has a size: a view, or `fit` for what
+   *  {@link Camera.fit} shows. Absent, the drawing's extent at actual size where it fits, else
+   *  fitted, in the middle. A view set before then stays. */
+  view?: View | 'fit';
 }
 
 /** A surface's own view of an edgeless page: panned and zoomed by the user, or by the page. */
@@ -31,7 +32,8 @@ export interface Camera {
   /** Zoom by `factor` about a point of the container (px), the middle by default. */
   zoomBy(factor: number, at?: { x: number; y: number }): void;
   panBy(dx: number, dy: number): void;
-  /** The drawing's extent (its sheet, else its marks) whole and in the middle. */
+  /** The drawing's extent (its sheet, else its marks) whole and in the middle; in a container
+   *  with no size yet, once it has one. */
   fit(): void;
   /** One unit to a px, about the middle. */
   actualSize(): void;
@@ -44,6 +46,13 @@ export interface CameraHost {
   size(): { width: number; height: number };
   extent(): { x: number; y: number; w: number; h: number } | null;
   moved(): void;
+}
+
+/** A camera as its surface holds it. */
+export interface SurfaceCamera extends Camera {
+  /** Take the view that waited for the container to have a size, once it has one: where the
+   *  camera starts, or a fit asked for before there was anything to fit in. */
+  open(): void;
 }
 
 export function viewportOf(view: View): Viewport {
@@ -66,11 +75,18 @@ export function fitted(
   };
 }
 
-export function createCamera(host: CameraHost, options: CameraOptions = {}): Camera {
+export function createCamera(host: CameraHost, options: CameraOptions = {}): SurfaceCamera {
   const min = options.min ?? 0.1;
   const max = options.max ?? 8;
   const margin = options.margin ?? 32;
-  let view: View = options.view ?? { zoom: 1, x: 0, y: 0 };
+  const start = options.view;
+  let view: View = typeof start === 'object' ? start : { zoom: 1, x: 0, y: 0 };
+  /** The view to take when the container has a size; none once the page or the user chose one. */
+  let waiting: 'opening' | 'fit' | null = start === 'fit' ? 'fit' : start ? null : 'opening';
+  const sized = () => {
+    const s = host.size();
+    return s.width > 0 && s.height > 0;
+  };
   const listeners = new Set<(view: View) => void>();
   const middle = () => {
     const s = host.size();
@@ -79,6 +95,7 @@ export function createCamera(host: CameraHost, options: CameraOptions = {}): Cam
   const set = (next: View) => {
     const zoom = Math.min(max, Math.max(min, next.zoom));
     if (!Number.isFinite(zoom) || !Number.isFinite(next.x) || !Number.isFinite(next.y)) return;
+    waiting = null;
     if (zoom === view.zoom && next.x === view.x && next.y === view.y) return;
     view = { zoom, x: next.x, y: next.y };
     host.moved();
@@ -89,6 +106,14 @@ export function createCamera(host: CameraHost, options: CameraOptions = {}): Cam
     // The page point under `at` stays under it.
     const k = z / view.zoom;
     set({ zoom: z, x: at.x - (at.x - view.x) * k, y: at.y - (at.y - view.y) * k });
+  };
+  const fit = () => {
+    if (!sized()) {
+      waiting = 'fit';
+      return;
+    }
+    const extent = host.extent();
+    set(extent ? fitted(extent, host.size(), margin, max) : { zoom: 1, x: 0, y: 0 });
   };
   return {
     get view() {
@@ -103,10 +128,11 @@ export function createCamera(host: CameraHost, options: CameraOptions = {}): Cam
     panBy(dx, dy) {
       set({ ...view, x: view.x + dx, y: view.y + dy });
     },
-    fit() {
-      const extent = host.extent();
-      if (extent) set(fitted(extent, host.size(), margin, max));
-      else set({ zoom: 1, x: 0, y: 0 });
+    fit,
+    open() {
+      if (!waiting || !sized()) return;
+      if (waiting === 'fit') fit();
+      else set(opening(host, options));
     },
     actualSize() {
       zoomTo(1, middle());

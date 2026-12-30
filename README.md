@@ -248,7 +248,9 @@ surface.camera?.fit();
 - **The camera** (`SurfaceOptions.camera`) pans with the wheel, a drag with Space held or the
   middle button, and two fingers; it zooms about the pointer with ⌘ or Ctrl and the wheel, and
   with a pinch. `surface.camera` has `fit()`, `actualSize()`, `zoomBy()`, `panBy()`, `set()` and
-  `subscribe()`.
+  `subscribe()`. It opens on the drawing at actual size, or whole where that is too big, once
+  its container has a size; `camera: { view }` or a `set()` before then is where it opens
+  instead, and `camera: { view: 'fit' }` or an early `fit()` opens it on the whole drawing.
 - **`CanvasPicker`** (`drawz-canvas` in the registry) offers the background from
   `palette.backgrounds`, the patterns drawn small, and three spacings, in the chrome's words.
 - **`DrawzMinimap`** (`drawz-map` in the registry) shows the drawing small in a corner while
