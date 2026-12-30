@@ -346,6 +346,7 @@ export function selectionStyle(ctl: ControllerState): SelectionStyle | null {
     color: summarize(shapes.map((s) => s.style.color)),
     background: summarize(shapes.map((s) => backgroundOf(s.style))),
     size: summarize(shapes.map((s) => styleSizeOf(s))),
+    fontSize: shapes.every((s) => s.type === 'text') ? summarize(shapes.map((s) => Math.round(fontSizeOf(s)))) : null,
     // Per option, never over the non-mosaics: `mosaicOf`'s fallback reads any shape's
     // `size` and would report a disagreement with a pen stroke that has no opinion.
     mosaic:

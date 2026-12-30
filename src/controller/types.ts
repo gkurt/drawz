@@ -187,6 +187,9 @@ export interface SelectionStyle {
    *  of `color` while what is selected only has a background (a mosaic's scrim). */
   background: FieldSummary<string>;
   size: FieldSummary<number>;
+  /** The font size across a selection that is nothing but text, in logical units; `null` for
+   *  any other, where {@link size} is a width for some of it. */
+  fontSize: FieldSummary<number> | null;
   /** The mosaic options across the selection's mosaics, or `null` with none. Its own
    *  summary because only some shapes answer for these controls; per option because each
    *  must be able to say "this selection disagrees about me". */

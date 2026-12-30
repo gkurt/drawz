@@ -76,6 +76,25 @@ describe('colorChange and sizeChange', () => {
     assert.equal(c.brush().sizeMeaning, 'size');
   });
 
+  it('prints the size of the letters held, and widths once anything else is held with them', () => {
+    const c = drawing();
+    c.setText(c.addText(10, 10, 35), 'big');
+    c.setTool('select');
+    c.selectAll();
+    assert.equal(c.brush().sizeMeaning, 'font');
+    assert.equal(c.brush().sizeShown, 35);
+    assert.equal(c.brush().sizeMixed, false);
+    c.applyBrushChange(sizeChange(c.brush(), c.getStyle(), 4));
+    assert.equal(c.brush().sizeShown, fontSizeFor('text', 4), 'and follows the slider');
+    c.setText(c.addText(10, 90, 50), 'bigger');
+    c.selectAll();
+    assert.equal(c.brush().sizeMixed, true);
+    drag(c, 'rect', 600, 660);
+    c.setTool('select');
+    c.selectAll();
+    assert.equal(c.brush().sizeMeaning, 'size');
+  });
+
   it('is what the size key steps', () => {
     const c = drawing();
     c.setTool('mosaic');

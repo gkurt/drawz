@@ -3,7 +3,7 @@
 import { ContextMenu } from '@base-ui/react/context-menu';
 import type { MapRegion } from 'drawz/dom';
 import { useChromeWords, useDragSelection, useLayerProps, type ViewControls, type ViewMap } from 'drawz/react/toolbar';
-import type { ChromeWords } from 'drawz/toolbar';
+import { type ChromeWords, ZOOM_STEP } from 'drawz/toolbar';
 import { Crop, Expand, Move, Shrink, ZoomIn, ZoomOut } from 'lucide-react';
 import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Hint, popupClass, type Side } from '@/components/drawz/drawz-toolbar';
@@ -252,9 +252,6 @@ export interface DrawzViewMenuProps {
   /** The page's own words, over the chrome's: for a page with no `ToolbarProvider` round it. */
   words?: Partial<ChromeWords>;
 }
-
-/** One press of Zoom in. */
-export const ZOOM_STEP = 1.6;
 
 /**
  * The zoom menu a right-click on a canvas opens, for what the gestures can't say: the zoom as

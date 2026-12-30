@@ -20,11 +20,48 @@ import {
   withOpacity,
 } from '#src/index.ts';
 
+/** A view a toolbar can zoom. A `drawz/dom` `Camera` is one. */
+export interface ZoomSource {
+  readonly view: { readonly zoom: number };
+  readonly min: number;
+  readonly max: number;
+  zoomBy(factor: number): void;
+  actualSize(): void;
+  fit(): void;
+  subscribe(listener: () => void): () => void;
+}
+
 /** A drawing a toolbar can drive: its controller, and word of every change to it. A
  *  `drawz/dom` `Drawing` is one. */
 export interface DrawingSource {
   readonly controller: Controller;
+  /** The view the drawing is shown through, where it can be zoomed. */
+  readonly camera?: ZoomSource | null;
   subscribe(listener: () => void): () => void;
+}
+
+/** The zoom, as a toolbar shows it. */
+export interface ToolbarZoom {
+  /** Pixels a page unit: 1 is actual size. */
+  level: number;
+  /** Whether it can go no further out, or in. */
+  atMin: boolean;
+  atMax: boolean;
+}
+
+/** Where a toolbar's zoom keys take the view: a step in or out, a page unit to a pixel, or
+ *  the whole drawing in it. */
+export type ZoomTo = 'in' | 'out' | 'actual' | 'fit';
+
+/** How much a step in or out zooms by. */
+export const ZOOM_STEP = 1.6;
+
+/** Zoom `camera` as a toolbar's key asks. */
+export function zoomTo(camera: ZoomSource, to: ZoomTo): void {
+  if (to === 'in') camera.zoomBy(ZOOM_STEP);
+  else if (to === 'out') camera.zoomBy(1 / ZOOM_STEP);
+  else if (to === 'actual') camera.actualSize();
+  else camera.fit();
 }
 
 /** Everything a toolbar shows, read once per change. The same object until something in it
@@ -68,6 +105,8 @@ export interface ToolbarState {
   selection: SelectionStyle | null;
   /** The number the Counter tool stamps next. */
   nextCounter: number;
+  /** The view's zoom; `null` where the drawing has no camera. */
+  zoom: ToolbarZoom | null;
 }
 
 /** Whether two answers say the same: the state is rebuilt per change but kept when equal. */
@@ -75,7 +114,14 @@ function same(a: ToolbarState, b: ToolbarState): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-function read(c: Controller): ToolbarState {
+/** The zoom as shown. A zoom within a thousandth of an end is at it: a pinch never lands exactly. */
+function zoomOf(camera: ZoomSource | null): ToolbarZoom | null {
+  if (!camera) return null;
+  const level = camera.view.zoom;
+  return { level, atMin: level <= camera.min * 1.001, atMax: level >= camera.max * 0.999 };
+}
+
+function read(c: Controller, camera: ZoomSource | null): ToolbarState {
   const style = c.getStyle();
   const sel = c.selectionStyle();
   const brush = brushControls(c.getTool(), style, sel);
@@ -101,6 +147,7 @@ function read(c: Controller): ToolbarState {
     style,
     selection: sel,
     nextCounter: c.nextCounterN(),
+    zoom: zoomOf(camera),
   };
 }
 
@@ -122,11 +169,17 @@ export class ToolbarModel {
   private readonly listeners = new Set<() => void>();
   private readonly changeListeners = new Set<() => void>();
   private stop: (() => void) | null = null;
+  /** The camera being heard, which is another one once the drawing is mounted elsewhere. */
+  private heard: { camera: ZoomSource; stop: () => void } | null = null;
 
   constructor(source: DrawingSource) {
     this.source = source;
     this.controller = source.controller;
-    this.current = read(this.controller);
+    this.current = read(this.controller, this.camera);
+  }
+
+  private get camera(): ZoomSource | null {
+    return this.source.camera ?? null;
   }
 
   get state(): ToolbarState {
@@ -147,16 +200,33 @@ export class ToolbarModel {
 
   /** Read the controller again, after the page changed it itself. */
   refresh(): void {
+    this.hearCamera();
     for (const listener of this.changeListeners) listener();
     if (!this.reread()) return;
     for (const listener of this.listeners) listener();
   }
 
   private reread(): boolean {
-    const next = read(this.controller);
+    const next = read(this.controller, this.camera);
     if (same(next, this.current)) return false;
     this.current = next;
     return true;
+  }
+
+  /** Follow the camera there is now, while anything listens. */
+  private hearCamera(): void {
+    const camera = this.stop ? this.camera : null;
+    if (camera === (this.heard?.camera ?? null)) return;
+    this.heard?.stop();
+    this.heard = camera && { camera, stop: camera.subscribe(() => this.zoomed()) };
+  }
+
+  /** The view moved: a pan shows nothing here, and only a zoom is read, as a pinch sends many. */
+  private zoomed(): void {
+    const zoom = zoomOf(this.camera);
+    if (zoom?.level === this.current.zoom?.level) return;
+    this.current = { ...this.current, zoom };
+    for (const listener of this.listeners) listener();
   }
 
   private listen(set: Set<() => void>, listener: () => void): () => void {
@@ -164,12 +234,14 @@ export class ToolbarModel {
     if (!this.stop) {
       this.reread();
       this.stop = this.source.subscribe(() => this.refresh());
+      this.hearCamera();
     }
     return () => {
       set.delete(listener);
       if (this.listeners.size + this.changeListeners.size > 0) return;
       this.stop?.();
       this.stop = null;
+      this.hearCamera();
     };
   }
 
@@ -224,6 +296,12 @@ export class ToolbarModel {
 
   act(action: SelectionAction): void {
     this.controller.selectionAction(action);
+    this.refresh();
+  }
+
+  /** Zoom the view the drawing is shown through; nothing where it has no camera. */
+  zoom(to: ZoomTo): void {
+    if (this.camera) zoomTo(this.camera, to);
     this.refresh();
   }
 

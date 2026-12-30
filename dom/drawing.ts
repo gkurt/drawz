@@ -1,4 +1,5 @@
 import { Controller, type ControllerHooks, type Point } from '#src/index.ts';
+import type { Camera } from './camera.ts';
 import { placePicture } from './pick.ts';
 import { fileSource } from './sources.ts';
 import { mountSurface, type Surface, type SurfaceOptions } from './surface.ts';
@@ -24,10 +25,12 @@ export interface MountOptions extends SurfaceOptions {
  */
 export interface Drawing {
   readonly controller: Controller;
+  /** The mounted surface's camera, where it asked for one: what a toolbar zooms. */
+  readonly camera: Camera | null;
   /** Show the drawing in `container`, taking over from any surface mounted before. */
   mount(container: HTMLElement, options?: MountOptions): Surface;
-  /** Hear every change to the drawing, and a tool or colour a shortcut picked; the answer
-   *  stops. A tool the page sets on `controller` itself is the page's to show. */
+  /** Hear every change to the drawing, a tool or colour a shortcut picked, and a surface
+   *  mounted or gone; the answer stops. A tool the page sets on `controller` itself is the page's to show. */
   subscribe(listener: () => void): () => void;
 }
 
@@ -71,6 +74,9 @@ export function createDrawing(hooks: DrawingHooks): Drawing {
   });
   return {
     controller,
+    get camera() {
+      return mounted?.camera ?? null;
+    },
     mount(container, options = {}) {
       mounted?.unmount();
       pick = options.pickImage;
@@ -89,6 +95,7 @@ export function createDrawing(hooks: DrawingHooks): Drawing {
               },
       });
       mounted = surface;
+      notify();
       return {
         ...surface,
         get viewport() {
@@ -99,7 +106,9 @@ export function createDrawing(hooks: DrawingHooks): Drawing {
         },
         unmount() {
           surface.unmount();
-          if (mounted === surface) mounted = null;
+          if (mounted !== surface) return;
+          mounted = null;
+          notify();
         },
       };
     },

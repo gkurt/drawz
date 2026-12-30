@@ -124,11 +124,12 @@ Three layers, each usable without the next:
 
 - `drawz/toolbar`: `ToolbarModel` reads what a toolbar shows (`state`: the tool, the
   colour and size of the selection or of the next mark, the palette, history, the selection's
-  actions and parameters) and changes it (`setTool`, `setColor`, `setSize`, `setParam`,
-  `act`, `undo`, ...). A controller says nothing about changes the page makes on it directly,
+  actions and parameters, the camera's `zoom`) and changes it (`setTool`, `setColor`, `setSize`,
+  `setParam`, `act`, `undo`, `zoom('in' | 'out' | 'actual' | 'fit')`, ...). `sizeShown` is the
+  number to print beside the size: a font size for the Text tool and for held text. A controller says nothing about changes the page makes on it directly,
   so a page that calls the controller itself calls `refresh()`. A toolbar in another window
   than the drawing sends `ToolbarCommand`s, which the drawing's side runs with
-  `applyCommand(controller, command)`; `shownParams` is the selection's parameters as they
+  `applyCommand(controller, command, drawing.camera)`; `shownParams` is the selection's parameters as they
   cross, and `selectionBarAt` stands that window's bar beside the selection. How a selection bar lays out
   (`layoutParams`, `layoutActions`, `placeSelectionBar`, `popoverSide`), colour maths for a
   picker, and the English labels are here too.

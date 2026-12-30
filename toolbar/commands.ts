@@ -12,12 +12,13 @@ import type {
   ThreadArea,
   ToolId,
 } from '#src/index.ts';
+import { type ZoomSource, type ZoomTo, zoomTo } from './model.ts';
 import type { ShownParam } from './params.ts';
 
 /**
  * What a toolbar asks of a drawing, as data: for a toolbar in another window (or process) than
  * the drawing, which sends these and has the drawing's side run them with {@link applyCommand}.
- * Each is one `Controller` call; the names are what crosses, so they stay put.
+ * Each is one `Controller` call but the zoom, which is the camera's; the names are what crosses, so they stay put.
  */
 export type ToolbarCommand =
   | { kind: 'tool'; tool: ToolId }
@@ -25,6 +26,8 @@ export type ToolbarCommand =
   | { kind: 'styleSelection'; style: Partial<Style> }
   | { kind: 'setParam'; key: string; value: ParamValue }
   | { kind: 'selectionAction'; action: SelectionAction }
+  /** Of the view the drawing is shown through, where it has a camera. */
+  | { kind: 'zoom'; to: ZoomTo }
   | { kind: 'undo' }
   | { kind: 'redo' }
   /** `keepOpenThreads` leaves the threads not yet resolved, as a drawing handed on for an answer does. */
@@ -67,8 +70,8 @@ export type ToolbarCommand =
   /** `by` null reopens it. */
   | { kind: 'threadResolve'; id: string; by?: Author | null };
 
-/** Runs `command` on the drawing. */
-export function applyCommand(controller: Controller, command: ToolbarCommand): void {
+/** Runs `command` on the drawing, shown through `camera` where it can be zoomed. */
+export function applyCommand(controller: Controller, command: ToolbarCommand, camera?: ZoomSource | null): void {
   const c = command;
   switch (c.kind) {
     case 'tool':
@@ -85,6 +88,9 @@ export function applyCommand(controller: Controller, command: ToolbarCommand): v
       return;
     case 'selectionAction':
       controller.selectionAction(c.action);
+      return;
+    case 'zoom':
+      if (camera) zoomTo(camera, c.to);
       return;
     case 'undo':
       controller.undo();

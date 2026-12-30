@@ -2,7 +2,7 @@ import { describe, it } from 'bun:test';
 import assert from 'node:assert/strict';
 import { alphaOf, BACKGROUNDS, COLORS, Controller, highlightOf, type SelectionAction } from '#src/index.ts';
 import { ACTION_LABELS, groupLabel, optionLabel, paramLabel } from './labels.ts';
-import { type DrawingSource, ToolbarModel } from './model.ts';
+import { type DrawingSource, ToolbarModel, ZOOM_STEP, type ZoomSource } from './model.ts';
 import { layoutActions, layoutParams, wornChoice } from './params.ts';
 import { placeSelectionBar } from './place.ts';
 
@@ -29,6 +29,78 @@ function drawRect(c: Controller): void {
   c.pointerMove({ x: 200, y: 160 });
   c.pointerUp({ x: 200, y: 160 });
 }
+
+/** A view that zooms, with how many listen to it. */
+function camera(zoom = 1): ZoomSource & { listening: () => number } {
+  const listeners = new Set<() => void>();
+  const view = { zoom };
+  const go = (to: number) => {
+    view.zoom = Math.min(8, Math.max(0.1, to));
+    for (const l of listeners) l();
+  };
+  return {
+    view,
+    min: 0.1,
+    max: 8,
+    zoomBy: (k) => go(view.zoom * k),
+    actualSize: () => go(1),
+    fit: () => go(0.5),
+    subscribe: (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    listening: () => listeners.size,
+  };
+}
+
+describe('ToolbarModel zoom', () => {
+  it('has none without a camera, and its command does nothing', () => {
+    const model = new ToolbarModel(source());
+    model.zoom('in');
+    assert.equal(model.state.zoom, null);
+  });
+
+  it("shows the camera's zoom, however it was made, and says where it ends", () => {
+    const view = camera();
+    const model = new ToolbarModel({ ...source(), camera: view });
+    let heard = 0;
+    model.subscribe(() => heard++);
+    model.zoom('in');
+    assert.deepEqual(model.state.zoom, { level: ZOOM_STEP, atMin: false, atMax: false });
+    model.zoom('out');
+    assert.ok(Math.abs(model.state.zoom.level - 1) < 1e-9);
+    const before = heard;
+    view.zoomBy(100);
+    assert.equal(heard, before + 1, 'a pinch is heard too');
+    assert.equal(model.state.zoom?.atMax, true);
+    view.zoomBy(1);
+    assert.equal(heard, before + 1, 'a pan is not');
+    model.zoom('actual');
+    assert.equal(model.state.zoom?.level, 1);
+    model.zoom('fit');
+    assert.equal(model.state.zoom?.level, 0.5);
+  });
+
+  it('follows the camera of the surface mounted now, and lets go of it when nothing listens', () => {
+    const [first, second] = [camera(1), camera(2)];
+    let shown = first;
+    const src = source();
+    const model = new ToolbarModel({
+      controller: src.controller,
+      subscribe: (l) => src.subscribe(l),
+      get camera() {
+        return shown;
+      },
+    });
+    const stop = model.subscribe(() => {});
+    shown = second;
+    src.changed();
+    assert.equal(model.state.zoom?.level, 2);
+    assert.deepEqual([first.listening(), second.listening()], [0, 1]);
+    stop();
+    assert.equal(second.listening(), 0);
+  });
+});
 
 describe('ToolbarModel', () => {
   it('announces its own commands, which a controller does not', () => {

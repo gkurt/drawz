@@ -100,8 +100,8 @@ export function brushControls(tool: ToolId, style: Style, selection: SelectionSt
     };
   }
   const size = sel ? sel.size.value : style.size;
-  // The tool in hand, not the selection: a mixed selection has no one honest unit.
-  const glyph = sel ? null : fontSizeFor(tool, size);
+  // A selection of more than text has no one honest unit, so it is sized as widths.
+  const glyph = sel ? (sel.fontSize?.value ?? null) : fontSizeFor(tool, size);
   let sizeMeaning: SizeMeaning = 'size';
   if (glyph !== null) sizeMeaning = 'font';
   else if (!sel && tool === 'eraser') sizeMeaning = 'eraser';
@@ -113,7 +113,7 @@ export function brushControls(tool: ToolId, style: Style, selection: SelectionSt
     sizeMeaning,
     size,
     sizeShown: glyph ?? Math.round(size),
-    sizeMixed: sel?.size.mixed ?? false,
+    sizeMixed: (sel?.fontSize ?? sel?.size)?.mixed ?? false,
     sizeRange: { min: SIZE_MIN, max: SIZE_MAX },
   };
 }
