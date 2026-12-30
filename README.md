@@ -10,7 +10,8 @@ A collaborative drawing engine and its renderer.
   page's canvas (`drawz/web`). The package ships it built and inlined, so it loads in any
   bundler with no setup ([The ink module](#the-ink-module)).
 - `crates/`: the renderer natively (`draw`), on a Canvas 2D over Skia (`canvas`), and the
-  pointers it paints (`pointer`).
+  pointers it paints (`pointer`). `drawz` with `default-features = false` leaves the renderer
+  out: the model, the ops, the pointer history and the toolbar, with no Skia to build.
 - `wasm/`: the crate the page's module is built from (`scripts/build.mjs`), published as
   `drawz-web`.
 - `dom/`: a ready surface for a page (`drawz/dom`): the two canvases, the pointer and keys,
@@ -144,9 +145,13 @@ Three layers, each usable without the next:
   cross, and `selectionBarAt` stands that window's bar beside the selection. How a selection bar lays out
   (`layoutParams`, `layoutActions`, `placeSelectionBar`, `popoverSide`), colour maths for a
   picker, and the English labels are here too, with each tool's icon as SVG (`TOOL_GLYPHS`,
-  `toolSvg`). A toolbar drawn natively reads the same from the `drawz` crate:
+  `toolSvg`) and the size and history keys' (`SIZE_GLYPHS`, `HISTORY_GLYPHS`, `glyphSvg`).
+  A toolbar drawn natively reads the same from the `drawz` crate:
   `drawz::toolbar::tools::TOOLS` has each tool's id, name, default keys, icon and what the
-  colour and size controls stand for, with their presets and ranges, and `font_size_for`.
+  colour and size controls stand for, with their presets, ranges and defaults, and
+  `font_size_for`; `HISTORY_KEYS` is undo, redo and clear the same way. `toolbar::color` is the
+  picker's colour maths, `toolbar::layout` the default layout and what a stack's key wears
+  (`DEFAULT_TOOLS` and `wornTool` here), and `model::palette::tones_of` a colour's five tones.
 - `drawz/react/toolbar`: the model as Base UI parts with no look of their own:
   `DrawingToolbar` (`Tool`, `History`, `Swatches`, `Swatch`), `Size`, `SelectionBar`
   (fixed beside the selection, in a portal), `Param` and `HoldPopover` (a button whose
@@ -186,7 +191,7 @@ Three layers, each usable without the next:
   `ToolBar` lays out `tools`, groups of entries with a separator between each two: a tool, an
   array of tools stacked behind one key (it wears the one last in hand; a hold, a right-click
   or the wheel reaches the rest), `'undo'`, `'redo'` or `'clear'`, or an element of the app's
-  own. `DEFAULT_TOOLS` offers every tool, stacked by kind. Composed `children` take the
+  own. `DEFAULT_TOOLS` (`drawz/toolbar`) offers every tool, stacked by kind. Composed `children` take the
   layout's place: `ToolGroup`, `ToolKey`, `ToolStack`, `HistoryKey`, `ToolSeparator`,
   `ToolGroups` (a layout inside a composed bar), and `StackKey` for a stack of the app's own;
   `useToolBarKeys` gives a key of the app's own the bar's look and side, and `ToolBarKeys` sets
@@ -213,7 +218,7 @@ import { StyleBar, ToolBar } from '@/components/drawz/drawz-toolbar';
 // A shorter bar: groups, and a stack of shapes behind one key.
 <ToolBar tools={[['select'], ['pen', ['rect', 'ellipse', 'arrow'], 'text'], ['undo', 'redo']]} />;
 
-// The whole palette: tools, then the size and colour of the next mark or the selection
+// The whole palette (`DEFAULT_TOOLS` from drawz/toolbar): tools, then the size and colour of the next mark or the selection
 // (`SizeKey` from drawz-slider-button, `ColorKey` from drawz-color-picker), then history.
 <ToolBar tools={[...DEFAULT_TOOLS, [<SizeKey key="size" />, <ColorKey key="color" />], ['clear', 'undo', 'redo']]} />;
 
@@ -536,4 +541,5 @@ bun test             # the engine
 bun run build        # the package into dist/: the wasm module, then the JavaScript and types
 bun scripts/consumers/check.ts  # the built package in a bare Vite and webpack app, in Chromium
 cargo test
+cargo test -p drawz --no-default-features  # the crate without Skia
 ```

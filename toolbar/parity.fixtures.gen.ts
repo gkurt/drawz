@@ -1,5 +1,5 @@
 /**
- * Writes {@link ./parity.fixtures.json} from this package's ladder panel and tools, so the inputs are
+ * Writes {@link ./parity.fixtures.json} from this package's ladder panel, tools and colour maths, so the inputs are
  * authored once and the answers are never typed by hand.
  *
  * ```bash
@@ -13,6 +13,7 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { ladderWindow, PEEK_DEPTH, peekStrength, rungIcon } from './ladder.ts';
+import { colorFacts } from './parity.color.ts';
 import { toolFacts } from './parity.tools.ts';
 
 /** Far enough either side of {@link PEEK_DEPTH} to catch the cutoff moving. */
@@ -43,12 +44,13 @@ const RUNGS: { kind: 'screen' | 'window' | 'element' | 'mark'; role: string | nu
 
 const out = {
   comment:
-    'Cross-language parity for the ladder panel and the tools, shared by toolbar/parity.test.ts and crates/draw/src/toolbar/parity.rs. Written by parity.fixtures.gen.ts from the TypeScript side; the Rust side only ever asserts.',
+    'Cross-language parity for the ladder panel, the tools and the colour maths, shared by toolbar/parity.test.ts and crates/draw/src/toolbar/parity.rs. Written by parity.fixtures.gen.ts from the TypeScript side; the Rust side only ever asserts.',
   constants: { PEEK_DEPTH, PEEK_ROWS: PEEK_DEPTH * 2 + 1 },
   peekStrength: OFFSETS.map((offset) => ({ offset, strength: peekStrength(offset) })),
   ladderWindow: WINDOWS.map((c) => ({ ...c, rows: ladderWindow(c.rungs, c.index) })),
   rungIcon: RUNGS.map((r) => ({ ...r, icon: rungIcon(r) })),
   tools: toolFacts(),
+  color: colorFacts(),
 };
 
 const path = fileURLToPath(new URL('./parity.fixtures.json', import.meta.url));

@@ -5,6 +5,7 @@ import { instrumentFor, parseDocument, serializeDocument } from 'drawz';
 import { createDrawing, type Drawing, type PointerHooks, type Surface } from 'drawz/dom';
 import { DrawingCanvas } from 'drawz/react';
 import { ToolbarProvider, useToolbar, useToolbarState } from 'drawz/react/toolbar';
+import { DEFAULT_TOOLS } from 'drawz/toolbar';
 import { exportPicture } from 'drawz/web';
 import { Dot, Navigation2, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -14,7 +15,7 @@ import { DrawzPictureSources } from '@/components/drawz/drawz-picture-sources';
 import { DrawzSelectionBar } from '@/components/drawz/drawz-selection-bar';
 import { SizeKey } from '@/components/drawz/drawz-slider-button';
 import { DrawzThreads } from '@/components/drawz/drawz-threads';
-import { DEFAULT_TOOLS, type StackItem, StackKey, ToolBar, type ToolLayout } from '@/components/drawz/drawz-toolbar';
+import { type StackItem, StackKey, ToolBar, type ToolLayout } from '@/components/drawz/drawz-toolbar';
 import { DESK, Desk } from './desk.ts';
 import { Link } from './link.ts';
 

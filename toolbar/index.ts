@@ -33,7 +33,7 @@ export {
   storedPick,
   workingHue,
 } from './color.ts';
-export { TOOL_GLYPHS, toolSvg } from './glyphs.ts';
+export { glyphSvg, HISTORY_GLYPHS, SIZE_GLYPHS, TOOL_GLYPHS, toolSvg } from './glyphs.ts';
 export {
   ACTION_LABELS,
   actionOf,
@@ -66,6 +66,7 @@ export {
   sameLadder,
   SWIPE_STEP_PX,
 } from './ladder.ts';
+export { DEFAULT_TOOLS, wornTool } from './layout.ts';
 export {
   type DrawingSource,
   showsColor,

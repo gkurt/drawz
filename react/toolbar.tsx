@@ -98,6 +98,7 @@ import {
   TOOL_LABELS,
   ToolbarModel,
   type ToolbarState,
+  wornTool,
 } from '#toolbar/index.ts';
 import {
   browserClipboard,
@@ -799,11 +800,12 @@ export function useToolSource(): ToolSource {
  */
 export function useToolStack(tools: readonly ToolId[]): { worn: ToolId; inHand: boolean; pick: (tool: ToolId) => void } {
   const source = useToolSource();
-  const inHand = source.pointer === null && tools.includes(source.tool);
+  const tool = source.pointer === null ? source.tool : null;
+  const inHand = tool !== null && tools.includes(tool);
   const [last, setLast] = useState<ToolId | null>(null);
   // Remembered as it is seen in hand, however it got there: a shortcut picks a member too.
   if (inHand && last !== source.tool) setLast(source.tool);
-  const worn = inHand ? source.tool : last !== null && tools.includes(last) ? last : (tools[0] ?? source.tool);
+  const worn = wornTool(tools, tool, last) ?? source.tool;
   const pick = useCallback(
     (tool: ToolId) => {
       setLast(tool);

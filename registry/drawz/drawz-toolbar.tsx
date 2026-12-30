@@ -15,7 +15,7 @@ import {
   useToolSource,
   useToolStack,
 } from 'drawz/react/toolbar';
-import { cellHintSide, type HistoryAction, type PopoverSide } from 'drawz/toolbar';
+import { cellHintSide, DEFAULT_TOOLS, type HistoryAction, type PopoverSide } from 'drawz/toolbar';
 import { createContext, Fragment, isValidElement, type ReactElement, type ReactNode, use } from 'react';
 import { HISTORY_ICONS, ToolIcon } from '@/components/drawz/drawz-icons';
 import { cn } from '@/lib/utils';
@@ -29,27 +29,6 @@ export type ToolEntry = ToolId | readonly ToolId[] | HistoryAction | ReactElemen
 
 /** A bar's entries in groups, a separator between each two. */
 export type ToolLayout = readonly (readonly ToolEntry[])[];
-
-/** Every tool, the kinds of one thing stacked behind one key: a stack wears the first until
- *  another of it is picked. */
-export const DEFAULT_TOOLS: ToolLayout = [
-  [
-    'none',
-    'select',
-    ['brush', 'pen', 'highlighter'],
-    ['arrow', 'line'],
-    // The Callout and the Stamp each stand behind the tool they are a kind of.
-    ['ellipse', 'rect'],
-    // What acts on the picture under it rather than drawing on it.
-    ['mosaic', 'spotlight', 'magnifier', 'ruler'],
-    ['text', 'callout'],
-    'image',
-    ['counter', 'stamp'],
-    'comment',
-    // The Eraser takes ink away in part, the Deleter whole.
-    ['eraser', 'deleter'],
-  ],
-];
 
 export const barClass =
   'bg-background text-foreground flex items-center gap-1 rounded-xl border p-1 shadow-md data-[orientation=vertical]:flex-col';

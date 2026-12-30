@@ -7,9 +7,11 @@
 
 use serde_json::Value;
 
+use super::color::*;
 use super::ladder::{ladder_window, peek_strength, rung_icon, PEEK_DEPTH, PEEK_ROWS};
-use super::tools::{font_size_for, tool, TOOLS};
-use crate::model::palette::{BACKGROUNDS, COLORS};
+use super::layout::{worn_tool, DEFAULT_TOOLS};
+use super::tools::{font_size_for, tool, HISTORY_KEYS, TOOLS};
+use crate::model::palette::{shade, tones_of, BACKGROUNDS, COLORS};
 use crate::model::shapes::{
     BORDER_MAX, DEFAULT_COLOR, DEFAULT_MOSAIC_STRENGTH, DEFAULT_SIZE, DEFAULT_ZOOM,
     FINISH_SIZE_MAX, FINISH_SIZE_MIN, RADIUS_MAX, ZOOM_MAX, ZOOM_MIN,
@@ -94,12 +96,16 @@ fn every_tool_is_what_the_typescript_twin_says_of_it() {
             "color": ours.color.as_str(),
             "presets": ours.color.presets(),
             "size": ours.size.as_str(),
+            "sizeGlyph": ours.size.glyph(),
         });
         for (field, value) in said.as_object().expect("fields") {
             assert_eq!(value, &theirs[field], "{}: its {field}", ours.id);
         }
         assert_eq!(theirs["range"][0].as_f64(), Some(min), "{}", ours.id);
         assert_eq!(theirs["range"][1].as_f64(), Some(max), "{}", ours.id);
+        let defaults = &theirs["defaults"];
+        assert_eq!(defaults["color"], ours.color.default_color(), "{}", ours.id);
+        assert_eq!(defaults["size"].as_f64(), Some(ours.size.default_size()));
         for case in theirs["fontSizes"].as_array().expect("sizes") {
             let size = case["size"].as_f64().expect("a size");
             let font = font_size_for(ours.id, size);
@@ -135,4 +141,123 @@ fn the_palette_the_defaults_and_the_ranges_are_the_typescript_twins() {
     let pen = tool(svg["tool"].as_str().expect("a tool")).expect("the pen");
     let color = svg["color"].as_str().expect("a colour");
     assert_eq!(svg["file"].as_str(), Some(pen.svg(color).as_str()));
+}
+
+#[test]
+fn the_history_keys_are_the_typescript_twins() {
+    let ours: Vec<Value> = HISTORY_KEYS
+        .iter()
+        .map(
+            |k| serde_json::json!({ "id": k.id, "name": k.name, "keys": k.keys, "glyph": k.glyph }),
+        )
+        .collect();
+    assert_eq!(fixtures()["tools"]["history"], Value::Array(ours));
+}
+
+#[test]
+fn a_bar_is_laid_out_and_its_stacks_worn_as_the_typescript_twins_are() {
+    let fixtures = fixtures();
+    let tools = &fixtures["tools"];
+    assert_eq!(tools["layout"], serde_json::json!(DEFAULT_TOOLS));
+    let stack = DEFAULT_TOOLS[0][2];
+    for case in tools["worn"].as_array().expect("cases") {
+        let worn = worn_tool(stack, case["inHand"].as_str(), case["last"].as_str());
+        assert_eq!(worn, case["worn"].as_str(), "{case}");
+    }
+}
+
+/// The fixture is rounded to nine places, since sines differ in their last bits.
+fn assert_near(ours: f64, theirs: &Value, why: &str) {
+    let theirs = theirs.as_f64().expect("a number");
+    assert!(
+        (ours - theirs).abs() < 2e-9,
+        "{why}: {ours} is not {theirs}"
+    );
+}
+
+#[test]
+fn every_colour_reads_and_writes_as_the_typescript_twin_has_it() {
+    let fixtures = fixtures();
+    let facts = &fixtures["color"];
+    assert_eq!(facts["HUE_NUDGE"].as_f64(), Some(HUE_NUDGE));
+    for case in facts["colors"].as_array().expect("colours") {
+        let hex = case["hex"].as_str().expect("a colour");
+        let (r, g, b, a) = channels_of(hex);
+        for (field, ours) in [("r", r), ("g", g), ("b", b)] {
+            assert_near(f64::from(ours), &case["channels"][field], hex);
+        }
+        let (hsv, alpha) = hex_to_hsv(hex);
+        assert_eq!(a, alpha, "{hex}");
+        for (field, ours) in [("h", hsv.h), ("s", hsv.s), ("v", hsv.v), ("a", alpha)] {
+            assert_near(ours, &case["hsv"][field], hex);
+        }
+        let hsl = hsv_to_hsl(hsv);
+        for (field, ours) in [("h", hsl.h), ("s", hsl.s), ("l", hsl.l)] {
+            assert_near(ours, &case["hsl"][field], hex);
+        }
+        assert_eq!(case["back"], hsv_to_hex(hsv, alpha), "{hex}");
+        assert_eq!(case["contrast"], contrast_on(hex), "{hex}");
+        let written = [
+            ColorFormat::Hex,
+            ColorFormat::Rgb,
+            ColorFormat::Hsl,
+            ColorFormat::Hsb,
+        ]
+        .map(|format| format_color(format, hex));
+        assert_eq!(case["written"], serde_json::json!(written));
+        assert_eq!(case["tones"], serde_json::json!(tones_of(hex)));
+        for each in case["shades"].as_array().expect("shades") {
+            let amount = each["amount"].as_f64().expect("an amount");
+            assert_eq!(each["shade"], shade(hex, amount), "{hex} by {amount}");
+        }
+    }
+    for case in facts["parsed"].as_array().expect("texts") {
+        let text = case["text"].as_str().expect("a text");
+        assert_eq!(
+            parse_color(text).as_deref(),
+            case["color"].as_str(),
+            "{text:?}"
+        );
+    }
+}
+
+#[test]
+fn a_wheel_turns_and_a_notch_moves_as_the_typescript_twins_do() {
+    let fixtures = fixtures();
+    let facts = &fixtures["color"];
+    for case in facts["nudges"].as_array().expect("nudges") {
+        let value = case["value"].as_str();
+        let dir = case["dir"].as_i64().expect("a direction") as i32;
+        assert_eq!(case["brightness"], nudge_brightness(value, dir), "{case}");
+        assert_eq!(case["opacity"], nudge_opacity(value, dir), "{case}");
+        assert_eq!(
+            case["saturation"],
+            nudge_saturation(value, dir, 216.5),
+            "{case}"
+        );
+    }
+    for case in facts["workingHue"].as_array().expect("hues") {
+        let (hsv, _) = hex_to_hsv(case["hex"].as_str().expect("a colour"));
+        let ours = working_hue(case["held"].as_f64(), hsv);
+        assert_near(ours, &case["hue"], &case.to_string());
+    }
+    for case in facts["triangle"].as_array().expect("triangles") {
+        let hue = case["hue"].as_f64().expect("a hue");
+        for (ours, theirs) in shade_corners(hue)
+            .iter()
+            .zip(case["corners"].as_array().unwrap())
+        {
+            assert_near(ours.x, &theirs["x"], "a corner");
+            assert_near(ours.y, &theirs["y"], "a corner");
+        }
+        for at in case["at"].as_array().expect("points") {
+            let why = format!("hue {hue} at {at}");
+            let ours = shade_at(hue, at["x"].as_f64().unwrap(), at["y"].as_f64().unwrap());
+            assert_near(ours.s, &at["s"], &why);
+            assert_near(ours.v, &at["v"], &why);
+            let thumb = shade_point(ours);
+            assert_near(thumb.x, &at["thumb"]["x"], &why);
+            assert_near(thumb.y, &at["thumb"]["y"], &why);
+        }
+    }
 }

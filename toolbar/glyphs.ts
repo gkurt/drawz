@@ -1,4 +1,5 @@
-import type { ToolId } from '#src/index.ts';
+import type { SizeMeaning, ToolId } from '#src/index.ts';
+import type { HistoryAction } from './labels.ts';
 
 /**
  * Each tool's icon as SVG markup in a 24-unit square, for chrome with no icon set of its own
@@ -42,7 +43,30 @@ export const TOOL_GLYPHS: Readonly<Record<ToolId, string>> = {
     '<path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/>',
 };
 
+/** The size key's icon for what it stands for, drawn as {@link TOOL_GLYPHS} are. Lucide's. */
+export const SIZE_GLYPHS: Readonly<Record<SizeMeaning, string>> = {
+  size: '<path d="m21 17-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284"/><path d="M3 21h18"/>',
+  font: '<path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16"/><path d="M22 9v7"/><path d="M3.304 13h6.392"/><circle cx="18.5" cy="12.5" r="3.5"/>',
+  eraser:
+    '<path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/>',
+  strength: '<path d="M12 3v18"/><path d="M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="2"/>',
+};
+
+/** The history keys' icons, drawn as {@link TOOL_GLYPHS} are. Lucide's. */
+export const HISTORY_GLYPHS: Readonly<Record<HistoryAction, string>> = {
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>',
+  clear:
+    '<path d="m16 22-1-4"/><path d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1"/><path d="M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z"/><path d="m8 22 1-4"/>',
+};
+
+/** An icon's markup (a {@link TOOL_GLYPHS}, {@link SIZE_GLYPHS} or {@link HISTORY_GLYPHS}) as
+ *  an SVG file, in `color`. */
+export function glyphSvg(glyph: string, color = 'currentColor'): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" color="${color}">${glyph}</svg>`;
+}
+
 /** A tool's icon as an SVG file, in `color`. */
 export function toolSvg(tool: ToolId, color = 'currentColor'): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" color="${color}">${TOOL_GLYPHS[tool]}</svg>`;
+  return glyphSvg(TOOL_GLYPHS[tool], color);
 }

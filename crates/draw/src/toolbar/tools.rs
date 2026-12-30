@@ -1,13 +1,14 @@
 //! The tools as a toolbar shows them, for one drawn natively: what each is called, the keys it
 //! answers to, its icon, and what the colour and size controls stand for with it in hand.
 //! Gathered from `tools/tools.ts` (the ids and their order), `toolbar/labels.ts`,
-//! `input/bindings.ts`, `toolbar/glyphs.ts` and `controller/brush.ts`.
+//! `input/bindings.ts`, `toolbar/glyphs.ts` and `controller/brush.ts`. Beside them, the history
+//! keys the same way.
 
 use crate::model::color::with_opacity;
-use crate::model::palette::{BACKGROUNDS, COLORS};
+use crate::model::palette::{BACKGROUNDS, BONE, COLORS};
 use crate::model::shapes::{
-    counter_digit_size, counter_radius, HIGHLIGHT_ALPHA, MOSAIC_STRENGTH_MAX, MOSAIC_STRENGTH_MIN,
-    SIZE_MAX, SIZE_MIN,
+    counter_digit_size, counter_radius, DEFAULT_COLOR, DEFAULT_MOSAIC_STRENGTH, DEFAULT_SIZE,
+    HIGHLIGHT_ALPHA, MOSAIC_STRENGTH_MAX, MOSAIC_STRENGTH_MIN, SIZE_MAX, SIZE_MIN,
 };
 
 /// One tool.
@@ -55,6 +56,16 @@ impl ColorRole {
             Self::Background => BACKGROUNDS.map(String::from).to_vec(),
         }
     }
+
+    /// The colour it starts with and reverts to: `brushDefaults`.
+    pub fn default_color(self) -> String {
+        match self {
+            Self::Color => DEFAULT_COLOR.to_string(),
+            Self::Highlight => with_opacity(DEFAULT_COLOR, HIGHLIGHT_ALPHA),
+            // A wash's opacity is its scrim, and a new mosaic has none.
+            Self::Background => with_opacity(BONE, 0.0),
+        }
+    }
 }
 
 /// What the size control stands for.
@@ -87,15 +98,80 @@ impl SizeMeaning {
             _ => (SIZE_MIN, SIZE_MAX),
         }
     }
+
+    /// The size it starts with and reverts to: `brushDefaults`.
+    pub fn default_size(self) -> f64 {
+        match self {
+            Self::Strength => DEFAULT_MOSAIC_STRENGTH,
+            _ => DEFAULT_SIZE,
+        }
+    }
+
+    /// The size key's icon while it stands for this, as [`Tool::glyph`] is.
+    pub fn glyph(self) -> &'static str {
+        match self {
+            Self::Size => {
+                r#"<path d="m21 17-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284"/><path d="M3 21h18"/>"#
+            }
+            Self::Font => {
+                r#"<path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16"/><path d="M22 9v7"/><path d="M3.304 13h6.392"/><circle cx="18.5" cy="12.5" r="3.5"/>"#
+            }
+            Self::Eraser => {
+                r#"<path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/>"#
+            }
+            Self::Strength => {
+                r#"<path d="M12 3v18"/><path d="M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="2"/>"#
+            }
+        }
+    }
+}
+
+/// One of the keys that act on the drawing's history.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HistoryKey {
+    /// `undo`, `redo` or `clear`.
+    pub id: &'static str,
+    /// Its English name.
+    pub name: &'static str,
+    /// The chords it answers to by default, as [`Tool::keys`] are.
+    pub keys: &'static [&'static str],
+    /// Its icon, as [`Tool::glyph`] is.
+    pub glyph: &'static str,
+}
+
+/// Undo, redo and clear.
+pub const HISTORY_KEYS: [HistoryKey; 3] = [
+    HistoryKey {
+        id: "undo",
+        name: "Undo",
+        keys: &["CmdOrCtrl+Z"],
+        glyph: r#"<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>"#,
+    },
+    HistoryKey {
+        id: "redo",
+        name: "Redo",
+        keys: &["CmdOrCtrl+Y", "CmdOrCtrl+Shift+Z"],
+        glyph: r#"<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/>"#,
+    },
+    HistoryKey {
+        id: "clear",
+        name: "Clear",
+        keys: &["CmdOrCtrl+Shift+Backspace"],
+        glyph: r#"<path d="m16 22-1-4"/><path d="M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1"/><path d="M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z"/><path d="m8 22 1-4"/>"#,
+    },
+];
+
+/// An icon's markup as an SVG file, in `color`.
+pub fn glyph_svg(glyph: &str, color: &str) -> String {
+    format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" color="{color}">{glyph}</svg>"#
+    )
 }
 
 impl Tool {
     /// Its icon as an SVG file, in `color`.
     pub fn svg(&self, color: &str) -> String {
-        format!(
-            r#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" color="{color}">{}</svg>"#,
-            self.glyph
-        )
+        glyph_svg(self.glyph, color)
     }
 }
 
