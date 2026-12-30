@@ -238,6 +238,7 @@ export {
   type SelectionStylePatch,
   sizeChange,
   type SizeMeaning,
+  swatchChange,
 } from './controller/brush.ts';
 export {
   Controller,

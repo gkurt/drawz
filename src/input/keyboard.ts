@@ -1,4 +1,5 @@
 import type { Controller } from '#src/controller.ts';
+import { swatchChange } from '#src/controller/brush.ts';
 import type { OrderMove } from '#src/controller/order.ts';
 import { NUDGE_STEP, NUDGE_STRIDE } from '#src/controller/transform.ts';
 import { ToneCycler } from '#src/model/palette.ts';
@@ -81,6 +82,19 @@ export interface DrawingKeysOptions {
   isEditing?: () => boolean;
   /** The color palette slots (`color.1`…). Defaults to the drawing's ({@link Controller.palette}). */
   colorSlots?: readonly string[];
+  /**
+   * What a color key colours. `ink`, the default: the next mark's ink, whatever is held.
+   * `selection`: what the toolbar's colour control stands for, so the selection while there is
+   * one, else the next mark in the colour its tool inks with (a highlighter's own, a mosaic's
+   * wash from the palette's backgrounds).
+   */
+  colors?: 'ink' | 'selection';
+  /**
+   * What Escape (`tool.none`) leaves in hand once no gesture and no crop is there to end.
+   * `none`, the default: nothing. `select`: the Select tool, with what was held let go; with
+   * that tool in hand and nothing held the key is the surface's own.
+   */
+  escape?: 'none' | 'select';
   /** Called after any tool/style change so the surface can sync its UI. */
   onChange?: () => void;
   /** The action a keydown is, from the surface's own key map, or null. Without it the
@@ -97,21 +111,21 @@ export interface DrawingKeysOptions {
 /**
  * Framework-agnostic keyboard handling for a drawing surface, shared by every surface so
  * their priority ordering and tone cycling can't drift. Priority (a consumed
- * event returns `true` for `preventDefault`): text-edit passthrough → transform-cancel (Escape) → crop end (Escape, Return) → delete selection → the `drawing`-scope action. Escape deselects the tool only when not mid-transform.
+ * event returns `true` for `preventDefault`): text-edit passthrough → transform-cancel (Escape) → crop end (Escape, Return) → delete selection → the `drawing`-scope action. Escape puts the tool down only when not mid-transform.
  */
 export class DrawingKeys {
   private readonly opts: DrawingKeysOptions;
-  private readonly slots: readonly string[];
   private readonly cycler: ToneCycler;
   /** The color action being held, and the key it was pressed on. */
   private held: { action: string; code: string } | null = null;
 
   constructor(opts: DrawingKeysOptions) {
     this.opts = opts;
-    this.slots = opts.colorSlots ?? opts.controller.palette().colors;
     this.cycler = new ToneCycler(
       (color) => {
-        opts.controller.setStyle({ color });
+        const { controller } = opts;
+        if (opts.colors === 'selection') controller.applyBrushChange(swatchChange(controller.brush(), controller.getStyle(), color));
+        else controller.setStyle({ color });
         opts.onChange?.();
       },
       TONE_HOLD_MS,
@@ -165,6 +179,14 @@ export class DrawingKeys {
     }
     switch (action) {
       case 'tool.none': {
+        if (this.opts.escape === 'select') {
+          const held = controller.getSelectedIds().length > 0;
+          if (!held && controller.getTool() === 'select') return false;
+          controller.deselect();
+          controller.setTool('select');
+          this.opts.onChange?.();
+          return true;
+        }
         // The Select tool is a tool like any other, so Escape puts it down too, as an app's
         // global chord for the same action would.
         if (controller.getTool() === 'none') return false;
@@ -252,13 +274,21 @@ export class DrawingKeys {
     this.clearHold();
   }
 
+  /** The colours the keys pick now, in the order a toolbar shows them. */
+  private colorSlots(): readonly string[] {
+    const { controller, colorSlots, colors } = this.opts;
+    if (colorSlots) return colorSlots;
+    const palette = controller.palette();
+    return colors === 'selection' && controller.brush().colorRole === 'background' ? palette.backgrounds : palette.colors;
+  }
+
   private pressColor(action: string, code: string): boolean {
     // A key-repeat of the held color key is a no-op: the ToneCycler's own timer drives the cycling.
     if (this.held?.action === action) return true;
     this.clearHold();
 
     const slot = Number(action.slice('color.'.length)) - 1;
-    const base = this.slots[slot];
+    const base = this.colorSlots()[slot];
     if (base === undefined) return false;
 
     this.held = { action, code };

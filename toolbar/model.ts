@@ -1,9 +1,7 @@
 import {
-  alphaOf,
   type BrushChange,
   brushControls,
   brushPresets,
-  colorChange,
   type ColorRole,
   type Controller,
   type Ground,
@@ -16,8 +14,8 @@ import {
   sizeChange,
   type SizeMeaning,
   type Style,
+  swatchChange,
   type ToolId,
-  withOpacity,
 } from '#src/index.ts';
 
 /** A view a toolbar can zoom. A `drawz/dom` `Camera` is one. */
@@ -257,14 +255,11 @@ export class ToolbarModel {
   }
 
   /** Set the colour the colour control shows: the selection's, or the next mark's in the
-   *  role the tool in hand inks with. A marker and a mosaic's wash keep their own opacity,
-   *  since a swatch has none. */
+   *  role the tool in hand inks with. A marker, a mosaic's wash and see-through ink that is
+   *  held keep their own opacity, since a swatch has none. */
   setColor(color: string): void {
     const c = this.controller;
-    const brush = c.brush();
-    const keepsOpacity = brush.colorRole !== 'color';
-    const picked = keepsOpacity ? withOpacity(opaqueOf(color), alphaOf(brush.color)) : color;
-    c.applyBrushChange(colorChange(brush, c.getStyle(), picked));
+    c.applyBrushChange(swatchChange(c.brush(), c.getStyle(), color));
     this.refresh();
   }
 

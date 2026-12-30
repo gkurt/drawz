@@ -1,7 +1,8 @@
 import { describe, it } from 'bun:test';
 import assert from 'node:assert/strict';
-import type { Controller } from '#src/controller.ts';
-import { DEFAULT_PALETTE } from '#src/model/palette.ts';
+import { Controller } from '#src/controller.ts';
+import { alphaOf, opaqueOf, withOpacity } from '#src/model/color.ts';
+import { BACKGROUNDS, COLORS, DEFAULT_PALETTE } from '#src/model/palette.ts';
 import type { ToolId } from '#src/tools/tools.ts';
 import { DrawingKeys } from './keyboard.ts';
 
@@ -380,5 +381,90 @@ describe('DrawingKeys', () => {
     assert.equal(dk.keyup(key('@', { code: 'Digit2', shift: true })), true);
     assert.equal(dk.keyup(key('2', { code: 'Digit2' })), false);
     dk.dispose();
+  });
+});
+
+/** A real drawing with two boxes on it, and keys over it. */
+function drawn(opts: Partial<ConstructorParameters<typeof DrawingKeys>[0]>) {
+  const c = new Controller({ author: 'a', emitOps: () => {}, onChange: () => {} });
+  for (const x of [10, 200]) {
+    c.setTool('rect');
+    c.pointerDown({ x, y: 10 });
+    c.pointerMove({ x: x + 80, y: 60 });
+    c.pointerUp({ x: x + 80, y: 60 });
+  }
+  c.deselect();
+  const dk = new DrawingKeys({ controller: c, platform: 'mac', ...opts });
+  const press = (k: string) => {
+    const took = dk.keydown(key(k));
+    dk.keyup(key(k));
+    return took;
+  };
+  return { c, press };
+}
+
+describe("DrawingKeys with colors: 'selection'", () => {
+  it('colours what is held and leaves the next mark alone, in one undo', () => {
+    const { c, press } = drawn({ colors: 'selection' });
+    const ink = c.getStyle().color;
+    const was = c.scene.resolvedShapes().map((s) => s.style.color);
+    c.setTool('select');
+    c.selectAll();
+    press('5');
+    assert.deepEqual(new Set(c.scene.resolvedShapes().map((s) => s.style.color)), new Set([COLORS[4]]));
+    assert.equal(c.getStyle().color, ink);
+    c.undo();
+    assert.deepEqual(
+      c.scene.resolvedShapes().map((s) => s.style.color),
+      was,
+    );
+  });
+
+  it("colours the next mark with nothing held, a highlighter in its own ink and a mosaic's wash from the backgrounds", () => {
+    const { c, press } = drawn({ colors: 'selection' });
+    c.setTool('pen');
+    press('4');
+    assert.equal(c.getStyle().color, COLORS[3]);
+    c.setTool('highlighter');
+    const alpha = alphaOf(c.brush().color);
+    press('6');
+    assert.equal(c.getStyle().color, COLORS[3], "the pen's ink stays");
+    assert.equal(opaqueOf(c.brush().color).toLowerCase(), COLORS[5].toLowerCase());
+    assert.equal(alphaOf(c.brush().color), alpha);
+    c.setTool('mosaic');
+    press('4');
+    assert.equal(opaqueOf(c.brush().color), BACKGROUNDS[3]);
+  });
+
+  it('keeps a held marker see-through', () => {
+    const { c, press } = drawn({ colors: 'selection' });
+    c.setTool('select');
+    c.selectAll();
+    c.styleSelection({ color: withOpacity('#ffd400', 0.35) });
+    const alpha = alphaOf(c.brush().color);
+    press('5');
+    assert.equal(alphaOf(c.brush().color), alpha);
+    assert.ok(alpha < 1);
+  });
+});
+
+describe('DrawingKeys on Escape', () => {
+  it("lets go of what is held and returns to Select with escape: 'select', then leaves the key alone", () => {
+    const { c, press } = drawn({ escape: 'select' });
+    c.selectAll();
+    c.setTool('rect');
+    assert.equal(press('Escape'), true);
+    assert.equal(c.getTool(), 'select');
+    assert.equal(c.getSelectedIds().length, 0);
+    assert.equal(press('Escape'), false);
+    c.selectAll();
+    assert.equal(press('Escape'), true, 'the Select tool in hand still lets go');
+    assert.equal(c.getSelectedIds().length, 0);
+  });
+
+  it('cancels a gesture first', () => {
+    const { ctl, calls } = stubController({ transforming: true, selected: ['a'] });
+    new DrawingKeys({ controller: ctl, platform: 'mac', escape: 'select' }).keydown(key('Escape'));
+    assert.deepEqual(calls, ['cancelStroke']);
   });
 });

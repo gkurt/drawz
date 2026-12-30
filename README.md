@@ -67,6 +67,12 @@ drawing.subscribe(() => show(drawing.controller.getTool()));
 toolButton.onclick = () => drawing.controller.setTool('pen');
 ```
 
+`keys` tunes the shortcuts, or is `false` for a page with its own. The number keys colour the
+next mark and Escape puts the tool down; an editor of one picture wants
+`keys: { colors: 'selection', escape: 'select' }`: the keys then change what the toolbar's
+colour control stands for (what is held, else the ink of the tool in hand), and Escape lets go
+of what is held and returns to the Select tool.
+
 The drawing outlives the surface: `mount` again elsewhere and the scene comes too. A page
 that draws its own text box, cursor or picker passes it in `SurfaceOptions`, and a page that
 wants none of this drives the `Controller` itself.

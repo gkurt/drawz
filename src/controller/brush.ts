@@ -150,6 +150,16 @@ export function colorChange(controls: BrushControls, style: Style, color: string
   return { style: controls.colorRole === 'highlight' ? { highlight: color } : { color } };
 }
 
+/**
+ * What picking a swatch changes: a swatch has no opacity of its own, so a marker, a wash and
+ * see-through ink held keep theirs. Laid on opaque, a marker over writing would hide it.
+ */
+export function swatchChange(controls: BrushControls, style: Style, swatch: string): BrushChange {
+  const worn = controls.held && !controls.colorMixed && alphaOf(controls.color) < 1 && alphaOf(swatch) === 1;
+  const keeps = controls.colorRole !== 'color' || worn;
+  return colorChange(controls, style, keeps ? withOpacity(opaqueOf(swatch), alphaOf(controls.color)) : swatch);
+}
+
 /** What setting the size control to `value` changes, held to its range. */
 export function sizeChange(controls: BrushControls, style: Style, value: number): BrushChange {
   const { min, max } = controls.sizeRange;
