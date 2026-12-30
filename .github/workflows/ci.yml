@@ -34,6 +34,20 @@ jobs:
       # The page module, which `cargo test` (the native crates) leaves out.
       - run: cargo check -p drawz-web --target wasm32-unknown-unknown
 
+  # The crate as a process that paints nothing takes it: no Skia, so no system libraries here.
+  rust-without-skia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test -p drawz --no-default-features
+      - name: Nothing of the renderer is in its dependencies
+        run: |
+          tree="$(cargo tree -p drawz --no-default-features -e normal,build,dev --prefix none)"
+          echo "$tree"
+          ! grep -E '^(skia|wuff|cc |cmake|drawz-canvas)' <<< "$tree"
+
   # The package as an app gets it: built, packed, installed into a bare Vite app and a bare
   # webpack app (no Rust, no plugin, no config), built, and loaded in Chromium.
   consumers:

@@ -11,15 +11,17 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 
+[features]
+default = ["render"]
+# The renderer, and the export that reads its geometry. Without it the crate is the model, the
+# ops, the pointer history and the toolbar, and builds with no Skia and no C++ toolchain.
+render = ["dep:base64", "dep:drawz-canvas"]
+
 [dependencies]
 # An image shape's preview rides in its op as a `data:` URL.
-base64 = "0.22"
-drawz-canvas = { path = "../canvas", version = "0.7.0" }
+base64 = { version = "0.22", optional = true }
+drawz-canvas = { path = "../canvas", version = "0.7.0", optional = true }
 # The shape record and the ops are read from the same JSON the TypeScript scene writes.
 serde = { workspace = true }
 serde_json = { workspace = true }
-
-# The golden scenes are compared in Skia's own pixels.
-[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
-skia-safe = { workspace = true }
 

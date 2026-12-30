@@ -145,7 +145,6 @@ dependencies = [
  "drawz-canvas",
  "serde",
  "serde_json",
- "skia-safe",
 ]
 
 [[package]]

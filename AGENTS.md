@@ -20,6 +20,7 @@ bun run build      # The package into dist/ (wasm module, then tsdown)
 bun run build:wasm # Only the ink module, into wasm/pkg/, for the tests and examples
 bun scripts/consumers/check.ts  # The packed package in bare Vite + webpack apps, in Chromium
 cargo test         # The Rust half
+cargo test -p drawz --no-default-features  # The crate without Skia
 bun run --cwd examples/basic dev                  # The example, on port 36591
 bun dev                                           # The homepage demoing every feature, on port 36592
 bun run --cwd examples/shadcn dev                 # The shadcn registry items in a Tailwind app, on port 36593
@@ -52,7 +53,8 @@ never npm or pnpm. `cargo fmt` formats the Rust.
   `setPointerPainter` for what only the page can paint.
 - `crates/draw` is the only ink renderer. A browser gets it as wasm over its own canvas,
   never Skia. A mark is painted through `Paint` (`crates/canvas`), so the same code writes
-  an SVG (`render/svg.rs`); what needs pixels reaches them through `Paint::raster`.
+  an SVG (`render/svg.rs`); what needs pixels reaches them through `Paint::raster`. It is
+  behind the `render` feature: nothing outside `render/` and `export.rs` may use `drawz-canvas`.
 
 ## Working here
 

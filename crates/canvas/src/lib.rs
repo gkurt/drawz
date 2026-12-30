@@ -17,5 +17,9 @@ pub mod gpu;
 pub mod paint;
 /// A path as moves, lines and curves, and as SVG path data.
 pub mod path;
+/// The Skia this crate paints with, for a caller that names its types: two versions of
+/// `skia-safe` in one build share none.
+#[cfg(not(target_arch = "wasm32"))]
+pub use skia_safe;
 /// Canvas 2D recorded as an SVG document.
 pub mod svg;

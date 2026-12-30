@@ -12,8 +12,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use drawz_canvas::canvas2d::Canvas2d;
+use drawz_canvas::skia_safe::{self, Data, EncodedImageFormat, Image};
 use serde::Deserialize;
-use skia_safe::{Data, EncodedImageFormat, Image};
 
 use crate::model::shapes::{text_face_of, Geometry, Shape, ShapeType};
 use crate::render::fonts::load_text_font;
