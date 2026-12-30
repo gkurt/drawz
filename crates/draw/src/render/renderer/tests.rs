@@ -695,3 +695,50 @@ fn a_mosaic_panned_is_the_same_blocks_moved() {
         }
     }
 }
+
+/// Whether anything is painted at `at`, page units, of `shape` shown at `zoom` pixels a unit.
+fn inked(shape: &Shape, zoom: f64, at: (f64, f64)) -> bool {
+    let (w, h) = ((200.0 * zoom) as i32, (100.0 * zoom) as i32);
+    let mut ctx = Canvas2d::new(w, h);
+    let v = [zoom, 0.0, 0.0, zoom, 0.0, 0.0];
+    let shapes = std::slice::from_ref(shape);
+    draw_scene(
+        &mut ctx,
+        &v,
+        shapes,
+        None,
+        MosaicSource::Neutral,
+        None,
+        None,
+        None,
+    );
+    let px = ctx.pixels();
+    let (x, y) = ((at.0 * zoom) as usize, (at.1 * zoom) as usize);
+    px[(y * w as usize + x) * 4 + 3] > 0
+}
+
+#[test]
+fn a_marker_is_the_same_size_on_the_page_at_every_zoom() {
+    let arrow: Shape = serde_json::from_value(serde_json::json!({
+        "id": "a", "type": "arrow", "transform": [1, 0, 0, 1, 0, 0],
+        "geometry": { "a": { "x": 20, "y": 50 }, "b": { "x": 180, "y": 50 } },
+        "style": { "color": "#C8102E", "size": 1,
+            "markers": { "a": "none", "b": "triangle", "mid": "none" } },
+        "z": "a0", "parentId": null,
+        "transformInheritance": { "translate": true, "rotate": true, "scale": true },
+        "deleted": false
+    }))
+    .expect("a shape");
+    let half = MARKER_MIN * 0.42;
+    let base = 180.0 - MARKER_MIN * 0.9;
+    for zoom in [0.5, 1.0, 2.0, 8.0] {
+        assert!(
+            inked(&arrow, zoom, (base + 2.0, 50.0 + half - 2.5)),
+            "the head reaches as far across at {zoom}x"
+        );
+        assert!(
+            !inked(&arrow, zoom, (base - 3.0, 50.0 + half)),
+            "and no further back"
+        );
+    }
+}

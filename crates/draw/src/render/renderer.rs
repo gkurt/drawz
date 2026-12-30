@@ -1407,7 +1407,7 @@ fn draw_segment<P: Paint>(ctx: &mut P, v: &Viewport, seg: &PageSegment, shape: &
 
     // Each marker is aimed down the ink's direction where it sits, in page space.
     let markers = markers_of(&shape.style);
-    let size = marker_size(shape.style.size, v);
+    let size = marker_size(shape.style.size) * viewport_scale(v);
     let aimed = |at: Point, dir: Point| -> f64 {
         let p = to_screen(v, at.x, at.y);
         let tip = to_screen(v, at.x + dir.x, at.y + dir.y);
@@ -1475,9 +1475,13 @@ fn path_length(pts: &[Point]) -> f64 {
         .sum()
 }
 
-/// A marker's size in screen px: three times the stroke width, with a floor.
-fn marker_size(stroke_size: f64, v: &Viewport) -> f64 {
-    (stroke_size * viewport_scale(v) * 3.0).max(10.0)
+/// The least a marker is, in page units, so a hairline's head still reads as one.
+const MARKER_MIN: f64 = 10.0;
+
+/// A marker's size in page units: three times the stroke width, with a floor. The floor is the
+/// page's and not the screen's, so a drawing looks the same at every zoom and when exported.
+fn marker_size(stroke_size: f64) -> f64 {
+    (stroke_size * 3.0).max(MARKER_MIN)
 }
 
 /// Paint one marker at `p` (screen px), aimed along `angle`. Stroke and fill are already set.
