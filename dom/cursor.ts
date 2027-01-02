@@ -75,8 +75,9 @@ export function browserCursor(intent: CursorIntent): string {
     case 'hand':
       return intent.held ? 'grabbing' : 'grab';
     case 'place':
-    case 'brush':
       return 'crosshair';
+    case 'brush':
+      return intent.marker && intent.overText ? 'text' : 'crosshair';
     case 'erase':
       return 'cell';
     case 'text':
@@ -112,7 +113,7 @@ function build(intent: CursorIntent, glyphs: Readonly<Record<string, CursorGlyph
       return image(32, 11, 11, cross(11, 11, 8) + (g ? glyph(g, 16, 16, 14) : ''), 'crosshair');
     }
     case 'brush':
-      return brush(intent.diameter, intent.color, intent.marker);
+      return brush(intent.diameter, intent.color, intent.marker, intent.overText);
     case 'arrow':
     case 'hand':
     case 'text':
@@ -123,8 +124,12 @@ function build(intent: CursorIntent, glyphs: Readonly<Record<string, CursorGlyph
   }
 }
 
-function brush(diameter: number, color: string, marker: boolean): string {
+function brush(diameter: number, color: string, marker: boolean, overText = false): string {
   const tint = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(color) ? color.slice(0, 7) : null;
+  if (marker && overText) {
+    const beam = outlined('M9 4H15M12 4V20M9 20H15');
+    return image(24, 12, 12, beam + (tint ? dot(12, 12, 2.5, tint) : ''), 'text');
+  }
   if (!(diameter >= MIN_RING) || diameter + 4 > MAX_CURSOR)
     return image(24, 12, 12, cross(12, 12, 8) + (tint ? dot(12, 12, 2.5, tint) : ''), 'crosshair');
 
@@ -159,6 +164,10 @@ function cross(cx: number, cy: number, arm: number): string {
     `M${cx} ${cy - arm}V${cy - gap}`,
     `M${cx} ${cy + gap}V${cy + arm}`,
   ].join('');
+  return outlined(d);
+}
+
+function outlined(d: string): string {
   return (
     `<path d="${d}" stroke="${EDGE}" stroke-width="3.5" stroke-linecap="round"/>` +
     `<path d="${d}" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>`

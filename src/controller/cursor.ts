@@ -9,6 +9,7 @@ import type { Selection, SelectionControl } from '#src/render/live.ts';
  * is in hand, so it is what the pointer says.
  */
 import { grabsSelection, styleFor, type ToolId } from '#src/tools/tools.ts';
+import { nodeAt } from './band.ts';
 import { draggedControl, selectionForRender, sideMids } from './select.ts';
 import type { ControllerState } from './state.ts';
 
@@ -20,7 +21,7 @@ export type CursorIntent =
   /** A precise tool that places something: a crosshair carrying the tool's mark. */
   | { kind: 'place'; tool: ToolId }
   /** A brush: its tip at the size and colour it will lay, `diameter` in screen px. */
-  | { kind: 'brush'; diameter: number; color: string; marker: boolean }
+  | { kind: 'brush'; diameter: number; color: string; marker: boolean; overText?: true }
   /** A tool that takes ink away: a small target, its reach drawn on the canvas. */
   | { kind: 'erase' }
   | { kind: 'text' }
@@ -35,14 +36,18 @@ export type CursorIntent =
 
 /** The cursor for the surface as it stands, drawn at `scale` screen px per logical unit.
  *  Screen space is page space under a uniform scale on every surface, so angles carry over. */
-export function cursorIntent(ctl: ControllerState, scale: number): CursorIntent {
+export function cursorIntent(ctl: ControllerState, scale: number, at?: Point): CursorIntent {
   const held = draggedControl(ctl);
   const frame = selectionForRender(ctl);
   const control = held ?? (grabsSelection(ctl.tool) ? ctl.hotControl : null);
   if (control && frame) return controlCursor(control, frame);
   if (ctl.xform?.mode === 'move' || ctl.pivotDrag || ctl.cropDrag?.grip === 'pan') return { kind: 'move' };
 
-  return toolCursor(ctl, scale);
+  const intent = toolCursor(ctl, scale);
+  if (intent.kind === 'brush' && intent.marker && (ctl.band || ctl.bandAim || (at && (ctl.hooks.isTextAt?.(at) || nodeAt(ctl, at)))))
+    intent.overText = true;
+
+  return intent;
 }
 
 function controlCursor(control: SelectionControl, frame: Selection): CursorIntent {

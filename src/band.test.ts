@@ -474,6 +474,8 @@ describe('what the Highlighter is over before it draws', () => {
     c.aimBand({ x: 150, y: 110 });
     await settle();
     assert.deepEqual(c.bandAim(), PARAGRAPH[0], 'the line under the pointer');
+    const cursor = c.cursor(1);
+    assert.ok(cursor.kind === 'brush' && cursor.overText);
     assert.ok(paint.length > 0, 'and the surface was told to repaint');
     // A different line is a different offer; the same one again is not worth a frame.
     const seen = paint.length;
@@ -483,6 +485,15 @@ describe('what the Highlighter is over before it draws', () => {
     assert.ok(paint.length > seen, 'the second line redrew');
     c.aimBand(null);
     assert.equal(c.bandAim(), null, 'and the pointer leaving takes the offer away');
+  });
+
+  it('uses recognized writing for the marker cursor without starting a stroke', () => {
+    const { c, asked } = reading(pageOfText, { isTextAt: (at) => !!pageOfText(at) });
+    const on = c.cursor(1, { x: 150, y: 110 });
+    const off = c.cursor(1, { x: 150, y: 400 });
+    assert.ok(on.kind === 'brush' && on.overText);
+    assert.ok(off.kind === 'brush' && !off.overText);
+    assert.equal(asked.length, 0);
   });
 
   it('offers nothing off the writing', async () => {

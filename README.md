@@ -80,6 +80,7 @@ wants none of this drives the `Controller` itself.
 
 The pointer wears a drawn cursor for each tool (`toolCursor`): a placing tool's crosshair
 carries its glyph, a brush is a ring the size of its tip in its ink, the eraser a small ring,
+the highlighter an I-beam with an ink dot over writing (including picture text reported by `isTextAt`),
 each white over a dark outline so it reads over any picture. `cursor: cursorKit(glyphs)` keeps
 them with an app's own icons (Lucide's by default, as the toolbar's); `browserCursor` is the
 platform's own.

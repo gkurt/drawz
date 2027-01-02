@@ -192,6 +192,7 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
   const viewport = () => placed ?? fallback;
   let frame = 0;
   let cursor = '';
+  let hover: PointerEvent | undefined;
   let gone = false;
   let backdrop = options.backdrop;
   let unsubscribe: (() => void) | null = null;
@@ -259,7 +260,9 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
         ? 'grabbing'
         : spaceHeld
           ? 'grab'
-          : (options.cursor ?? toolCursor)(controller.cursor(viewportScale(viewport())));
+          : (options.cursor ?? toolCursor)(
+              controller.cursor(viewportScale(viewport()), hover && controller.getTool() === 'highlighter' ? toPoint(hover) : undefined),
+            );
     if (next !== cursor) live.style.cursor = cursor = next;
   }
   function repaint(): void {
@@ -397,12 +400,17 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
     pinch = touches.size > 0 ? true : null;
     return true;
   };
+  const track = (e: PointerEvent) => {
+    hover = e.pointerType === 'touch' ? undefined : e;
+  };
   const onDown = (e: PointerEvent) => {
+    track(e);
     if (!interactive || cameraDown(e)) return;
     if (hooks.down?.(e, toPoint(e))) return;
     input.down(e, { on: live });
   };
   const onMove = (e: PointerEvent) => {
+    track(e);
     if (!interactive || cameraMove(e)) return;
     if (hooks.move?.(e, toPoint(e))) return;
     input.move(e);
@@ -413,6 +421,7 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
     input.up(e);
   };
   const onCancel = (e: PointerEvent) => {
+    hover = undefined;
     if (!interactive || cameraUp(e) || hooks.up?.(e, false)) return;
     input.up(e, false);
   };
@@ -452,6 +461,7 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
     window.addEventListener('blur', onBlur);
   }
   const onLeave = (e: PointerEvent) => {
+    hover = undefined;
     input.leave();
     hooks.leave?.(e);
     repaint();
@@ -460,6 +470,10 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
   const onMenu = (e: Event) => {
     if (interactive) e.preventDefault();
   };
+  live.addEventListener('pointerenter', (e) => {
+    track(e);
+    showCursor();
+  });
   live.addEventListener('pointerdown', onDown);
   live.addEventListener('pointermove', onMove);
   live.addEventListener('pointerup', onUp);
@@ -522,9 +536,11 @@ export function mountSurface(container: HTMLElement, controller: Controller, opt
   const keys = options.keys === false ? null : new DrawingKeys({ pasteOutside, ...options.keys, controller, isEditing: () => text.open });
   const onKeyDown = (e: KeyboardEvent) => {
     if (interactive && keys?.keydown(e)) e.preventDefault();
+    if (e.key === 'Alt') repaint();
   };
   const onKeyUp = (e: KeyboardEvent) => {
     if (keys?.keyup(e)) e.preventDefault();
+    if (e.key === 'Alt') repaint();
   };
   if (keys) {
     window.addEventListener('keydown', onKeyDown);

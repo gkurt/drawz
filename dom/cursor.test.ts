@@ -23,6 +23,16 @@ describe('tool cursors', () => {
     assert.ok(svgOf(toolCursor({ kind: 'brush', diameter: 3, color: '#2e7dee', marker: false })).includes('r="2.5" fill="#2e7dee"'));
   });
 
+  it('uses a centred ink dot on the highlighter beam only over writing', () => {
+    const marker = { kind: 'brush', diameter: 18, color: '#12ab3480', marker: true } as const;
+    const css = toolCursor({ ...marker, overText: true });
+    assert.ok(css.endsWith('12 12, text'));
+    assert.ok(svgOf(css).includes('fill="#12ab34"'));
+    assert.ok(toolCursor(marker).endsWith(', crosshair'));
+    assert.equal(browserCursor({ ...marker, overText: true }), 'text');
+    assert.ok(toolCursor({ ...marker, marker: false, overText: true }).endsWith(', crosshair'));
+  });
+
   it('take an app’s own glyphs, solid ones too', () => {
     const kit = cursorKit({ rect: { body: '<path d="M0 0h10v10z"/>', box: 10, filled: true } });
     assert.ok(svgOf(kit({ kind: 'place', tool: 'rect' })).includes('<path d="M0 0h10v10z"/>'));

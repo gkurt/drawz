@@ -97,6 +97,8 @@ export interface ControllerHooks {
    * lift for the words. Answers late; an answer for a gesture already over is dropped.
    */
   readTextRun?: (from: Point, to: Point) => Promise<TextRun | null>;
+  /** A synchronous hit test for the highlighter cursor, in page units. Repaint when recognized lines arrive. */
+  isTextAt?: (at: Point) => boolean;
   /**
    * Close the surface's text editor, if one is open: submit what was written and put the
    * box away. The editor is a DOM element each surface owns, so the controller can only ask

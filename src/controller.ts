@@ -1238,8 +1238,8 @@ export class Controller {
 
   /** What the pointer should look like over the surface now ({@link CursorIntent}), for a
    *  surface drawing the page at `scale` screen px per logical unit. */
-  cursor(scale: number): CursorIntent {
-    return cursorIntent(this.ctl, scale);
+  cursor(scale: number, at?: Point): CursorIntent {
+    return cursorIntent(this.ctl, scale, at);
   }
 
   /** Whether more frames are needed for time-based transient animation (a trail draining,

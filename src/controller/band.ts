@@ -67,7 +67,7 @@ interface NodeHit {
  * reach of it: the same fat-nib allowance the picture's writing gets ({@link askNear}).
  * The one being typed into is not writing yet.
  */
-function nodeAt(ctl: ControllerState, at: Point): NodeHit | null {
+export function nodeAt(ctl: ControllerState, at: Point): NodeHit | null {
   const reach = styleFor('highlighter', ctl.palette).size / 2;
   const shapes = ctl.scene.resolvedShapes();
   for (let i = shapes.length - 1; i >= 0; i--) {
