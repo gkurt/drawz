@@ -1,36 +1,21 @@
 core:changelogs:
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### A picker's colour maths in Rust\n\n`drawz::toolbar::color`: `Hsv` and hex both ways, `shade_corners`, `shade_at`, `shade_point`, `working_hue`, the nudges, `contrast_on`, `parse_color` and `format_color`, answering as `drawz/toolbar` does.\n\n### A colour's tones in Rust\n\n`drawz::model::palette::tones_of` and `shade`.\n"
-    filename: colour-maths-in-rust.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### The Rust crate without Skia\n\n`drawz` paints behind a `render` feature, on by default. With `default-features = false`, `drawz::model`, `drawz::sync`, `drawz::pointer` and `drawz::toolbar` build with no Skia and no C++ toolchain; `drawz::render` and `drawz::export` need the feature.\n"
-    filename: crate-without-skia.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### The size and history keys as data\n\n`SIZE_GLYPHS`, `HISTORY_GLYPHS` and `glyphSvg` in `drawz/toolbar`; in Rust `SizeMeaning::glyph`, `HISTORY_KEYS` and `glyph_svg`.\n\n### What a tool's colour and size start as, in Rust\n\n`ColorRole::default_color` and `SizeMeaning::default_size`, as `brushDefaults` answers.\n"
-    filename: size-and-history-keys.md
-    v: 0.0.0
-  - content: "---\npackages:\n  drawz:\n    type: minor\n---\n\n### `DEFAULT_TOOLS` is in `drawz/toolbar`\n\nIt moved out of the registry's `drawz-toolbar` item, so a bar of any kind lays out the same tools; import it from `drawz/toolbar`. `wornTool` is the tool a stack's key wears. Both are in Rust as `drawz::toolbar::layout`.\n"
-    filename: default-layout.md
+  - content: "---\npackages:\n  drawz:\n    type: patch\n---\n\n### The highlighter shows an I-beam with its ink colour over text\n\nUse `isTextAt` to tell the cursor where recognized text lies in a picture.\n"
+    filename: highlighter-cursor.md
     v: 0.0.0
 core:packages:
   - changelogIds:
-      - colour-maths-in-rust.md
-      - crate-without-skia.md
-      - size-and-history-keys.md
-      - default-layout.md
+      - highlighter-cursor.md
     id: npm:drawz
     updated: true
   - id: cargo:drawz-web
     updated: true
-  - id: cargo:drawz-canvas
-    updated: true
   - changelogIds:
-      - colour-maths-in-rust.md
-      - crate-without-skia.md
-      - size-and-history-keys.md
-      - default-layout.md
+      - highlighter-cursor.md
     id: cargo:drawz
     updated: true
   - id: cargo:drawz-pointer
+    updated: true
+  - id: cargo:drawz-canvas
     updated: true
 npm:packages:
   - id: npm:drawz

@@ -1,3 +1,9 @@
+## drawz@0.8.1
+
+### The highlighter shows an I-beam with its ink colour over text
+
+Use `isTextAt` to tell the cursor where recognized text lies in a picture.
+
 ## drawz@0.8.0
 
 ### A picker's colour maths in Rust
